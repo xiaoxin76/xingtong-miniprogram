@@ -1,0 +1,81 @@
+<view class="xt-page xt-page--plain">
+  <view style="padding-top:{{statusBarHeight}}px;">
+    <t-navbar title="趋势分析" left-arrow bind:go-back="onBack" />
+  </view>
+
+  <view class="trend-head">
+    <view class="xt-between">
+      <view>
+        <view class="xt-title xt-title-lg">趋势分析</view>
+        <view class="xt-muted">按时间观察行为变化 · 数据来自真实记录</view>
+      </view>
+      <text wx:if="{{isMock}}" class="xt-mock">模拟数据</text>
+    </view>
+    <view class="xt-row xt-gap range-row">
+      <view
+        class="xt-chip {{days === item.value ? 'is-active' : ''}}"
+        wx:for="{{ranges}}"
+        wx:key="value"
+        data-value="{{item.value}}"
+        bindtap="onDaysTap"
+      >{{item.label}}</view>
+    </view>
+  </view>
+
+  <view class="trend-body">
+    <view class="kpi-grid">
+      <view class="kpi">
+        <text class="xt-num xt-num--sm">{{peak}}</text>
+        <text class="xt-muted">单日最高 {{peakDate}}</text>
+      </view>
+      <view class="kpi">
+        <text class="xt-num xt-num--sm" style="color:#3FB58C">{{average}}</text>
+        <text class="xt-muted">日均记录</text>
+      </view>
+      <view class="kpi">
+        <text class="xt-num xt-num--sm" style="color:#FFA724">{{changeText}}</text>
+        <text class="xt-muted">后段较前段</text>
+      </view>
+    </view>
+
+    <view class="xt-card xt-card-pad chart-card">
+      <view class="xt-section">
+        <view>
+          <view class="xt-title">每日观察次数趋势</view>
+          <view class="xt-muted">折线随时间动态生成</view>
+        </view>
+        <t-icon name="chart-line" size="36rpx" color="#1E5DB8" />
+      </view>
+      <chart type="line" labels="{{labels}}" values="{{values}}" height="{{360}}" />
+    </view>
+
+    <view class="xt-card xt-card-pad chart-card">
+      <view class="xt-section">
+        <view>
+          <view class="xt-title">每日行为次数趋势</view>
+          <view class="xt-muted">按发生次数累计，单位：次</view>
+        </view>
+      </view>
+      <chart type="bar" labels="{{labels}}" values="{{countValues}}" height="{{320}}" />
+    </view>
+
+    <view class="xt-card xt-card-pad chart-card">
+      <view class="xt-section">
+        <view>
+          <view class="xt-title">维度记录量对比</view>
+          <view class="xt-muted">所选周期内各维度记录条数</view>
+        </view>
+      </view>
+      <chart type="bar" labels="{{dimLabels}}" values="{{dimValues}}" height="{{320}}" suffix="条" />
+    </view>
+
+    <view class="xt-card xt-card-pad insight-card">
+      <view class="xt-row">
+        <t-icon name="star" size="32rpx" color="#FFD76A" />
+        <text class="xt-title" style="margin-left:12rpx">趋势小结</text>
+      </view>
+      <view class="insight-text">{{insight}}</view>
+      <view class="xt-muted disclaimer">趋势仅反映记录频次变化，不代表发育评估或医学结论。</view>
+    </view>
+  </view>
+</view>

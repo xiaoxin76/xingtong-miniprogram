@@ -1,0 +1,110 @@
+<view class="xt-page xt-page--plain">
+  <view style="padding-top:{{statusBarHeight}}px;">
+    <t-navbar title="历史记录" left-arrow bind:go-back="onBack" />
+  </view>
+
+  <view class="hist-head">
+    <view class="xt-between">
+      <view>
+        <view class="xt-title xt-title-lg">历史记录</view>
+        <view class="xt-muted">共 {{total}} 条记录 · 按日期归档</view>
+      </view>
+      <text wx:if="{{isMock}}" class="xt-mock">模拟数据</text>
+    </view>
+  </view>
+
+  <view class="filter-card xt-card xt-card-pad">
+    <t-input
+      value="{{filters.keyword}}"
+      placeholder="搜索行为名称或备注"
+      prefix-icon="search"
+      borderless
+      bind:change="onKeyword"
+    />
+    <view class="filter-row">
+      <text class="filter-label">维度</text>
+      <scroll-view scroll-x class="filter-scroll">
+        <view class="filter-chips">
+          <view class="xt-chip {{filters.dimensionId === '' ? 'is-active' : ''}}" data-id="" bindtap="onDimensionTap">全部</view>
+          <view
+            class="xt-chip {{filters.dimensionId === item.id ? 'is-active' : ''}}"
+            wx:for="{{dimensions}}"
+            wx:key="id"
+            data-id="{{item.id}}"
+            bindtap="onDimensionTap"
+          >{{item.name}}</view>
+        </view>
+      </scroll-view>
+    </view>
+    <view class="filter-row">
+      <text class="filter-label">场景</text>
+      <view class="xt-row xt-gap">
+        <view
+          class="xt-chip small {{filters.scene === item ? 'is-active' : ''}}"
+          wx:for="{{scenes}}"
+          wx:key="*this"
+          data-value="{{item}}"
+          bindtap="onSceneTap"
+        >{{item}}</view>
+      </view>
+    </view>
+    <view class="filter-row">
+      <text class="filter-label">来源</text>
+      <view class="xt-row xt-gap">
+        <view
+          class="xt-chip small {{filters.source === item.value ? 'is-active' : ''}}"
+          wx:for="{{sources}}"
+          wx:key="value"
+          data-value="{{item.value}}"
+          bindtap="onSourceTap"
+        >{{item.label}}</view>
+      </view>
+    </view>
+    <view class="filter-row">
+      <text class="filter-label">时间</text>
+      <view class="xt-row xt-gap">
+        <view
+          class="xt-chip small {{filters.days === item.value ? 'is-active' : ''}}"
+          wx:for="{{ranges}}"
+          wx:key="value"
+          data-value="{{item.value}}"
+          bindtap="onRangeTap"
+        >{{item.label}}</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="groups">
+    <view wx:for="{{groups}}" wx:key="date" wx:for-item="group">
+      <view class="date-title">
+        <t-icon name="time" size="26rpx" color="#1E5DB8" />
+        <text>{{group.date}}</text>
+        <text class="xt-muted">{{group.items.length}} 条</text>
+      </view>
+      <view class="xt-card hist-item" wx:for="{{group.items}}" wx:for-item="record" wx:key="id">
+        <view class="xt-between">
+          <view class="xt-row">
+            <view class="hist-dot" style="background:{{record.dimensionColor}}"></view>
+            <view>
+              <view class="hist-name">{{record.indicatorName}}</view>
+              <view class="xt-muted">{{record.time}} · {{record.dimensionName}} · {{record.scene}}</view>
+            </view>
+          </view>
+          <text class="hist-count">×{{record.count}}</text>
+        </view>
+        <view wx:if="{{record.note}}" class="hist-note">{{record.note}}</view>
+        <view class="xt-between hist-foot">
+          <text class="xt-pill {{record.source === 'manual' ? '' : 'xt-pill--mint'}}">{{record.sourceText}}</text>
+          <view class="xt-row">
+            <view class="hist-action" data-id="{{record.id}}" bindtap="onEdit">编辑</view>
+            <view class="hist-action danger" data-id="{{record.id}}" bindtap="onDelete">删除</view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{!groups.length}}" class="xt-card empty-card">
+      <t-empty icon="search" description="没有符合条件的记录" />
+    </view>
+  </view>
+</view>

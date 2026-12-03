@@ -1,0 +1,32 @@
+.hist-head { padding: 20rpx 32rpx 24rpx; }
+.filter-card { margin: 0 32rpx 24rpx; }
+.filter-row { display: flex; align-items: flex-start; margin-top: 18rpx; }
+.filter-label {
+  width: 64rpx; flex-shrink: 0;
+  font-size: 24rpx; color: #94A6BA; line-height: 60rpx;
+}
+.filter-scroll { flex: 1; white-space: nowrap; }
+.filter-chips { display: inline-flex; }
+.filter-chips .xt-chip { margin-right: 12rpx; font-size: 22rpx; padding: 12rpx 18rpx; }
+.xt-chip.small { font-size: 22rpx; padding: 12rpx 18rpx; }
+
+.groups { padding: 0 32rpx; }
+.date-title {
+  display: flex; align-items: center;
+  padding: 16rpx 8rpx; font-size: 26rpx; font-weight: 600; color: #1F2D3D;
+}
+.date-title t-icon { margin-right: 10rpx; }
+.date-title .xt-muted { margin-left: auto; font-weight: 400; }
+.hist-item { padding: 24rpx; margin-bottom: 16rpx; }
+.hist-dot { width: 14rpx; height: 14rpx; border-radius: 50%; margin-right: 14rpx; }
+.hist-name { font-size: 30rpx; font-weight: 500; }
+.hist-count { font-size: 30rpx; font-weight: 700; color: #1E5DB8; }
+.hist-note {
+  margin-top: 14rpx; padding: 14rpx 18rpx;
+  border-radius: 12rpx; background: #F4F8FF;
+  font-size: 24rpx; color: #5B6B7F;
+}
+.hist-foot { margin-top: 16rpx; padding-top: 16rpx; border-top: 1rpx solid #E6EEF9; }
+.hist-action { margin-left: 28rpx; font-size: 24rpx; color: #1E5DB8; }
+.hist-action.danger { color: #F26161; }
+.empty-card { padding: 60rpx 32rpx; text-align: center; }

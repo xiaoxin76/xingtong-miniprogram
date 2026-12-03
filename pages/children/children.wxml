@@ -1,0 +1,111 @@
+<view class="xt-page xt-page--plain">
+  <view style="padding-top:{{statusBarHeight}}px;">
+    <t-navbar title="儿童档案" left-arrow bind:go-back="onBack" />
+  </view>
+
+  <view class="children-head">
+    <view>
+      <view class="xt-title xt-title-lg">成长档案</view>
+      <view class="xt-muted">一个账号可管理多个儿童，数据相互隔离</view>
+    </view>
+    <t-button theme="primary" size="small" icon="add" bindtap="onAdd">新增</t-button>
+  </view>
+
+  <view class="children-list">
+    <view class="xt-card child-item" wx:for="{{children}}" wx:key="id">
+      <view class="xt-between">
+        <view class="xt-row">
+          <view class="xt-avatar item-avatar" style="background:{{item.avatarColor}}">{{item.avatarText}}</view>
+          <view class="item-info">
+            <view class="xt-row">
+              <text class="item-name">{{item.nickname}}</text>
+              <text wx:if="{{currentId === item.id}}" class="xt-pill">当前</text>
+            </view>
+            <view class="xt-muted">
+              {{item.gender ? item.gender + ' · ' : ''}}{{item.ageText || '未填写生日'}} · {{item.recordCount}} 条记录
+            </view>
+          </view>
+        </view>
+        <view wx:if="{{currentId !== item.id}}" class="switch-link" data-id="{{item.id}}" bindtap="onSwitch">设为当前</view>
+      </view>
+      <view class="xt-divider"></view>
+      <view class="item-actions">
+        <view class="action" data-id="{{item.id}}" bindtap="onEdit">
+          <t-icon name="edit-1" size="30rpx" color="#1E5DB8" /> 编辑
+        </view>
+        <view class="action danger" data-id="{{item.id}}" bindtap="onDelete">
+          <t-icon name="delete" size="30rpx" color="#F26161" /> 删除
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{!children.length}}" class="xt-card empty-card">
+      <t-empty icon="user" description="还没有儿童档案" />
+      <t-button theme="primary" bindtap="onAdd">添加第一个档案</t-button>
+    </view>
+  </view>
+
+  <!-- 新增/编辑表单 -->
+  <view wx:if="{{showForm}}" class="form-mask" bindtap="onCancelForm">
+    <view class="form-panel" catchtap="noop">
+      <view class="xt-between form-head">
+        <text class="xt-title">{{editingId ? '编辑档案' : '新增档案'}}</text>
+        <t-icon name="close" size="40rpx" color="#94A6BA" bindtap="onCancelForm" />
+      </view>
+
+      <view class="form-field">
+        <view class="field-label">儿童昵称 <text class="required">*</text></view>
+        <t-input
+          value="{{form.nickname}}"
+          placeholder="例如：星星"
+          borderless
+          bind:change="onNicknameChange"
+        />
+      </view>
+
+      <view class="form-field">
+        <view class="field-label">性别（可选）</view>
+        <view class="xt-row xt-gap">
+          <view class="xt-chip {{form.gender === '女' ? 'is-active' : ''}}" data-value="女" bindtap="onGenderTap">女</view>
+          <view class="xt-chip {{form.gender === '男' ? 'is-active' : ''}}" data-value="男" bindtap="onGenderTap">男</view>
+          <view class="xt-chip {{form.gender === '' ? 'is-active' : ''}}" data-value="" bindtap="onGenderTap">不填写</view>
+        </view>
+      </view>
+
+      <view class="form-field">
+        <view class="field-label">出生日期（可选）</view>
+        <view class="date-cell" bindtap="onDateOpen">
+          <text>{{form.birthday || '请选择出生日期'}}</text>
+          <t-icon name="chevron-right" size="32rpx" color="#94A6BA" />
+        </view>
+      </view>
+
+      <view class="form-field">
+        <view class="field-label">头像</view>
+        <view class="xt-row avatar-options">
+          <view
+            class="xt-avatar avatar-option {{form.avatarColor === item.color ? 'is-active' : ''}}"
+            wx:for="{{avatars}}"
+            wx:key="color"
+            style="background:{{item.color}}"
+            data-color="{{item.color}}"
+            data-text="{{item.text}}"
+            bindtap="onAvatarTap"
+          >{{item.text}}</view>
+        </view>
+      </view>
+
+      <t-button theme="primary" block class="xt-btn-save" bindtap="onSave">保存档案</t-button>
+    </view>
+  </view>
+
+  <t-date-time-picker
+    visible="{{showDate}}"
+    mode="date"
+    format="YYYY-MM-DD"
+    value="{{form.birthday}}"
+    title="选择出生日期"
+    bind:confirm="onDateConfirm"
+    bind:cancel="onDateCancel"
+  />
+</view>

@@ -1,0 +1,73 @@
+.act-head { background: #F0F6FF; padding: 20rpx 32rpx 24rpx; }
+.act-body { padding: 24rpx 32rpx 0; }
+
+.calendar-card { padding: 24rpx; }
+.cal-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20rpx; }
+.cal-title { font-size: 30rpx; font-weight: 600; }
+.cal-arrow {
+  width: 56rpx; height: 56rpx; border-radius: 16rpx;
+  background: #F4F8FF; display: flex; align-items: center; justify-content: center;
+}
+
+.week-strip { display: flex; }
+.week-day {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  padding: 16rpx 0 12rpx; margin-right: 6rpx;
+  border-radius: 18rpx; background: #F4F8FF;
+}
+.week-day:last-child { margin-right: 0; }
+.week-day.is-selected { background: #1E5DB8; }
+.week-name { font-size: 22rpx; color: #94A6BA; }
+.week-day.is-selected .week-name { color: rgba(255,255,255,0.75); }
+.week-num { margin-top: 6rpx; font-size: 30rpx; font-weight: 600; color: #1F2D3D; }
+.week-day.is-selected .week-num { color: #FFFFFF; }
+.week-dot { width: 8rpx; height: 8rpx; margin-top: 8rpx; border-radius: 50%; background: #FFD76A; }
+.week-day.is-today:not(.is-selected) { border: 1rpx solid #86B8FF; }
+
+.week-head { display: flex; margin-bottom: 8rpx; }
+.week-head text { flex: 1; text-align: center; font-size: 22rpx; color: #94A6BA; }
+.month-cells { display: flex; flex-wrap: wrap; }
+.month-cell {
+  width: 14.285%; height: 84rpx;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  border-radius: 14rpx;
+}
+.month-cell.is-out { opacity: 0.32; }
+.month-cell.is-selected { background: #1E5DB8; }
+.month-cell.is-today:not(.is-selected) { border: 1rpx solid #86B8FF; }
+.month-num { font-size: 27rpx; color: #1F2D3D; }
+.month-cell.is-selected .month-num { color: #FFFFFF; font-weight: 600; }
+.month-dots { display: flex; align-items: center; margin-top: 6rpx; }
+.month-dot { width: 8rpx; height: 8rpx; border-radius: 50%; background: #FFD76A; }
+.month-count { margin-left: 4rpx; font-size: 18rpx; color: #94A6BA; }
+.month-cell.is-selected .month-count { color: rgba(255,255,255,0.8); }
+
+.cal-foot { display: flex; justify-content: center; margin-top: 16rpx; }
+.today-btn { padding: 10rpx 24rpx; border-radius: 999rpx; background: #EAF2FF; color: #1E5DB8; font-size: 22rpx; }
+
+.kpi-row { display: flex; margin: 24rpx 0; }
+.kpi {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  padding: 22rpx 0; margin-right: 14rpx;
+  background: #FFFFFF; border: 1rpx solid #EDF2F9; border-radius: 20rpx;
+}
+.kpi:last-child { margin-right: 0; }
+.chart-card { margin-bottom: 24rpx; }
+
+.day-card { padding: 24rpx; margin-bottom: 32rpx; }
+.day-head { padding-bottom: 16rpx; border-bottom: 1rpx solid #E6EEF9; }
+.day-count { margin-left: 14rpx; }
+.day-item { display: flex; align-items: center; padding: 20rpx 0; border-bottom: 1rpx solid #F0F4F9; }
+.day-item:last-child { border-bottom: none; }
+.day-check {
+  width: 36rpx; height: 36rpx; margin-right: 18rpx; flex-shrink: 0;
+  border-radius: 50%; border: 2rpx solid #C8D6E6;
+  display: flex; align-items: center; justify-content: center;
+}
+.day-check.is-done { background: #3FB58C; border-color: #3FB58C; }
+.day-main { flex: 1; min-width: 0; }
+.day-title { font-size: 28rpx; font-weight: 500; max-width: 420rpx; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.day-sub { margin-top: 6rpx; font-size: 22rpx; }
+.day-tag { margin-left: 12rpx; padding: 4rpx 12rpx; border-radius: 999rpx; background: #EAF2FF; color: #1E5DB8; font-size: 20rpx; flex-shrink: 0; }
+.day-tag.task { background: rgba(245,166,35,0.12); color: #B97509; }
+.empty-day { padding: 56rpx 0; text-align: center; color: #94A6BA; font-size: 24rpx; }

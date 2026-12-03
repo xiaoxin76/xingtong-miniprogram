@@ -1,0 +1,65 @@
+.xt-tabbar {
+  position: fixed;
+  left: 16rpx;
+  right: 16rpx;
+  bottom: 0;
+  z-index: 999;
+  display: flex;
+  height: calc(96rpx + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  box-sizing: border-box;
+  border-radius: 36rpx 36rpx 0 0;
+  background: #FFFFFF;
+  border-top: 1rpx solid #EAF2FF;
+  box-shadow: 0 -10rpx 30rpx rgba(30, 93, 184, 0.12);
+  overflow: hidden;
+}
+
+.xt-tab {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.xt-tab-icon {
+  position: relative;
+  height: 48rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.xt-tab-glyph {
+  font-size: 40rpx;
+  line-height: 1;
+  color: #A6B7CC;
+}
+
+.xt-tab-glyph.is-active {
+  color: #2E6CD4;
+  font-weight: 700;
+}
+
+.xt-tab-star {
+  position: absolute;
+  top: -10rpx;
+  right: -14rpx;
+  font-size: 16rpx;
+  color: #F0C85C;
+  text-shadow: 0 2rpx 6rpx rgba(240, 200, 92, 0.36);
+}
+
+.xt-tab-text {
+  margin-top: 4rpx;
+  font-size: 20rpx;
+  color: #93A5BC;
+  line-height: 1.25;
+}
+
+.xt-tab-text.is-active {
+  color: #2E6CD4;
+  font-weight: 700;
+}

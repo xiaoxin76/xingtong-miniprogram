@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>星瞳 · 候选字体预览</title>
+  <style>
+    @font-face {
+      font-family: 'ZCOOL KuaiLe';
+      src: url('https://fonts.gstatic.com/s/zcoolkuaile/v22/tssqApdaRQokwFjFJjvM6h2Wpg.ttf') format('truetype');
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'ZCOOL QingKe HuangYou';
+      src: url('https://fonts.gstatic.com/s/zcoolqingkehuangyou/v16/2Eb5L_R5IXJEWhD3AOhSvFC554MOOahI4mRIiw.ttf') format('truetype');
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Alibaba PuHuiTi';
+      src: url('https://cdn.jsdelivr.net/npm/@fontpkg/alibaba-pu-hui-ti-2-0@2.0.2/AlibabaPuHuiTi-2-55-Regular.ttf') format('truetype');
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'HarmonyOS Sans SC';
+      src: url('https://cdn.jsdelivr.net/npm/@fontpkg/harmony-os-sans-sc@1.0.3/HarmonyOS_Sans_SC_Regular.ttf') format('truetype');
+      font-display: swap;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 40px 24px;
+      background: linear-gradient(180deg, #123D78 0%, #1D5EAD 35%, #6FAEE8 75%, #DCEEFF 100%);
+      min-height: 100vh;
+      color: #fff;
+      font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    h1 {
+      margin: 0 0 28px;
+      font-size: 30px;
+      text-align: center;
+      letter-spacing: 2px;
+    }
+    .grid {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 20px;
+    }
+    .card {
+      background: rgba(226, 240, 255, 0.92);
+      border: 1px solid rgba(255,255,255,0.75);
+      border-radius: 24px;
+      padding: 24px;
+      color: #2B3A5C;
+      box-shadow: 0 10px 30px rgba(18, 61, 120, 0.18);
+    }
+    .label {
+      font-size: 14px;
+      font-weight: 700;
+      color: #5B6B85;
+      margin-bottom: 14px;
+      letter-spacing: 1px;
+    }
+    .sample {
+      font-size: 34px;
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+    .sub {
+      font-size: 20px;
+      line-height: 1.7;
+      color: #3E4D6E;
+    }
+    .kuaile { font-family: 'ZCOOL KuaiLe', sans-serif; }
+    .huangyou { font-family: 'ZCOOL QingKe HuangYou', sans-serif; }
+    .alibaba { font-family: 'Alibaba PuHuiTi', sans-serif; }
+    .harmony { font-family: 'HarmonyOS Sans SC', sans-serif; }
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: 1fr; }
+      .sample { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <h1>星瞳 · 四款候选字体预览</h1>
+  <div class="grid">
+    <div class="card">
+      <div class="label">1. 站酷快乐体 · ZCOOL KuaiLe</div>
+      <div class="sample kuaile">一起记录孩子的成长变化吧～</div>
+      <div class="sub kuaile">行为记录　观察任务　数据分析</div>
+    </div>
+    <div class="card">
+      <div class="label">2. 站酷庆科黄油体 · ZCOOL QingKe HuangYou</div>
+      <div class="sample huangyou">一起记录孩子的成长变化吧～</div>
+      <div class="sub huangyou">行为记录　观察任务　数据分析</div>
+    </div>
+    <div class="card">
+      <div class="label">3. 阿里巴巴普惠体 2.0 · 55 Regular</div>
+      <div class="sample alibaba">一起记录孩子的成长变化吧～</div>
+      <div class="sub alibaba">行为记录　观察任务　数据分析</div>
+    </div>
+    <div class="card">
+      <div class="label">4. HarmonyOS Sans SC · Regular</div>
+      <div class="sample harmony">一起记录孩子的成长变化吧～</div>
+      <div class="sub harmony">行为记录　观察任务　数据分析</div>
+    </div>
+  </div>
+</body>
+</html>

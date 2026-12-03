@@ -1,0 +1,183 @@
+<view class="xt-page">
+  <view style="padding-top:{{statusBarHeight}}px;" class="rec-head">
+    <view class="xt-between">
+      <view>
+        <view class="xt-title xt-title-lg">行为记录</view>
+        <view class="xt-muted">规范记录 · 简单高效</view>
+      </view>
+      <text wx:if="{{isMock}}" class="xt-mock">模拟数据</text>
+    </view>
+    <view class="child-chip">
+      <view class="xt-avatar chip-avatar" style="background:{{child.avatarColor || '#86B8FF'}}">{{child.avatarText || '星'}}</view>
+      <text>{{child.nickname}}{{ageText ? ' · ' + ageText : ''}}</text>
+      <t-icon name="chevron-down" size="28rpx" color="#94A6BA" />
+    </view>
+  </view>
+
+  <view class="rec-body">
+    <t-segmented
+      options="{{segmentOptions}}"
+      value="{{segmentValue}}"
+      block
+      bind:change="onSegmentChange"
+    />
+
+    <!-- 记录表单 -->
+    <view wx:if="{{segmentValue === 0}}">
+      <view class="xt-card quick-card">
+        <view class="xt-between quick-head">
+          <view>
+            <view class="xt-title">快捷计数</view>
+            <view class="xt-muted">按当前维度直接增减次数</view>
+          </view>
+          <text class="xt-section-more" bindtap="onQuickSave">保存所选</text>
+        </view>
+        <view class="quick-row" wx:for="{{quickItems}}" wx:key="id">
+          <view class="quick-name">{{item.name}}</view>
+          <view class="quick-count">{{item.count}} <text>次</text></view>
+          <t-stepper
+            value="{{item.count}}"
+            min="{{0}}"
+            max="{{99}}"
+            data-index="{{index}}"
+            bind:change="onQuickChange"
+          />
+        </view>
+        <view wx:if="{{!quickItems.length}}" class="xt-muted quick-empty">该维度暂无预设行为</view>
+      </view>
+
+      <view class="xt-card xt-card-pad form-card">
+        <view class="form-section">
+          <view class="section-label"><text class="step">1</text>行为维度 <text class="required">*</text></view>
+          <scroll-view scroll-x class="dim-scroll">
+            <view class="dim-list">
+              <view
+                class="dim-chip {{form.dimensionId === item.id ? 'is-active' : ''}}"
+                wx:for="{{dimensions}}"
+                wx:key="id"
+                data-id="{{item.id}}"
+                bindtap="onDimensionTap"
+              >
+                <view class="dim-dot" style="background:{{item.color}}"></view>
+                <text>{{item.name}}</text>
+              </view>
+            </view>
+          </scroll-view>
+        </view>
+
+        <view class="form-section">
+          <view class="section-label"><text class="step">2</text>具体行为 <text class="required">*</text></view>
+          <view class="indicator-list">
+            <view
+              class="xt-chip indicator-chip {{form.indicatorId === item.id ? 'is-active' : ''}}"
+              wx:for="{{indicators}}"
+              wx:key="id"
+              data-id="{{item.id}}"
+              bindtap="onIndicatorTap"
+            >{{item.name}}</view>
+          </view>
+          <t-input
+            value="{{form.indicatorName}}"
+            placeholder="或手动填写行为名称"
+            borderless
+            bind:change="onCustomName"
+          />
+        </view>
+
+        <view class="form-section">
+          <view class="section-label"><text class="step">3</text>发生时间</view>
+          <view class="date-cell" bindtap="onDateOpen">
+            <t-icon name="time" size="32rpx" color="#1E5DB8" />
+            <text class="date-value">{{form.occurredAt}}</text>
+            <t-icon name="chevron-right" size="32rpx" color="#94A6BA" />
+          </view>
+        </view>
+
+        <view class="form-section">
+          <view class="section-label"><text class="step">4</text>次数与时长</view>
+          <view class="dual-field">
+            <view class="dual">
+              <text class="dual-label">发生次数</text>
+              <t-stepper value="{{form.count}}" min="{{1}}" max="{{99}}" theme="card" bind:change="onCountChange" />
+            </view>
+            <view class="dual">
+              <text class="dual-label">持续时间（分钟）</text>
+              <t-input value="{{form.duration}}" type="number" placeholder="0" borderless align="right" bind:change="onDurationChange" />
+            </view>
+          </view>
+        </view>
+
+        <view class="form-section">
+          <view class="section-label"><text class="step">5</text>观察场景</view>
+          <view class="xt-row xt-gap">
+            <view
+              class="xt-chip {{form.scene === item ? 'is-active' : ''}}"
+              wx:for="{{scenes}}"
+              wx:key="*this"
+              data-value="{{item}}"
+              bindtap="onSceneTap"
+            >{{item}}</view>
+          </view>
+        </view>
+
+        <view class="form-section">
+          <view class="section-label"><text class="step">6</text>备注</view>
+          <t-textarea
+            value="{{form.note}}"
+            placeholder="记录当时的情境、孩子说的话或你的观察…"
+            maxlength="200"
+            indicator
+            autosize="{{textareaAutosize}}"
+            bind:change="onNoteChange"
+          />
+        </view>
+
+        <view class="source-row">
+          <t-icon name="check-circle" size="30rpx" color="#3FB58C" />
+          <text>数据来源：手动记录（manual）</text>
+        </view>
+      </view>
+
+      <view class="save-area">
+        <t-button theme="primary" block class="xt-btn-save" bindtap="onSave">
+          {{editingId ? '更新记录' : '保存记录'}}
+        </t-button>
+      </view>
+    </view>
+
+    <!-- 最近记录 -->
+    <view wx:else>
+      <view class="xt-card xt-card-pad list-card">
+        <view class="xt-section">
+          <text class="xt-title">最近记录</text>
+          <text class="xt-section-more" bindtap="onHistory">查看全部 ›</text>
+        </view>
+        <view class="rec-item" wx:for="{{recentRecords}}" wx:key="id">
+          <view class="xt-between">
+            <view class="xt-row">
+              <view class="rec-dot" style="background:{{item.dimensionColor}}"></view>
+              <text class="rec-name">{{item.indicatorName}}</text>
+            </view>
+            <text class="rec-count">×{{item.count}}</text>
+          </view>
+          <view class="xt-muted rec-meta">{{item.timeText}} · {{item.dimensionName}} · {{item.scene}}</view>
+          <view wx:if="{{item.note}}" class="rec-note">{{item.note}}</view>
+          <view class="rec-actions">
+            <view data-id="{{item.id}}" bindtap="onEdit"><t-icon name="edit-1" size="28rpx" /> 编辑</view>
+            <view data-id="{{item.id}}" bindtap="onDelete"><t-icon name="delete" size="28rpx" /> 删除</view>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <t-date-time-picker
+    visible="{{showDate}}"
+    mode="dateTime"
+    format="YYYY-MM-DD HH:mm"
+    value="{{form.occurredAt}}"
+    title="选择发生时间"
+    bind:confirm="onDateConfirm"
+    bind:cancel="onDateCancel"
+  />
+</view>

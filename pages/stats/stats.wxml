@@ -1,0 +1,89 @@
+<view class="xt-page">
+  <view style="padding-top:{{statusBarHeight}}px;" class="stats-head">
+    <view class="xt-between">
+      <view>
+        <view class="xt-title xt-title-lg">行为统计</view>
+        <view class="xt-muted">{{child.nickname}}{{ageText ? ' · ' + ageText : ''}} · 数据随记录实时更新</view>
+      </view>
+      <text wx:if="{{isMock}}" class="xt-mock">模拟数据</text>
+    </view>
+    <view class="xt-row xt-gap range-row">
+      <view
+        class="xt-chip {{days === item.value ? 'is-active' : ''}}"
+        wx:for="{{ranges}}"
+        wx:key="value"
+        data-value="{{item.value}}"
+        bindtap="onDaysTap"
+      >{{item.label}}</view>
+    </view>
+  </view>
+
+  <view class="stats-body">
+    <view class="summary-grid">
+      <view class="summary-item">
+        <text class="xt-num">{{summary.records}}</text>
+        <text class="xt-muted">观察记录</text>
+      </view>
+      <view class="summary-item">
+        <text class="xt-num" style="color:#3FB58C">{{summary.times}}</text>
+        <text class="xt-muted">行为次数</text>
+      </view>
+      <view class="summary-item">
+        <text class="xt-num" style="color:#FFA724">{{summary.dimensions}}</text>
+        <text class="xt-muted">涉及维度</text>
+      </view>
+    </view>
+
+    <view class="xt-card xt-card-pad chart-card">
+      <view class="xt-section">
+        <view>
+          <view class="xt-title">行为频次</view>
+          <view class="xt-muted">高频行为 TOP 6 · 单位：次</view>
+        </view>
+        <t-icon name="chart-bar" size="36rpx" color="#1E5DB8" />
+      </view>
+      <chart type="bar" labels="{{freqLabels}}" values="{{freqValues}}" height="{{340}}" />
+    </view>
+
+    <view class="xt-card xt-card-pad chart-card">
+      <view class="xt-section">
+        <view>
+          <view class="xt-title">行为维度分布</view>
+          <view class="xt-muted">按记录条数统计</view>
+        </view>
+      </view>
+      <chart type="donut" labels="{{distLabels}}" values="{{distValues}}" colors="{{distColors}}" height="{{320}}" suffix="条" />
+    </view>
+
+    <view class="xt-card xt-card-pad chart-card">
+      <view class="xt-section">
+        <view>
+          <view class="xt-title">观察场景统计</view>
+          <view class="xt-muted">家庭 / 医院 / 户外等场景对比</view>
+        </view>
+        <text class="xt-section-more" bindtap="onHistory">查看明细 ›</text>
+      </view>
+      <view class="scene-item" wx:for="{{scenes}}" wx:key="name">
+        <view class="xt-between">
+          <text class="scene-name">{{item.name}}</text>
+          <text class="xt-sub">{{item.value}} 条 · {{item.percent}}%</text>
+        </view>
+        <view class="scene-track"><view class="scene-fill" style="width:{{item.percent}}%"></view></view>
+      </view>
+      <view wx:if="{{!scenes.length}}" class="empty-line">暂无场景数据</view>
+    </view>
+
+    <view class="xt-card xt-card-pad insight-card">
+      <view class="xt-row">
+        <t-icon name="star" size="32rpx" color="#FFD76A" />
+        <text class="xt-title" style="margin-left:12rpx">观察小结</text>
+      </view>
+      <view class="insight-text">{{insight}}</view>
+      <view class="xt-muted disclaimer">仅用于行为观察记录展示，不构成任何医学判断。</view>
+    </view>
+
+    <t-button theme="primary" variant="outline" block class="xt-btn-ghost trend-btn" bindtap="onTrend">
+      查看趋势分析
+    </t-button>
+  </view>
+</view>

@@ -1,0 +1,84 @@
+<view class="xt-page">
+  <view style="padding-top:{{statusBarHeight}}px;" class="mine-top">
+    <view class="xt-between">
+      <text class="mine-title">我的</text>
+      <text wx:if="{{isMock}}" class="xt-mock">模拟数据</text>
+    </view>
+    <view class="mine-hero">
+      <image class="mine-ip" src="/assets/ip-star-bubble.png" mode="aspectFill"></image>
+      <view class="mine-hero-copy">
+        <view class="mine-name">星瞳家长</view>
+        <view class="mine-sub">监护人已授权 · 公益守护计划成员</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="mine-body">
+    <view class="xt-card xt-card-pad stat-card">
+      <view class="stat">
+        <text class="xt-num xt-num--sm">{{childCount}}</text>
+        <text class="xt-muted">儿童档案</text>
+      </view>
+      <view class="stat-line"></view>
+      <view class="stat">
+        <text class="xt-num xt-num--sm">{{recordCount}}</text>
+        <text class="xt-muted">行为记录</text>
+      </view>
+      <view class="stat-line"></view>
+      <view class="stat">
+        <text class="xt-num xt-num--sm">{{taskCount}}</text>
+        <text class="xt-muted">观察任务</text>
+      </view>
+    </view>
+
+    <view class="xt-card menu-card">
+      <view class="menu-title xt-title">常用功能</view>
+      <view
+        class="menu-item"
+        wx:for="{{menus}}"
+        wx:key="id"
+        data-url="{{item.url}}"
+        data-type="{{item.type}}"
+        bindtap="onMenuTap"
+      >
+        <view class="menu-icon"><t-icon name="{{item.icon}}" size="36rpx" color="#1E5DB8" /></view>
+        <view class="menu-copy">
+          <view class="menu-label">{{item.label}}</view>
+          <view class="xt-muted">{{item.desc}}</view>
+        </view>
+        <t-icon name="chevron-right" size="32rpx" color="#B8C6D6" />
+      </view>
+    </view>
+
+    <view class="xt-card menu-card">
+      <view class="menu-title xt-title">服务与支持</view>
+      <view
+        class="menu-item simple"
+        wx:for="{{supportMenus}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="onSupportTap"
+      >
+        <view class="menu-icon"><t-icon name="{{item.icon}}" size="34rpx" color="#5B6B7F" /></view>
+        <view class="menu-label">{{item.label}}</view>
+        <t-icon name="chevron-right" size="32rpx" color="#B8C6D6" />
+      </view>
+    </view>
+
+    <view class="xt-card xt-card-pad safety-card">
+      <view class="xt-title">数据安全与隐私</view>
+      <view class="xt-muted safety-desc">儿童信息与观察记录受严格保护</view>
+      <view class="safety-grid">
+        <view class="safety-item" wx:for="{{safeguards}}" wx:key="label">
+          <t-icon name="{{item.icon}}" size="34rpx" color="#3FB58C" />
+          <text>{{item.label}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="mine-footer">
+      <text>星瞳 · 公益普惠 · 永久免费</text>
+      <text class="xt-muted">仅用于行为观察与记录，不提供医学筛查、诊断或治疗建议</text>
+    </view>
+  </view>
+</view>

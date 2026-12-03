@@ -1,0 +1,18 @@
+.trend-head { background: #EAF2FF; padding: 20rpx 32rpx 28rpx; border-radius: 0 0 40rpx 40rpx; }
+.range-row { margin-top: 20rpx; }
+.range-row .xt-chip { font-size: 24rpx; }
+.trend-body { padding: 28rpx 32rpx 0; }
+
+.kpi-grid { display: flex; margin-bottom: 24rpx; }
+.kpi {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  padding: 24rpx 0; margin-right: 14rpx;
+  background: #FFFFFF; border-radius: 24rpx;
+  box-shadow: 0 8rpx 24rpx rgba(30,93,184,0.06);
+}
+.kpi:last-child { margin-right: 0; }
+.chart-card { margin-bottom: 24rpx; }
+
+.insight-card { background: linear-gradient(135deg, #FFFFFF, #F4F8FF); }
+.insight-text { margin-top: 16rpx; font-size: 26rpx; color: #5B6B7F; line-height: 1.7; }
+.disclaimer { margin-top: 12rpx; font-size: 20rpx; }

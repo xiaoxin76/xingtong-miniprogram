@@ -1,0 +1,30 @@
+.kid-mover {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.kid-area {
+  width: 100%;
+  height: 100%;
+}
+
+.kid-view {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kid-view.is-active {
+  border: 1rpx dashed rgba(43, 58, 92, 0.35);
+  border-radius: 18rpx;
+}
+
+.kid-image {
+  width: 100%;
+  height: 100%;
+  display: block;
+}

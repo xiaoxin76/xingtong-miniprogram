@@ -1,0 +1,142 @@
+<view class="xt-page">
+  <view style="padding-top:{{statusBarHeight}}px;" class="task-head">
+    <view class="xt-between">
+      <view>
+        <view class="xt-title xt-title-lg">观察任务</view>
+        <view class="xt-muted">有计划地观察，更懂孩子的成长</view>
+      </view>
+      <text wx:if="{{isMock}}" class="xt-mock">模拟数据</text>
+    </view>
+  </view>
+
+  <view class="task-body">
+    <view class="summary-grid">
+      <view class="summary-item">
+        <text class="xt-num xt-num--sm">{{stats['待开始']}}</text>
+        <text class="xt-muted">待开始</text>
+      </view>
+      <view class="summary-item">
+        <text class="xt-num xt-num--sm" style="color:#F5A623">{{stats['进行中']}}</text>
+        <text class="xt-muted">进行中</text>
+      </view>
+      <view class="summary-item">
+        <text class="xt-num xt-num--sm" style="color:#3FB58C">{{stats['已完成']}}</text>
+        <text class="xt-muted">已完成</text>
+      </view>
+    </view>
+
+    <scroll-view scroll-x class="status-scroll">
+      <view class="status-list">
+        <view
+          class="xt-chip {{statusFilter === item ? 'is-active' : ''}}"
+          wx:for="{{statusTabs}}"
+          wx:key="*this"
+          data-value="{{item}}"
+          bindtap="onFilterTap"
+        >{{item}}</view>
+      </view>
+    </scroll-view>
+
+    <view class="task-list">
+      <view class="xt-card task-card" wx:for="{{tasks}}" wx:key="id">
+        <view class="xt-between">
+          <text class="task-title">{{item.title}}</text>
+          <text class="task-status status-{{item.statusKey}}">{{item.status}}</text>
+        </view>
+        <view class="xt-muted task-meta">
+          <t-icon name="time" size="26rpx" color="#94A6BA" /> {{item.timeText}} · {{item.scene}}
+        </view>
+        <view wx:if="{{item.description}}" class="task-desc">{{item.description}}</view>
+        <view wx:if="{{item.indicatorNames.length}}" class="task-indicators">
+          <text
+            class="xt-pill"
+            wx:for="{{item.indicatorNames}}"
+            wx:for-item="name"
+            wx:key="name"
+          >{{name}}</text>
+        </view>
+        <view class="xt-divider"></view>
+        <view class="task-actions">
+          <view wx:if="{{item.status === '待开始'}}" data-id="{{item.id}}" data-status="进行中" bindtap="onStatus">开始</view>
+          <view wx:if="{{item.status === '进行中'}}" data-id="{{item.id}}" data-status="已完成" bindtap="onStatus">完成</view>
+          <view wx:if="{{item.status !== '已取消' && item.status !== '已完成'}}" data-id="{{item.id}}" data-status="已取消" bindtap="onStatus">取消</view>
+          <view data-id="{{item.id}}" bindtap="onEdit">编辑</view>
+          <view class="danger" data-id="{{item.id}}" bindtap="onDelete">删除</view>
+        </view>
+      </view>
+
+      <view wx:if="{{!tasks.length}}" class="xt-card empty-card">
+        <t-empty icon="calendar" description="暂无观察任务" />
+      </view>
+    </view>
+
+    <view class="fab-add" bindtap="onAdd">
+      <t-icon name="add" size="40rpx" color="#FFFFFF" />
+    </view>
+  </view>
+
+  <view wx:if="{{showForm}}" class="form-mask" bindtap="onCancelForm">
+    <view class="form-panel" catchtap="noop">
+      <view class="xt-between form-head">
+        <text class="xt-title">{{editingId ? '编辑任务' : '新建任务'}}</text>
+        <t-icon name="close" size="40rpx" color="#94A6BA" bindtap="onCancelForm" />
+      </view>
+
+      <view class="form-field">
+        <view class="field-label">任务名称 <text class="required">*</text></view>
+        <t-input value="{{form.title}}" placeholder="例如：周末社交互动观察" borderless bind:change="onTitleChange" />
+      </view>
+
+      <view class="form-field">
+        <view class="field-label">观察场景</view>
+        <view class="xt-row xt-gap">
+          <view
+            class="xt-chip {{form.scene === item ? 'is-active' : ''}}"
+            wx:for="{{scenes}}"
+            wx:key="*this"
+            data-value="{{item}}"
+            bindtap="onSceneTap"
+          >{{item}}</view>
+        </view>
+      </view>
+
+      <view class="form-field">
+        <view class="field-label">观察指标（可多选）</view>
+        <view class="indicator-picker">
+          <view
+            class="xt-chip {{item.selected ? 'is-active' : ''}}"
+            wx:for="{{indicators}}"
+            wx:key="id"
+            data-id="{{item.id}}"
+            bindtap="onIndicatorTap"
+          >{{item.name}}</view>
+        </view>
+      </view>
+
+      <view class="form-field">
+        <view class="field-label">计划时间</view>
+        <view class="date-cell" bindtap="onDateOpen">
+          <text>{{form.plannedAt}}</text>
+          <t-icon name="chevron-right" size="32rpx" color="#94A6BA" />
+        </view>
+      </view>
+
+      <view class="form-field">
+        <view class="field-label">任务说明</view>
+        <t-textarea value="{{form.description}}" placeholder="描述本次观察的重点与要求…" maxlength="200" indicator bind:change="onDescChange" />
+      </view>
+
+      <t-button theme="primary" block class="xt-btn-save" bindtap="onSave">保存任务</t-button>
+    </view>
+  </view>
+
+  <t-date-time-picker
+    visible="{{showDate}}"
+    mode="dateTime"
+    format="YYYY-MM-DD HH:mm"
+    value="{{form.plannedAt}}"
+    title="选择计划时间"
+    bind:confirm="onDateConfirm"
+    bind:cancel="onDateCancel"
+  />
+</view>

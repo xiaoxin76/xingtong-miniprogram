@@ -1,0 +1,46 @@
+.chart-wrap { position: relative; width: 100%; }
+.chart-canvas { width: 100%; display: block; }
+.chart-tip {
+  position: absolute;
+  z-index: 5;
+  transform: translateX(-50%);
+  padding: 8rpx 16rpx;
+  border-radius: 12rpx;
+  background: rgba(31, 45, 61, 0.88);
+  color: #FFFFFF;
+  font-size: 22rpx;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 16rpx;
+}
+.legend-item {
+  display: flex;
+  align-items: center;
+  width: 50%;
+  padding: 8rpx 0;
+}
+.legend-dot {
+  width: 14rpx;
+  height: 14rpx;
+  border-radius: 50%;
+  margin-right: 12rpx;
+  flex-shrink: 0;
+}
+.legend-name {
+  flex: 1;
+  font-size: 24rpx;
+  color: #5B6B7F;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.legend-value {
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #1F2D3D;
+  margin-left: 12rpx;
+}

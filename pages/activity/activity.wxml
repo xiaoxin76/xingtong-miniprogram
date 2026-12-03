@@ -1,0 +1,117 @@
+<view class="xt-page xt-page--plain">
+  <view style="padding-top:{{statusBarHeight}}px;">
+    <t-navbar title="活动视图" left-arrow bind:go-back="onBack" />
+  </view>
+
+  <view class="act-head">
+    <view class="xt-between">
+      <view>
+        <view class="xt-title xt-title-lg">{{title}}</view>
+        <view class="xt-muted">观察记录与任务，按时间归档</view>
+      </view>
+      <text wx:if="{{isMock}}" class="xt-mock">模拟数据</text>
+    </view>
+    <t-segmented options="{{modes}}" value="{{mode}}" block bind:change="onModeChange" />
+  </view>
+
+  <view class="act-body">
+    <view class="xt-card calendar-card">
+      <view class="cal-nav">
+        <view class="cal-arrow" bindtap="onPrev"><t-icon name="chevron-left" size="32rpx" color="#5B6B7F" /></view>
+        <text class="cal-title">{{rangeText}}</text>
+        <view class="cal-arrow" bindtap="onNext"><t-icon name="chevron-right" size="32rpx" color="#5B6B7F" /></view>
+      </view>
+
+      <!-- 周视图 -->
+      <view wx:if="{{mode === 0}}" class="week-strip">
+        <view
+          class="week-day {{selectedDate === item.date ? 'is-selected' : ''}} {{item.isToday ? 'is-today' : ''}}"
+          wx:for="{{weekDays}}"
+          wx:key="date"
+          data-date="{{item.date}}"
+          bindtap="onDayTap"
+        >
+          <text class="week-name">{{item.week}}</text>
+          <text class="week-num">{{item.day}}</text>
+          <view class="week-dot" wx:if="{{item.count > 0}}"></view>
+        </view>
+      </view>
+
+      <!-- 月视图 -->
+      <view wx:else class="month-grid">
+        <view class="week-head">
+          <text wx:for="{{['一','二','三','四','五','六','日']}}" wx:key="*this">{{item}}</text>
+        </view>
+        <view class="month-cells">
+          <view
+            class="month-cell {{item.inMonth ? '' : 'is-out'}} {{selectedDate === item.date ? 'is-selected' : ''}} {{item.isToday ? 'is-today' : ''}}"
+            wx:for="{{monthCells}}"
+            wx:key="date"
+            data-date="{{item.date}}"
+            bindtap="onDayTap"
+          >
+            <text class="month-num">{{item.day}}</text>
+            <view wx:if="{{item.count > 0}}" class="month-dots">
+              <view class="month-dot"></view>
+              <text wx:if="{{item.count > 1}}" class="month-count">{{item.count}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="cal-foot">
+        <view class="today-btn" bindtap="onToday">回到今天</view>
+      </view>
+    </view>
+
+    <view class="kpi-row">
+      <view class="kpi">
+        <text class="xt-num xt-num--sm">{{weekRecords}}</text>
+        <text class="xt-muted">{{mode === 0 ? '本周记录' : '本月记录'}}</text>
+      </view>
+      <view class="kpi">
+        <text class="xt-num xt-num--sm" style="color:#3FB58C">{{weekTimes}}</text>
+        <text class="xt-muted">行为次数</text>
+      </view>
+      <view class="kpi">
+        <text class="xt-num xt-num--sm" style="color:#FFA724">{{weekTasks}}</text>
+        <text class="xt-muted">观察任务</text>
+      </view>
+    </view>
+
+    <view wx:if="{{mode === 0}}" class="xt-card xt-card-pad chart-card">
+      <view class="xt-section">
+        <text class="xt-title">一周记录分布</text>
+        <text class="xt-muted">单位：条</text>
+      </view>
+      <chart type="bar" labels="{{weekLabels}}" values="{{weekValues}}" height="{{260}}" suffix="条" />
+    </view>
+
+    <view class="xt-card day-card">
+      <view class="xt-between day-head">
+        <view>
+          <text class="xt-title">{{selectedDate}}</text>
+          <text class="xt-muted day-count">{{dayTotal}} 项安排</text>
+        </view>
+        <text class="xt-section-more" bindtap="onRecord">＋ 新增记录</text>
+      </view>
+
+      <view wx:if="{{dayItems.length}}">
+        <view class="day-item" wx:for="{{dayItems}}" wx:key="id">
+          <view class="day-check {{item.done ? 'is-done' : ''}}">
+            <t-icon wx:if="{{item.done}}" name="check" size="24rpx" color="#FFFFFF" />
+          </view>
+          <view class="day-main">
+            <view class="xt-between">
+              <text class="day-title">{{item.title}}</text>
+              <text class="xt-muted">{{item.time}}</text>
+            </view>
+            <view class="xt-muted day-sub">{{item.subtitle}}</view>
+          </view>
+          <text class="day-tag {{item.type === 'task' ? 'task' : ''}}">{{item.tag}}</text>
+        </view>
+      </view>
+      <view wx:else class="empty-day">当日暂无记录或任务</view>
+    </view>
+  </view>
+</view>

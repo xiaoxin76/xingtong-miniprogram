@@ -1,0 +1,15 @@
+<view class="xt-tabbar xt-safe-bottom">
+  <view
+    class="xt-tab {{selected === index ? 'is-active' : ''}}"
+    wx:for="{{list}}"
+    wx:key="pagePath"
+    data-index="{{index}}"
+    bindtap="switchTab"
+  >
+    <view class="xt-tab-icon">
+      <text class="xt-tab-glyph {{selected === index ? 'is-active' : ''}}">{{item.glyph}}</text>
+      <view wx:if="{{selected === index}}" class="xt-tab-star">✦</view>
+    </view>
+    <text class="xt-tab-text {{selected === index ? 'is-active' : ''}}">{{item.text}}</text>
+  </view>
+</view>

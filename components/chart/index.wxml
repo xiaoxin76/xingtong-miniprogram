@@ -1,0 +1,19 @@
+<view class="chart-wrap">
+  <canvas
+    type="2d"
+    id="xtchart"
+    class="chart-canvas"
+    style="height:{{height}}rpx;"
+    bindtouchstart="onTouch"
+  ></canvas>
+  <view wx:if="{{tooltip.show}}" class="chart-tip" style="left:{{tooltip.x}}px;top:{{tooltip.y}}px;">
+    {{tooltip.text}}
+  </view>
+  <view wx:if="{{type === 'donut' && legend.length}}" class="chart-legend">
+    <view class="legend-item" wx:for="{{legend}}" wx:key="name">
+      <view class="legend-dot" style="background:{{item.color}}"></view>
+      <text class="legend-name">{{item.name}}</text>
+      <text class="legend-value">{{item.value}}</text>
+    </view>
+  </view>
+</view>
