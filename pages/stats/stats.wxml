@@ -1,130 +1,137 @@
 <view class="stats-page">
-  <!-- 顶部自定义安全区与档案栏 -->
-  <view class="stats-head" style="padding-top: {{statusBarHeight + 12}}px;">
-    <view class="head-top">
-      <view class="child-info">
-        <view class="child-avatar">{{child.avatarText || '星'}}</view>
-        <view>
-          <view class="page-title">数据分析</view>
-          <view class="child-sub">{{child.nickname}}{{ageText ? ' · ' + ageText : ''}}{{isMock ? '（演示数据）' : ''}}</view>
-        </view>
-      </view>
-      <view class="head-link" bindtap="onHistory">历史明细 ›</view>
-    </view>
-
-    <!-- 每周 / 每月 切换胶囊 -->
-    <view class="tab-bar">
-      <view class="tab-item {{currentTab === 'week' ? 'active' : ''}}" bindtap="switchTab" data-tab="week">
-        每周观察（近7天）
-      </view>
-      <view class="tab-item {{currentTab === 'month' ? 'active' : ''}}" bindtap="switchTab" data-tab="month">
-        每月观察（近4周）
-      </view>
+  <!-- 1. 顶部栏：左侧星瞳泡泡Logo + 居中标题 -->
+  <view class="nav-bar" style="padding-top: {{statusBarHeight}}px;">
+    <view class="nav-inner">
+      <image class="nav-logo-img" src="/assets/ip-star-bubble.png" mode="aspectFit" />
+      <text class="nav-title">星瞳数据</text>
+      <view class="nav-placeholder"></view>
     </view>
   </view>
 
   <view class="stats-body">
-    <!-- 核心观察指标 -->
-    <view class="stats-row">
-      <view class="sticker-card stat-box">
-        <text class="stat-num">{{summary.totalRecords}}</text>
-        <text class="stat-label">累计记录(次)</text>
+    <!-- 2. 顶部纯白圆角胶囊条 -->
+    <view class="white-pill-bar">
+      <view class="pill-left">
+        <t-icon name="user-circle" size="34rpx" color="#5a84c2" />
+        <text class="pill-name">{{child.nickname}}</text>
+        <text class="pill-age" wx:if="{{ageText}}">{{ageText}}</text>
       </view>
-      <view class="sticker-card stat-box">
-        <text class="stat-num">{{summary.observedCount}}</text>
-        <text class="stat-label">观察到(次)</text>
-      </view>
-      <view class="sticker-card stat-box">
-        <text class="stat-num">{{summary.activeModules}}/4</text>
-        <text class="stat-label">已覆盖类别</text>
+      <view class="pill-switch">
+        <text class="sw-item {{currentTab === 'week' ? 'sw-active' : ''}}" bindtap="switchTab" data-tab="week">每周</text>
+        <text class="sw-item {{currentTab === 'month' ? 'sw-active' : ''}}" bindtap="switchTab" data-tab="month">每月</text>
       </view>
     </view>
 
-    <!-- 趋势折线图（按四大类别筛选） -->
-    <view class="sticker-card">
-      <view class="card-header">
-        <text class="card-title">{{currentTab === 'week' ? '本周观察趋势' : '本月观察趋势'}}</text>
-        <text class="card-badge">{{currentCatName}}</text>
-      </view>
-
-      <scroll-view scroll-x class="cat-scroll">
-        <view
-          wx:for="{{categoryTabs}}"
-          wx:key="id"
-          class="cat-pill {{currentCat === item.id ? 'cat-active' : ''}}"
-          bindtap="switchCategory"
-          data-id="{{item.id}}"
-        >
-          {{item.shortName}}
+    <!-- 3. 顶部概览主卡：原图水彩毛边底框 + 左侧看图表小孩贴纸 -->
+    <view class="frame-card hero-card">
+      <image class="frame-bg" src="/assets/cards/frame-wide.png" mode="scaleToFill" />
+      <view class="frame-content hero-content">
+        <image class="hero-kid-sticker" src="/assets/cards/sticker-stats.png" mode="aspectFit" />
+        <view class="hero-right">
+          <view class="orange-pill">{{currentTab === 'week' ? '本周观察概览' : '本月观察概览'}}</view>
+          <text class="hero-title">共记录 {{summary.totalRecords}} 次 · 观察到 {{summary.observedCount}} 次</text>
+          <text class="hero-sub">已覆盖 {{summary.activeModules}}/4 大类 · 客观事实记录</text>
+          <view class="hero-actions">
+            <view class="deep-blue-btn" bindtap="onHistory">查看明细</view>
+          </view>
         </view>
-      </scroll-view>
-
-      <canvas type="2d" id="trendCanvas" class="trend-canvas"></canvas>
+      </view>
     </view>
 
-    <!-- 四大行为模块分类统计 -->
-    <view class="sticker-card">
-      <view class="card-header">
-        <text class="card-title">四大类别观察统计</text>
-        <text class="card-sub">点击类别可切换上方趋势</text>
+    <!-- 4. 四大类别：4列纯白贴纸方卡 -->
+    <view class="four-grid">
+      <view
+        class="grid-card {{currentCat === item.id ? 'grid-card-active' : ''}}"
+        wx:for="{{modules}}"
+        wx:key="id"
+        bindtap="switchCategory"
+        data-id="{{item.id}}"
+      >
+        <view class="grid-icon-wrap" style="background: {{item.softBg}};">
+          <t-icon name="{{item.icon}}" size="44rpx" color="{{item.color}}" />
+        </view>
+        <text class="grid-title">{{item.shortTitle}}</text>
+        <text class="grid-sub">{{item.total}}次 · {{item.percent}}%</text>
       </view>
-      <view class="module-list">
-        <view
-          class="module-item {{currentCat === item.id ? 'module-selected' : ''}}"
-          wx:for="{{modules}}"
-          wx:key="id"
-          bindtap="switchCategory"
-          data-id="{{item.id}}"
-        >
-          <view class="module-top">
-            <view class="module-title-wrap">
-              <text class="module-code" style="background: {{item.color}};">{{item.id}}</text>
-              <text class="module-name">{{item.name}}</text>
+    </view>
+
+    <!-- 5. 区块标题 -->
+    <view class="section-header">
+      <text class="section-title">行为趋势与细分</text>
+      <text class="section-reset" wx:if="{{currentCat !== 'all'}}" bindtap="resetCategory">查看全部 ›</text>
+      <text class="section-tip" wx:else>点击上方卡片可筛选类别</text>
+    </view>
+
+    <!-- 6. 趋势折线图：原图纯白毛边底框 + 简笔画小孩点缀 -->
+    <view class="frame-card trend-card">
+      <image class="frame-bg" src="/assets/cards/frame-record.png" mode="scaleToFill" />
+      <view class="frame-content trend-content">
+        <view class="card-top-row">
+          <view class="blue-soft-tag">{{currentCatName}}</view>
+          <view class="trend-right-meta">
+            <text class="card-period">{{currentTab === 'week' ? '近 7 天变化' : '近 4 周变化'}}</text>
+            <image class="mini-doodle" src="/assets/cards/card-stats.png" mode="aspectFit" />
+          </view>
+        </view>
+        <canvas type="2d" id="trendCanvas" class="trend-canvas"></canvas>
+
+        <view class="status-strip">
+          <view class="strip-item">
+            <view class="s-dot dot-blue"></view>
+            <text>观察到 {{activeStatus.observed}}</text>
+          </view>
+          <view class="strip-item">
+            <view class="s-dot dot-mid"></view>
+            <text>未观察到 {{activeStatus.notObserved}}</text>
+          </view>
+          <view class="strip-item">
+            <view class="s-dot dot-gray"></view>
+            <text>无法判断/不适用 {{activeStatus.other}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 7. 场景分布与小结 -->
+    <view class="section-header">
+      <text class="section-title">场景分布与小结</text>
+      <text class="section-reset" bindtap="onTrend">更多趋势 ›</text>
+    </view>
+
+    <!-- 观察场景卡：原图水彩毛边底框 -->
+    <view class="frame-card list-card">
+      <image class="frame-bg" src="/assets/cards/frame-wide.png" mode="scaleToFill" />
+      <view class="frame-content list-content">
+        <view class="list-card-head">
+          <view class="blue-soft-tag">观察场景</view>
+          <view class="mini-white-btn" bindtap="onGoRecord">+ 去记录</view>
+        </view>
+        <view wx:if="{{scenes.length}}" class="scene-list">
+          <view class="scene-row" wx:for="{{scenes}}" wx:key="name">
+            <view class="scene-meta">
+              <text class="scene-name">{{item.name}}</text>
+              <text class="scene-val">{{item.value}} 条 · {{item.percent}}%</text>
             </view>
-            <text class="module-total">共 {{item.total}} 次（{{item.percent}}%）</text>
-          </view>
-
-          <view class="progress-bg">
-            <view class="progress-fill" style="width: {{item.percent}}%; background: {{item.color}};"></view>
-          </view>
-
-          <view class="status-tags">
-            <text class="tag tag-obs">观察到 {{item.observed}}</text>
-            <text class="tag tag-not">未观察到 {{item.notObserved}}</text>
-            <text class="tag tag-na">无法判断/不适用 {{item.other}}</text>
+            <view class="scene-track">
+              <view class="scene-fill" style="width: {{item.percent}}%;"></view>
+            </view>
           </view>
         </view>
+        <view wx:else class="empty-tip">当前周期内暂无场景记录</view>
       </view>
     </view>
 
-    <!-- 观察场景统计（保留团队原有模块） -->
-    <view class="sticker-card">
-      <view class="card-header">
-        <text class="card-title">观察场景统计</text>
-        <text class="card-link" bindtap="onHistory">查看明细 ›</text>
-      </view>
-      <view wx:if="{{scenes.length}}">
-        <view class="scene-item" wx:for="{{scenes}}" wx:key="name">
-          <view class="scene-top">
-            <text class="scene-name">{{item.name}}</text>
-            <text class="scene-val">{{item.value}} 条 · {{item.percent}}%</text>
-          </view>
-          <view class="scene-track">
-            <view class="scene-fill" style="width: {{item.percent}}%;"></view>
-          </view>
+    <!-- 阶段观察汇总卡：原图水彩毛边底框 + 放大镜观察小孩贴纸 -->
+    <view class="frame-card list-card">
+      <image class="frame-bg" src="/assets/cards/frame-wide.png" mode="scaleToFill" />
+      <view class="frame-content list-content summary-content">
+        <view class="list-card-head">
+          <view class="orange-pill small-orange">阶段观察汇总</view>
         </view>
+        <text class="summary-text">{{insight}}</text>
+        <text class="disclaimer-text">注：本页仅客观展示观察记录频次、覆盖情况与时间变化，不用于风险分级或医学诊断。</text>
+        <image class="summary-kid-sticker" src="/assets/cards/sticker-task.png" mode="aspectFit" />
       </view>
-      <view wx:else class="empty-line">当前周期内暂无场景记录</view>
-    </view>
-
-    <!-- 客观记录小结与合规声明 -->
-    <view class="sticker-card tip-card">
-      <view class="card-header">
-        <text class="card-title">观察记录汇总</text>
-        <text class="card-link" bindtap="onTrend">更多趋势 ›</text>
-      </view>
-      <text class="tip-content">{{insight}}</text>
-      <text class="disclaimer">注：本页仅客观展示观察记录频次、覆盖情况与时间变化，不用于风险分级或医学诊断。</text>
     </view>
   </view>
 </view>

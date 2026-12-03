@@ -1,18 +1,10 @@
 const app = getApp()
 
 const MODULES = [
-  { id: '01', shortName: '01 社会情感', name: '社会情感互动', color: '#2f6ce0' },
-  { id: '02', shortName: '02 非语言沟通', name: '非语言沟通', color: '#548cf2' },
-  { id: '03', shortName: '03 社交关系', name: '社交关系与互动', color: '#78aefb' },
-  { id: '04', shortName: '04 重复与感觉', name: '重复行为与感觉反应', color: '#f2b84b' }
-]
-
-const CATEGORY_TABS = [
-  { id: 'all', shortName: '全部类别', fullName: '全部四大类' },
-  { id: '01', shortName: '01 社会情感', fullName: '01 社会情感互动' },
-  { id: '02', shortName: '02 非语言沟通', fullName: '02 非语言沟通' },
-  { id: '03', shortName: '03 社交关系', fullName: '03 社交关系与互动' },
-  { id: '04', shortName: '04 重复与感觉', fullName: '04 重复行为与感觉反应' }
+  { id: '01', shortTitle: '社会情感', name: '01 社会情感互动', icon: 'heart', color: '#2b5db8', softBg: '#e4efff' },
+  { id: '02', shortTitle: '非语言', name: '02 非语言沟通', icon: 'chat', color: '#4785e6', softBg: '#e8f3ff' },
+  { id: '03', shortTitle: '社交关系', name: '03 社交关系与互动', icon: 'usergroup', color: '#5c9df5', softBg: '#edf6ff' },
+  { id: '04', shortTitle: '重复感觉', name: '04 重复行为与感觉反应', icon: 'star', color: '#f29238', softBg: '#fff2e0' }
 ]
 
 const WEEKDAY_NAMES = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
@@ -26,7 +18,6 @@ function toDateKey(d) {
   return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate())
 }
 
-// 兼容新版 01~04 模块 ID 及团队现有旧版 5 分类
 function resolveModuleId(record) {
   const raw = String(record.module_id || record.moduleId || record.dimensionId || '')
   if (raw === '01' || raw === '02' || raw === '03' || raw === '04') {
@@ -41,7 +32,6 @@ function resolveModuleId(record) {
   return '01'
 }
 
-// 兼容统一记录状态（默认按 OBSERVED 统计）
 function resolveStatus(record) {
   const s = record.record_status || record.recordStatus || 'OBSERVED'
   if (s === 'NOT_OBSERVED' || s === 'NO_OPPORTUNITY' || s === 'NOT_APPLICABLE') {
@@ -53,14 +43,13 @@ function resolveStatus(record) {
 Page({
   data: {
     statusBarHeight: 20,
-    isMock: true,
     child: { nickname: '未选择档案', avatarText: '星' },
     ageText: '',
     currentTab: 'week',
     currentCat: 'all',
     currentCatName: '全部四大类',
-    categoryTabs: CATEGORY_TABS,
     summary: { totalRecords: 0, observedCount: 0, activeModules: 0 },
+    activeStatus: { observed: 0, notObserved: 0, other: 0 },
     modules: [],
     scenes: [],
     insight: ''
@@ -75,7 +64,9 @@ Page({
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 3 })
     }
-    this.refresh()
+    setTimeout(() => {
+      this.refresh()
+    }, 60)
   },
 
   switchTab(e) {
@@ -88,15 +79,35 @@ Page({
 
   switchCategory(e) {
     const id = e.currentTarget.dataset.id
-    if (id === this.data.currentCat) return
+    // 再次点击当前已选中的卡片，切回“全部四大类”
+    const nextCat = this.data.currentCat === id ? 'all' : id
+    this.applyCategory(nextCat)
+  },
+
+  resetCategory() {
+    this.applyCategory('all')
+  },
+
+  applyCategory(catId) {
     let fullName = '全部四大类'
-    for (let i = 0; i < CATEGORY_TABS.length; i++) {
-      if (CATEGORY_TABS[i].id === id) {
-        fullName = CATEGORY_TABS[i].fullName
-        break
+    let statusObj = this._allStatus || { observed: 0, notObserved: 0, other: 0 }
+
+    if (catId !== 'all') {
+      for (let i = 0; i < this.data.modules.length; i++) {
+        const m = this.data.modules[i]
+        if (m.id === catId) {
+          fullName = m.name
+          statusObj = { observed: m.observed, notObserved: m.notObserved, other: m.other }
+          break
+        }
       }
     }
-    this.setData({ currentCat: id, currentCatName: fullName }, () => {
+
+    this.setData({
+      currentCat: catId,
+      currentCatName: fullName,
+      activeStatus: statusObj
+    }, () => {
       this.drawChart()
     })
   },
@@ -108,14 +119,16 @@ Page({
     const child = app.getCurrentChild() || { nickname: '未选择档案', avatarText: '星' }
     const records = app.getRecordsInDays(childId, days)
 
-    // 1. 按四大模块聚合统计
     const modMap = {}
     for (let i = 0; i < MODULES.length; i++) {
       const m = MODULES[i]
       modMap[m.id] = {
         id: m.id,
+        shortTitle: m.shortTitle,
         name: m.name,
+        icon: m.icon,
         color: m.color,
+        softBg: m.softBg,
         total: 0,
         observed: 0,
         notObserved: 0,
@@ -125,6 +138,9 @@ Page({
     }
 
     let observedTotal = 0
+    let notObservedTotal = 0
+    let otherTotal = 0
+
     for (let i = 0; i < records.length; i++) {
       const r = records[i]
       const mid = resolveModuleId(r)
@@ -136,8 +152,10 @@ Page({
         observedTotal += 1
       } else if (status === 'NOT_OBSERVED') {
         bucket.notObserved += 1
+        notObservedTotal += 1
       } else {
         bucket.other += 1
+        otherTotal += 1
       }
     }
 
@@ -154,25 +172,28 @@ Page({
       return item
     })
 
-    // 2. 场景统计（复用团队 app.js 方法）
     const sceneRaw = app.getSceneDistribution(childId, days)
     const sceneTotal = sceneRaw.reduce((a, b) => a + b.value, 0) || 1
     const scenes = sceneRaw.map((s) => Object.assign({}, s, {
       percent: Math.round((s.value / sceneTotal) * 100)
     }))
 
-    // 3. 客观观察小结（无评价、无诊断措辞）
     const periodLabel = tab === 'week' ? '近 7 天' : '近 4 周'
     let insight = periodLabel + '内暂无观察记录，完成记录后将在此按四大类别汇总。'
     if (totalRecords > 0 && topModule) {
-      insight = periodLabel + '共记录 ' + totalRecords + ' 次观察（其中观察到 ' + observedTotal + ' 次），已覆盖 ' + activeModules + '/4 个行为类别；记录最多的类别为「' + topModule.id + ' ' + topModule.name + '」（' + topModule.total + ' 次）。'
+      insight = periodLabel + '共记录 ' + totalRecords + ' 次观察（其中观察到 ' + observedTotal + ' 次），已覆盖 ' + activeModules + '/4 个行为类别；记录最多的类别为「' + topModule.name + '」（' + topModule.total + ' 次）。'
     }
 
-    // 4. 缓存当前周期记录，供折线图按类别动态重绘
     this._currentRecords = records
+    this._allStatus = { observed: observedTotal, notObserved: notObservedTotal, other: otherTotal }
+
+    let activeStatus = this._allStatus
+    if (this.data.currentCat !== 'all' && modMap[this.data.currentCat]) {
+      const cur = modMap[this.data.currentCat]
+      activeStatus = { observed: cur.observed, notObserved: cur.notObserved, other: cur.other }
+    }
 
     this.setData({
-      isMock: app.isMock(),
       child,
       ageText: app.getChildAge(child),
       summary: {
@@ -180,6 +201,7 @@ Page({
         observedCount: observedTotal,
         activeModules
       },
+      activeStatus,
       modules,
       scenes,
       insight
@@ -217,7 +239,6 @@ Page({
         yData.push(countByDate[key] || 0)
       }
     } else {
-      // 近 28 天按 4 周分组（第4周为最近 7 天）
       const weekCounts = [0, 0, 0, 0]
       for (let i = 0; i < records.length; i++) {
         const rd = new Date(records[i].occurredAt)
@@ -242,11 +263,11 @@ Page({
     const xData = chartData.xData
     const yData = chartData.yData
 
-    let lineColor = '#2f6ce0'
-    let areaStart = 'rgba(47, 108, 224, 0.28)'
+    let lineColor = '#2b5db8'
+    let areaStart = 'rgba(43, 93, 184, 0.24)'
     if (this.data.currentCat === '04') {
-      lineColor = '#e5a324'
-      areaStart = 'rgba(229, 163, 36, 0.28)'
+      lineColor = '#f29238'
+      areaStart = 'rgba(242, 146, 56, 0.26)'
     }
 
     const query = wx.createSelectorQuery().in(this)
@@ -264,14 +285,13 @@ Page({
       ctx.scale(dpr, dpr)
       ctx.clearRect(0, 0, width, height)
 
-      const pad = { top: 28, right: 24, bottom: 28, left: 36 }
+      const pad = { top: 26, right: 22, bottom: 26, left: 34 }
       const chartW = width - pad.left - pad.right
       const chartH = height - pad.top - pad.bottom
       const maxVal = Math.max.apply(null, yData.concat([4])) + 2
 
-      // 横向虚线网格
-      ctx.strokeStyle = '#e6f0ff'
-      ctx.fillStyle = '#8ba3c7'
+      ctx.strokeStyle = '#e8f1ff'
+      ctx.fillStyle = '#8aa3c7'
       ctx.font = '11px sans-serif'
       ctx.textAlign = 'right'
       for (let i = 0; i <= 4; i++) {
@@ -293,10 +313,9 @@ Page({
         val: v
       }))
 
-      // 渐变填充
       const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + chartH)
       grad.addColorStop(0, areaStart)
-      grad.addColorStop(1, 'rgba(47, 108, 224, 0.02)')
+      grad.addColorStop(1, 'rgba(43, 93, 184, 0.02)')
       ctx.beginPath()
       ctx.moveTo(points[0].x, pad.top + chartH)
       ctx.lineTo(points[0].x, points[0].y)
@@ -310,7 +329,6 @@ Page({
       ctx.fillStyle = grad
       ctx.fill()
 
-      // 折线
       ctx.beginPath()
       ctx.strokeStyle = lineColor
       ctx.lineWidth = 3
@@ -321,7 +339,6 @@ Page({
       }
       ctx.stroke()
 
-      // 圆点、数值与 X 轴文字
       ctx.textAlign = 'center'
       points.forEach((p, i) => {
         ctx.beginPath()
@@ -349,5 +366,9 @@ Page({
 
   onHistory() {
     wx.navigateTo({ url: '/pages/history/history' })
+  },
+
+  onGoRecord() {
+    wx.switchTab({ url: '/pages/records/records' })
   }
 })
