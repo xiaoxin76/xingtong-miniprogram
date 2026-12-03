@@ -4,3 +4,5 @@ project.private.config.json
 .agents/
 .DS_Store
 *.log
+__pycache__/
+*.pyc
