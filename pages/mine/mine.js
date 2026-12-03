@@ -13,7 +13,7 @@ Page({
       { id: 'history', label: '历史记录', icon: 'time', desc: '查询与筛选全部记录', url: '/pages/history/history', type: 'navigate' },
       { id: 'stats', label: '行为统计', icon: 'chart-bar', desc: '频次、维度与场景分析', url: '/pages/stats/stats', type: 'switch' },
       { id: 'trend', label: '趋势分析', icon: 'chart-line', desc: '随时间观察行为变化', url: '/pages/trend/trend', type: 'navigate' },
-      { id: 'tasks', label: '观察任务', icon: 'calendar', desc: '计划与执行观察', url: '/pages/tasks/tasks', type: 'switch' }
+      { id: 'community', label: '科普圈', icon: 'chat', desc: '科学知识分享与家长交流', url: '/pages/community/community', type: 'switch' }
     ],
     supportMenus: [
       { id: 'profile', label: '个人信息', icon: 'setting' },

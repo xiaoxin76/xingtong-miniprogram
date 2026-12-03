@@ -1,0 +1,251 @@
+/* ==================================================
+   科普圈 · 科学知识分享 + 家长交流
+   ================================================== */
+
+.cc-head {
+  background: linear-gradient(180deg, #DEEBFF 0%, #EAF2FF 100%);
+  padding: 20rpx 32rpx 28rpx;
+  border-radius: 0 0 40rpx 40rpx;
+}
+
+.cc-sub {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: var(--xt-ink-2);
+}
+
+/* 分段切换 */
+.cc-segment {
+  display: flex;
+  margin-top: 24rpx;
+  padding: 6rpx;
+  background: #FFFFFF;
+  border-radius: 999rpx;
+  box-shadow: 0 6rpx 18rpx rgba(30, 93, 184, 0.08);
+}
+
+.cc-segment-item {
+  flex: 1;
+  padding: 14rpx 0;
+  text-align: center;
+  font-size: 26rpx;
+  color: var(--xt-ink-2);
+  border-radius: 999rpx;
+  transition: all 0.2s ease;
+}
+
+.cc-segment-item.is-on {
+  background: var(--xt-primary);
+  color: #FFFFFF;
+  font-weight: 600;
+  box-shadow: 0 6rpx 16rpx rgba(46, 108, 212, 0.28);
+}
+
+.cc-body {
+  padding: 24rpx 32rpx 0;
+}
+
+/* ---------- 分类 ---------- */
+.cc-cats {
+  width: 100%;
+  white-space: nowrap;
+  margin-bottom: 20rpx;
+}
+
+.cc-cats-inner {
+  display: inline-flex;
+  gap: 14rpx;
+  padding-bottom: 6rpx;
+}
+
+.cc-cats-inner .xt-chip {
+  padding: 12rpx 26rpx;
+  font-size: 24rpx;
+  flex-shrink: 0;
+}
+
+/* ---------- 科普文章 ---------- */
+.cc-article {
+  display: flex;
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+}
+
+.cc-thumb {
+  width: 96rpx;
+  height: 96rpx;
+  margin-right: 20rpx;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 24rpx;
+  font-size: 44rpx;
+  color: #FFFFFF;
+  line-height: 1;
+}
+
+.cc-thumb--blue { background: linear-gradient(135deg, #6FA8F5, #2E6CD4); }
+.cc-thumb--mint { background: linear-gradient(135deg, #7FD8B8, #3FB58C); }
+.cc-thumb--orange { background: linear-gradient(135deg, #FFCE7A, #F5A623); }
+.cc-thumb--purple { background: linear-gradient(135deg, #B7A6F5, #7A63D8); }
+
+.cc-article-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.cc-article-title {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: var(--xt-ink);
+  line-height: 1.4;
+}
+
+.cc-article-desc {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  color: var(--xt-ink-2);
+  line-height: 1.5;
+}
+
+.cc-article-meta {
+  display: flex;
+  align-items: center;
+  margin-top: 14rpx;
+}
+
+.cc-article-meta .xt-pill {
+  padding: 4rpx 16rpx;
+  font-size: 20rpx;
+}
+
+.cc-meta-text {
+  margin-left: 14rpx;
+  font-size: 22rpx;
+  color: var(--xt-ink-3);
+}
+
+/* ---------- 发布框 ---------- */
+.cc-compose {
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+}
+
+.cc-compose-input {
+  width: 100%;
+  min-height: 120rpx;
+  font-size: 28rpx;
+  line-height: 1.6;
+  color: var(--xt-ink);
+}
+
+.cc-compose-ph {
+  color: var(--xt-ink-3);
+}
+
+.cc-compose-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12rpx;
+}
+
+.cc-publish {
+  padding: 12rpx 40rpx;
+  border-radius: 999rpx;
+  background: var(--xt-primary);
+  color: #FFFFFF;
+  font-size: 26rpx;
+  font-weight: 600;
+  box-shadow: 0 6rpx 16rpx rgba(46, 108, 212, 0.24);
+}
+
+.cc-publish.is-disabled {
+  background: #C7D6EA;
+  box-shadow: none;
+}
+
+/* ---------- 帖子 ---------- */
+.cc-post {
+  padding: 24rpx;
+  margin-bottom: 20rpx;
+}
+
+.cc-post-head {
+  display: flex;
+  align-items: center;
+}
+
+.cc-post-avatar {
+  width: 72rpx;
+  height: 72rpx;
+  margin-right: 16rpx;
+  font-size: 26rpx;
+}
+
+.cc-post-user {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cc-post-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--xt-ink);
+}
+
+.cc-post-head .xt-pill {
+  padding: 6rpx 18rpx;
+  font-size: 20rpx;
+}
+
+.cc-post-content {
+  margin-top: 16rpx;
+  font-size: 27rpx;
+  line-height: 1.7;
+  color: var(--xt-ink-2);
+}
+
+.cc-post-actions {
+  display: flex;
+  margin-top: 18rpx;
+  padding-top: 18rpx;
+  border-top: 1rpx solid var(--xt-line);
+}
+
+.cc-action {
+  display: flex;
+  align-items: center;
+  margin-right: 44rpx;
+  font-size: 24rpx;
+  color: var(--xt-ink-3);
+}
+
+.cc-action-glyph {
+  margin-right: 8rpx;
+  font-size: 26rpx;
+  line-height: 1;
+}
+
+.cc-action.is-on {
+  color: #F5A623;
+  font-weight: 600;
+}
+
+/* ---------- 空态与说明 ---------- */
+.cc-empty {
+  padding: 90rpx 0;
+  text-align: center;
+  font-size: 26rpx;
+  color: var(--xt-ink-3);
+}
+
+.cc-note {
+  padding: 10rpx 0 40rpx;
+  text-align: center;
+  font-size: 20rpx;
+  color: var(--xt-ink-3);
+}

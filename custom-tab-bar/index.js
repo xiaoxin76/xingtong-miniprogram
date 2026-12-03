@@ -4,7 +4,7 @@ Component({
     list: [
       { pagePath: '/pages/index/index', text: '首页', glyph: '⌂' },
       { pagePath: '/pages/records/records', text: '行为记录', glyph: '✎' },
-      { pagePath: '/pages/tasks/tasks', text: '观察任务', glyph: '▤' },
+      { pagePath: '/pages/community/community', text: '科普圈', glyph: '✧' },
       { pagePath: '/pages/stats/stats', text: '数据分析', glyph: '◫' },
       { pagePath: '/pages/mine/mine', text: '我的', glyph: '◎' }
     ]

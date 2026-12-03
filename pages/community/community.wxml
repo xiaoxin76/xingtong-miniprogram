@@ -1,0 +1,109 @@
+<view class="xt-page">
+  <view class="cc-head" style="padding-top:{{statusBarHeight}}px;">
+    <view class="xt-between">
+      <view>
+        <view class="xt-title xt-title-lg">科普圈</view>
+        <view class="cc-sub">科学知识分享 · 家长交流互助</view>
+      </view>
+      <text wx:if="{{isMock}}" class="xt-mock">模拟数据</text>
+    </view>
+
+    <view class="cc-segment">
+      <view
+        class="cc-segment-item {{tab === 'knowledge' ? 'is-on' : ''}}"
+        data-tab="knowledge"
+        bindtap="onTabTap"
+      >科普知识</view>
+      <view
+        class="cc-segment-item {{tab === 'circle' ? 'is-on' : ''}}"
+        data-tab="circle"
+        bindtap="onTabTap"
+      >家长交流</view>
+    </view>
+  </view>
+
+  <view class="cc-body">
+
+    <!-- ===== 科普知识 ===== -->
+    <block wx:if="{{tab === 'knowledge'}}">
+      <scroll-view scroll-x class="cc-cats" show-scrollbar="{{false}}" enhanced>
+        <view class="cc-cats-inner">
+          <view
+            class="xt-chip {{category === item ? 'is-active' : ''}}"
+            wx:for="{{categories}}"
+            wx:key="*this"
+            data-value="{{item}}"
+            bindtap="onCategoryTap"
+          >{{item}}</view>
+        </view>
+      </scroll-view>
+
+      <view
+        class="xt-card cc-article"
+        wx:for="{{articleList}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="onArticleTap"
+      >
+        <view class="cc-thumb cc-thumb--{{item.tone}}">{{item.glyph}}</view>
+        <view class="cc-article-main">
+          <view class="cc-article-title">{{item.title}}</view>
+          <view class="cc-article-desc">{{item.summary}}</view>
+          <view class="cc-article-meta">
+            <text class="xt-pill xt-pill--mint">{{item.tag}}</text>
+            <text class="cc-meta-text">{{item.minutes}} 分钟读完 · {{item.views}} 人看过</text>
+          </view>
+        </view>
+      </view>
+
+      <view wx:if="{{!articleList.length}}" class="cc-empty">该分类下暂无内容</view>
+
+      <view class="cc-note">内容仅供育儿参考，不替代专业医疗建议。</view>
+    </block>
+
+    <!-- ===== 家长交流 ===== -->
+    <block wx:else>
+      <view class="xt-card cc-compose">
+        <textarea
+          class="cc-compose-input"
+          value="{{draft}}"
+          placeholder="分享一个育儿瞬间，或提个问题…"
+          placeholder-class="cc-compose-ph"
+          maxlength="200"
+          bindinput="onDraftInput"
+        />
+        <view class="cc-compose-foot">
+          <text class="xt-muted">{{draftLen}}/200</text>
+          <view class="cc-publish {{draftLen ? '' : 'is-disabled'}}" bindtap="onPublish">发布</view>
+        </view>
+      </view>
+
+      <view class="xt-card cc-post" wx:for="{{posts}}" wx:key="id">
+        <view class="cc-post-head">
+          <view class="xt-avatar cc-post-avatar">{{item.initials}}</view>
+          <view class="cc-post-user">
+            <text class="cc-post-name">{{item.name}}</text>
+            <text class="xt-muted">{{item.time}}</text>
+          </view>
+          <text class="xt-pill">{{item.tag}}</text>
+        </view>
+
+        <view class="cc-post-content">{{item.content}}</view>
+
+        <view class="cc-post-actions">
+          <view class="cc-action {{item.liked ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="onLikeTap">
+            <text class="cc-action-glyph">✦</text>
+            <text>{{item.likes}}</text>
+          </view>
+          <view class="cc-action" data-id="{{item.id}}" bindtap="onCommentTap">
+            <text class="cc-action-glyph">◌</text>
+            <text>{{item.comments}}</text>
+          </view>
+        </view>
+      </view>
+
+      <view class="cc-note">请勿发布孩子的真实姓名、园所等信息。</view>
+    </block>
+
+  </view>
+</view>

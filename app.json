@@ -3,6 +3,7 @@
     "pages/index/index",
     "pages/records/records",
     "pages/stats/stats",
+    "pages/community/community",
     "pages/tasks/tasks",
     "pages/mine/mine",
     "pages/children/children",
@@ -25,7 +26,7 @@
     "list": [
       { "pagePath": "pages/index/index", "text": "首页" },
       { "pagePath": "pages/records/records", "text": "行为记录" },
-      { "pagePath": "pages/tasks/tasks", "text": "观察任务" },
+      { "pagePath": "pages/community/community", "text": "科普圈" },
       { "pagePath": "pages/stats/stats", "text": "数据分析" },
       { "pagePath": "pages/mine/mine", "text": "我的" }
     ]

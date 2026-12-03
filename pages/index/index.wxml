@@ -14,39 +14,28 @@
   <view class="hero-layer" style="padding-top: {{statusBarHeight}}px;">
     <view class="brand-row">
       <text class="brand">星瞳</text>
-      <view
-        class="edit-toggle {{editing ? 'is-on' : ''}}"
-        bindtap="onToggleEdit"
-      >{{editing ? '完成' : '编辑'}}</view>
     </view>
     <view class="hero-cloud">
-      <image class="ip-bubble" src="/assets/ip-star-bubble.png" mode="widthFix" style="width: 431rpx; height: 429rpx; display: block; box-sizing: border-box; left: -1rpx; top: -1rpx; position: relative"></image>
+      <image class="ip-bubble" src="/assets/ip-star-bubble.png" mode="widthFix" style="position: relative; left: -1rpx; top: -8rpx"></image>
     </view>
   </view>
 
   <!-- ===== 贴纸卡片区 ===== -->
   <view class="sticker-section">
-    <view wx:if="{{editing}}" class="edit-hint">点击小人选中，拖动调整位置，可放大缩小</view>
 
     <!-- 行为记录（顶部大卡） -->
     <view class="sticker-card sticker-card--wide">
       <image class="card-frame" src="/assets/cards/frame-wide.png" mode="scaleToFill"></image>
-      <view class="kid-overlap kid-overlap--wide">
-        <kid-mover
-          kid-key="records"
-          src="/assets/cards/sticker-record.png"
-          x="{{artPos.records.x}}"
-          y="{{artPos.records.y}}"
-          size="{{kidSizes.records}}"
-          active="{{activeKid == 'records'}}"
-          reset-token="{{resetTokens.records}}"
-          editable="{{editing}}"
-          bind:change="onKidChange"
-          bind:select="onKidSelect"
-          bind:longtap="onKidLongTap"
-        ></kid-mover>
-      </view>
-      <view class="sticker-copy sticker-copy--wide">
+      <image
+        class="kid-art kid-art--record"
+        src="/assets/cards/sticker-record.png"
+        mode="aspectFit"
+        style="left: 428rpx; top: -31rpx; width: 270rpx; height: 300rpx; position: absolute; display: block; box-sizing: border-box"
+      ></image>
+      <view
+        class="sticker-copy sticker-copy--wide"
+        style="left: 226rpx; top: 60rpx; width: 400rpx; position: absolute"
+      >
         <text class="sticker-title">行为记录</text>
         <text class="sticker-desc">记录孩子每一次成长</text>
         <view
@@ -63,73 +52,42 @@
 
       <view class="sticker-card sticker-card--small">
         <image class="card-frame" src="/assets/cards/frame-record.png" mode="scaleToFill"></image>
-        <view class="kid-overlap kid-overlap--small">
-          <kid-mover
-            kid-key="activity"
-            src="/assets/cards/sticker-task.png"
-            x="{{artPos.activity.x}}"
-            y="{{artPos.activity.y}}"
-            size="{{kidSizes.activity}}"
-            active="{{activeKid == 'activity'}}"
-            reset-token="{{resetTokens.activity}}"
-            editable="{{editing}}"
-            bind:change="onKidChange"
-            bind:select="onKidSelect"
-            bind:longtap="onKidLongTap"
-          ></kid-mover>
-        </view>
-        <view class="sticker-copy sticker-copy--small">
-          <text class="sticker-title sticker-title--small">观察任务</text>
-          <text class="sticker-desc sticker-desc--small">每日观察任务，发现成长细节</text>
-          <view
-            class="sticker-btn sticker-btn--small"
-            data-url="/pages/activity/activity"
-            data-tab="false"
-            bindtap="onEntryTap"
-          >开始观察</view>
+        <image
+          class="kid-art kid-art--small kid-art--flip"
+          src="/assets/cards/sticker-task.png"
+          mode="aspectFit"
+          style="left: 0rpx; top: -45rpx; width: 160rpx; height: 160rpx; position: absolute"
+        ></image>
+        <view
+          class="sticker-copy sticker-copy--small"
+          style="left: 0rpx; top: 116rpx; width: 100%; position: absolute"
+        >
+          <text class="sticker-title sticker-title--small">科普圈</text>
+          <text class="sticker-desc sticker-desc--small">帮你了解更多科学知识</text>
+        
         </view>
       </view>
 
       <view class="sticker-card sticker-card--small">
         <image class="card-frame" src="/assets/cards/frame-stats.png" mode="scaleToFill"></image>
-        <view class="kid-overlap kid-overlap--small">
-          <kid-mover
-            kid-key="stats"
-            src="/assets/cards/sticker-stats.png"
-            x="{{artPos.stats.x}}"
-            y="{{artPos.stats.y}}"
-            size="{{kidSizes.stats}}"
-            active="{{activeKid == 'stats'}}"
-            reset-token="{{resetTokens.stats}}"
-            editable="{{editing}}"
-            bind:change="onKidChange"
-            bind:select="onKidSelect"
-            bind:longtap="onKidLongTap"
-          ></kid-mover>
-        </view>
-        <view class="sticker-copy sticker-copy--small">
+        <image
+          class="kid-art kid-art--small"
+          src="/assets/cards/sticker-stats.png"
+          mode="aspectFit"
+          style="left: 166rpx; top: -54rpx; width: 170rpx; height: 170rpx; position: absolute"
+        ></image>
+        <view
+          class="sticker-copy sticker-copy--small"
+          style="left: 0rpx; top: 116rpx; width: 100%; position: absolute"
+        >
           <text class="sticker-title sticker-title--small">数据分析</text>
           <text class="sticker-desc sticker-desc--small">用数据看见成长趋势</text>
-          <view
-            class="sticker-btn sticker-btn--small"
-            data-url="/pages/stats/stats"
-            data-tab="true"
-            bindtap="onEntryTap"
-          >看数据</view>
+         
         </view>
       </view>
 
     </view>
 
-  </view>
-
-  <view wx:if="{{editing}}" class="edit-panel">
-    <view class="edit-panel-title">{{activeKid == 'records' ? '正在编辑：行为记录' : activeKid == 'activity' ? '正在编辑：观察任务' : activeKid == 'stats' ? '正在编辑：数据分析' : '点击小人选择编辑对象'}}</view>
-    <view class="edit-panel-actions">
-      <view class="edit-panel-btn" data-delta="-10" bindtap="onResizeKid">缩小</view>
-      <view class="edit-panel-btn" data-delta="10" bindtap="onResizeKid">放大</view>
-      <view class="edit-panel-btn" bindtap="onResetKid">复位</view>
-    </view>
   </view>
 
 </view>
