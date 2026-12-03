@@ -1,0 +1,29 @@
+<view class="xt-page detail-page" wx:if="{{article}}">
+  <view class="sub-header" style="padding-top:{{statusBarHeight}}px;">
+    <view class="sub-back" bindtap="onBack">‹ 返回</view>
+    <view class="sub-title">科普详情</view>
+  </view>
+
+  <view class="detail-paper">
+    <view class="detail-badge" wx:if="{{article.badge}}">{{article.badge}}</view>
+    <image class="detail-cover" src="{{article.cover}}" mode="{{article.coverMode || 'widthFix'}}" webp="true" />
+    <view class="detail-title">{{article.title}}</view>
+    <view class="detail-summary">{{article.summary}}</view>
+    <view class="detail-meta">
+      <text>{{article.readCount}} 已读</text>
+      <text>{{article.minutes}} 分钟读完</text>
+    </view>
+    <view class="detail-divider"></view>
+    <view class="detail-content">{{article.content}}</view>
+    <view class="detail-placeholder">正文内容补充中，可直接在 community-data.js 的 content 字段替换。</view>
+  </view>
+
+  <view class="detail-foot">
+    <view class="detail-collect {{collected ? 'is-on' : ''}}" bindtap="onCollect">
+      <text class="detail-star">{{collected ? '★' : '☆'}}</text>
+      <text>{{collected ? '已收藏' : '收藏'}}</text>
+    </view>
+    <view class="detail-back" bindtap="onBack">返回</view>
+  </view>
+  <view class="detail-note">内容仅供育儿参考，不替代专业医疗建议。</view>
+</view>

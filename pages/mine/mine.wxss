@@ -6,14 +6,35 @@
   min-height: 180rpx; border-radius: 32rpx;
   background: linear-gradient(135deg, #1E5DB8, #4A86D4);
 }
-.mine-ip {
+.mine-ip-wrap {
   position: absolute; right: -10rpx; top: -20rpx;
-  width: 210rpx; height: 210rpx; border-radius: 50%;
+  width: 210rpx; height: 210rpx;
+}
+.mine-ip {
+  width: 100%; height: 100%; border-radius: 50%;
   border: 4rpx solid rgba(255,255,255,0.35);
+}
+.mine-unread-badge {
+  position: absolute; right: 0; top: 4rpx;
+  min-width: 40rpx; height: 40rpx; padding: 0 10rpx;
+  border-radius: 999rpx;
+  background: #E54545; border: 2rpx solid #FFFFFF;
+  color: #FFFFFF; font-size: 20rpx; line-height: 36rpx; text-align: center;
 }
 .mine-hero-copy { position: relative; z-index: 2; }
 .mine-name { font-size: 38rpx; font-weight: 700; color: #FFFFFF; }
-.mine-sub { margin-top: 10rpx; font-size: 22rpx; color: rgba(255,255,255,0.85); }
+.mine-sub {
+  display: inline-block;
+  margin-top: 14rpx;
+  padding: 10rpx 24rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1rpx solid rgba(255, 255, 255, 0.4);
+  color: #FFFFFF;
+  font-size: 22rpx;
+  font-weight: 700;
+}
+.mine-sub.is-login { background: rgba(255, 255, 255, 0.12); }
 
 .mine-body { position: relative; z-index: 3; padding: 24rpx 32rpx 0; margin-top: -16rpx; }
 .stat-card { display: flex; margin-bottom: 24rpx; }
@@ -22,14 +43,26 @@
 
 .menu-card { padding: 24rpx 24rpx 8rpx; margin-bottom: 24rpx; }
 .menu-title { margin-bottom: 8rpx; }
-.menu-item { display: flex; align-items: center; padding: 22rpx 4rpx; border-bottom: 1rpx solid #E6EEF9; }
-.menu-item:last-child { border-bottom: none; }
+.menu-item {
+  display: flex; align-items: center;
+  padding: 20rpx 18rpx; margin-bottom: 14rpx;
+  border-radius: 20rpx; background: #F4F8FF;
+  border: 1rpx solid #E2EBF7;
+}
+.menu-item:last-child { margin-bottom: 0; border-bottom: none; }
 .menu-icon {
   width: 64rpx; height: 64rpx; margin-right: 18rpx;
-  border-radius: 20rpx; background: #EAF2FF;
+  border-radius: 18rpx; background: #FFFFFF;
   display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4rpx 12rpx rgba(30, 93, 184, 0.08);
 }
 .menu-copy { flex: 1; }
+.menu-badge {
+  min-width: 36rpx; height: 36rpx; padding: 0 10rpx;
+  margin-right: 12rpx; border-radius: 999rpx;
+  background: #E54545; color: #FFFFFF;
+  font-size: 20rpx; line-height: 36rpx; text-align: center;
+}
 .menu-label { font-size: 30rpx; font-weight: 500; }
 .menu-item.simple .menu-label { flex: 1; }
 
@@ -43,5 +76,11 @@
 }
 .safety-item t-icon { margin-right: 10rpx; }
 
-.mine-footer { display: flex; flex-direction: column; align-items: center; padding: 24rpx 0 40rpx; font-size: 24rpx; color: #94A6BA; }
+.mine-footer {
+  display: flex; flex-direction: column; align-items: center;
+  margin-top: 20rpx; padding: 24rpx; border-radius: 20rpx;
+  background: rgba(255, 255, 255, 0.75);
+  border: 1rpx solid #E6EEF9;
+  font-size: 24rpx; color: #94A6BA;
+}
 .mine-footer .xt-muted { margin-top: 8rpx; font-size: 20rpx; text-align: center; }

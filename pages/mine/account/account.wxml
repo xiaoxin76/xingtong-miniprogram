@@ -1,0 +1,55 @@
+<view class="xt-page account-page">
+  <view class="sub-header" style="padding-top:{{statusBarHeight}}px;">
+    <view class="sub-back" bindtap="onBack">‹ 返回</view>
+    <view class="sub-title">账号中心</view>
+  </view>
+
+  <view class="ac-tabs">
+    <view class="ac-tab {{mode === 'login' ? 'is-on' : ''}}" data-mode="login" bindtap="onModeTap">登录</view>
+    <view class="ac-tab {{mode === 'register' ? 'is-on' : ''}}" data-mode="register" bindtap="onModeTap">注册</view>
+    <view class="ac-tab {{mode === 'switch' ? 'is-on' : ''}}" data-mode="switch" bindtap="onModeTap">切换账号</view>
+  </view>
+
+  <view wx:if="{{mode === 'login'}}" class="ac-panel">
+    <view class="ac-hint">用已注册的昵称和密码登录</view>
+    <input class="ac-input" value="{{nickname}}" placeholder="昵称" bindinput="onNicknameInput" />
+    <input class="ac-input" password="{{true}}" value="{{password}}" placeholder="密码" bindinput="onPasswordInput" />
+    <view class="ac-primary" bindtap="onLogin">登录 →</view>
+    <view class="ac-links">
+      <text class="ac-link-btn" data-mode="register" bindtap="onModeTap">没有账号？去注册</text>
+      <text class="ac-link-btn" data-mode="switch" bindtap="onModeTap">切换账号</text>
+    </view>
+  </view>
+
+  <view wx:if="{{mode === 'register'}}" class="ac-panel">
+    <view class="ac-avatar-wrap" bindtap="onChooseAvatar">
+      <image class="ac-avatar" src="{{avatar || defaultAvatar}}" mode="aspectFill" />
+      <view class="ac-avatar-tip">＋ 点击上传头像</view>
+    </view>
+    <input class="ac-input" value="{{nickname}}" placeholder="昵称" bindinput="onNicknameInput" />
+    <input class="ac-input" value="{{phone}}" placeholder="手机号" bindinput="onPhoneInput" />
+    <view class="ac-code-row">
+      <input class="ac-input ac-code-input" value="{{code}}" placeholder="验证码" bindinput="onCodeInput" />
+      <view class="ac-code-btn {{countdown > 0 ? 'is-disabled' : ''}}" bindtap="onGetCode">{{countdown > 0 ? countdown + 's 后重发' : '获取验证码'}}</view>
+    </view>
+    <input class="ac-input" password="{{true}}" value="{{password}}" placeholder="密码（至少 6 位）" bindinput="onPasswordInput" />
+    <input class="ac-input" password="{{true}}" value="{{confirmPassword}}" placeholder="确认密码" bindinput="onConfirmInput" />
+    <view class="ac-primary" bindtap="onRegister">注册并登录 →</view>
+    <view class="ac-links ac-links--center">
+      <text class="ac-link-btn" data-mode="login" bindtap="onModeTap">已有账号？去登录</text>
+    </view>
+  </view>
+
+  <view wx:if="{{mode === 'switch'}}" class="ac-panel">
+    <view class="ac-hint">本机已保存的账号，点击即可切换</view>
+    <view class="ac-account {{item.id === currentId ? 'is-current' : ''}}" wx:for="{{accounts}}" wx:key="id" data-id="{{item.id}}" bindtap="onSwitchTap">
+      <image class="ac-account-avatar" src="{{item.avatar || defaultAvatar}}" mode="aspectFill" />
+      <view class="ac-account-name">{{item.nickname}}</view>
+      <view wx:if="{{item.id === currentId}}" class="ac-current-tag">当前</view>
+    </view>
+    <view wx:if="{{!accounts.length}}" class="ac-empty">还没有注册账号</view>
+    <view wx:if="{{currentId}}" class="ac-logout" bindtap="onLogout">退出登录</view>
+  </view>
+
+  <view class="ac-note">本地演示账号：数据保存在当前设备，不会同步到云端。</view>
+</view>

@@ -1,0 +1,29 @@
+<view class="xt-page cmt-page">
+  <view class="sub-header" style="padding-top:{{statusBarHeight}}px;">
+    <view class="sub-back" bindtap="onBack">‹ 返回</view>
+    <view class="sub-title">我的评论</view>
+  </view>
+
+  <view class="cmt-section-title">我的分享 / 提问</view>
+  <view class="cmt-item" wx:for="{{posts}}" wx:key="id">
+    <view class="cmt-meta">
+      <text class="cmt-kind">分享</text>
+      <text class="xt-muted">{{item.time}}</text>
+    </view>
+    <view class="cmt-content">{{item.content}}</view>
+    <view class="cmt-foot">{{item.likes}} 赞 · {{item.comments}} 条回复</view>
+  </view>
+  <view wx:if="{{!posts.length}}" class="cmt-empty">还没有发布过分享或提问</view>
+
+  <view class="cmt-section-title">我回复了谁</view>
+  <view class="cmt-item" wx:for="{{comments}}" wx:key="id">
+    <view class="cmt-meta">
+      <text class="cmt-kind cmt-kind--reply">评论</text>
+      <text class="xt-muted">{{item.time}} · 回复 {{item.targetName}}</text>
+    </view>
+    <view class="cmt-content">{{item.content}}</view>
+  </view>
+  <view wx:if="{{!comments.length}}" class="cmt-empty">还没有回复过其他家长</view>
+
+  <view class="cmt-go" bindtap="onGoCircleTap">去家长交流看看 →</view>
+</view>

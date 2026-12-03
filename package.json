@@ -10,6 +10,7 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
-    "tdesign-miniprogram": "^1.18.0"
+    "tdesign-miniprogram": "^1.18.0",
+    "tslib": "^2.9.1"
   }
 }

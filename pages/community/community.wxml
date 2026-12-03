@@ -1,109 +1,82 @@
-<view class="xt-page">
-  <view class="cc-head" style="padding-top:{{statusBarHeight}}px;">
-    <view class="xt-between">
-      <view>
-        <view class="xt-title xt-title-lg">科普圈</view>
-        <view class="cc-sub">科学知识分享 · 家长交流互助</view>
-      </view>
-      <text wx:if="{{isMock}}" class="xt-mock">模拟数据</text>
-    </view>
-
-    <view class="cc-segment">
-      <view
-        class="cc-segment-item {{tab === 'knowledge' ? 'is-on' : ''}}"
-        data-tab="knowledge"
-        bindtap="onTabTap"
-      >科普知识</view>
-      <view
-        class="cc-segment-item {{tab === 'circle' ? 'is-on' : ''}}"
-        data-tab="circle"
-        bindtap="onTabTap"
-      >家长交流</view>
+<view class="community-page">
+  <view class="comm-header" style="padding-top:{{statusBarHeight}}px;">
+    <view class="comm-header-inner">
+      <image class="comm-star" src="/assets/ip-star-bubble.png" mode="aspectFit" />
+      <text class="comm-title">星瞳科普</text>
     </view>
   </view>
 
-  <view class="cc-body">
+  <view class="comm-body">
+    <view class="comm-search" bindtap="onSearchTap">
+      <text class="comm-search-icon">⌕</text>
+      <text class="comm-search-ph">搜索发育、自闭症预防等科普</text>
+    </view>
 
-    <!-- ===== 科普知识 ===== -->
-    <block wx:if="{{tab === 'knowledge'}}">
-      <scroll-view scroll-x class="cc-cats" show-scrollbar="{{false}}" enhanced>
-        <view class="cc-cats-inner">
-          <view
-            class="xt-chip {{category === item ? 'is-active' : ''}}"
-            wx:for="{{categories}}"
-            wx:key="*this"
-            data-value="{{item}}"
-            bindtap="onCategoryTap"
-          >{{item}}</view>
+    <swiper
+      class="comm-swiper"
+      indicator-dots="{{true}}"
+      indicator-color="rgba(30,93,184,0.25)"
+      indicator-active-color="#1E5DB8"
+      autoplay="{{true}}"
+      interval="{{4000}}"
+      duration="{{500}}"
+      circular="{{true}}"
+      current="{{swiperIndex}}"
+      bindchange="onSwiperChange"
+    >
+      <swiper-item wx:for="{{banners}}" wx:key="id">
+        <view class="comm-banner" data-id="{{item.id}}" bindtap="onArticleTap">
+          <image class="comm-banner-frame" src="/assets/cards/frame-wide.png" mode="scaleToFill" />
+          <view class="comm-banner-count">{{swiperIndex + 1}} / {{banners.length}}</view>
+          <view class="comm-banner-arrow comm-banner-arrow--prev" catchtap="onPrev">‹</view>
+          <view class="comm-banner-arrow comm-banner-arrow--next" catchtap="onNext">›</view>
+          <view class="comm-banner-content">
+            <image class="comm-banner-art" src="{{item.cover}}" mode="{{item.coverMode || 'widthFix'}}" webp="true" />
+            <view class="comm-banner-copy">
+              <view class="comm-banner-badge" wx:if="{{item.badge}}">{{item.badge}}</view>
+              <view class="comm-banner-title">{{item.title}}</view>
+              <view class="comm-banner-summary">{{item.summary}}</view>
+              <view class="comm-banner-btn">去阅读</view>
+            </view>
+          </view>
         </view>
-      </scroll-view>
+      </swiper-item>
+    </swiper>
 
-      <view
-        class="xt-card cc-article"
-        wx:for="{{articleList}}"
-        wx:key="id"
-        data-id="{{item.id}}"
-        bindtap="onArticleTap"
-      >
-        <view class="cc-thumb cc-thumb--{{item.tone}}">{{item.glyph}}</view>
-        <view class="cc-article-main">
-          <view class="cc-article-title">{{item.title}}</view>
-          <view class="cc-article-desc">{{item.summary}}</view>
-          <view class="cc-article-meta">
-            <text class="xt-pill xt-pill--mint">{{item.tag}}</text>
-            <text class="cc-meta-text">{{item.minutes}} 分钟读完 · {{item.views}} 人看过</text>
+    <view class="comm-cats">
+      <view class="comm-cat" wx:for="{{categories}}" wx:key="id" data-id="{{item.id}}" bindtap="onCategoryTap">
+        <view class="comm-cat-img">
+          <image src="{{item.image}}" mode="aspectFit" webp="true" />
+        </view>
+        <view class="comm-cat-name">{{item.name}}</view>
+        <view class="comm-cat-sub">{{item.subtitle}}</view>
+      </view>
+    </view>
+
+    <view class="comm-section-title">家长都在读</view>
+
+    <view class="comm-article" wx:for="{{articles}}" wx:key="id" data-id="{{item.id}}" bindtap="onArticleTap">
+      <image class="comm-article-frame" src="/assets/cards/frame-record.png" mode="scaleToFill" />
+      <view class="comm-article-inner">
+        <view class="comm-article-cover-wrap">
+          <image class="comm-article-cover" src="{{item.cover}}" mode="{{item.coverMode || 'widthFix'}}" webp="true" />
+        </view>
+        <view class="comm-article-main">
+          <view class="comm-article-badge" wx:if="{{item.badge}}">{{item.badge}}</view>
+          <view class="comm-article-title">{{item.title}}</view>
+          <view class="comm-article-summary">{{item.summary}}</view>
+          <view class="comm-article-meta">
+            <text class="comm-read-count">{{item.readCount}} 家长已读</text>
+            <view class="comm-collect {{item.collected ? 'is-on' : ''}}" data-id="{{item.id}}" catchtap="onCollectTap">
+              <text class="comm-collect-star">{{item.collected ? '★' : '☆'}}</text>
+              <text>收藏</text>
+            </view>
           </view>
         </view>
       </view>
+    </view>
 
-      <view wx:if="{{!articleList.length}}" class="cc-empty">该分类下暂无内容</view>
-
-      <view class="cc-note">内容仅供育儿参考，不替代专业医疗建议。</view>
-    </block>
-
-    <!-- ===== 家长交流 ===== -->
-    <block wx:else>
-      <view class="xt-card cc-compose">
-        <textarea
-          class="cc-compose-input"
-          value="{{draft}}"
-          placeholder="分享一个育儿瞬间，或提个问题…"
-          placeholder-class="cc-compose-ph"
-          maxlength="200"
-          bindinput="onDraftInput"
-        />
-        <view class="cc-compose-foot">
-          <text class="xt-muted">{{draftLen}}/200</text>
-          <view class="cc-publish {{draftLen ? '' : 'is-disabled'}}" bindtap="onPublish">发布</view>
-        </view>
-      </view>
-
-      <view class="xt-card cc-post" wx:for="{{posts}}" wx:key="id">
-        <view class="cc-post-head">
-          <view class="xt-avatar cc-post-avatar">{{item.initials}}</view>
-          <view class="cc-post-user">
-            <text class="cc-post-name">{{item.name}}</text>
-            <text class="xt-muted">{{item.time}}</text>
-          </view>
-          <text class="xt-pill">{{item.tag}}</text>
-        </view>
-
-        <view class="cc-post-content">{{item.content}}</view>
-
-        <view class="cc-post-actions">
-          <view class="cc-action {{item.liked ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="onLikeTap">
-            <text class="cc-action-glyph">✦</text>
-            <text>{{item.likes}}</text>
-          </view>
-          <view class="cc-action" data-id="{{item.id}}" bindtap="onCommentTap">
-            <text class="cc-action-glyph">◌</text>
-            <text>{{item.comments}}</text>
-          </view>
-        </view>
-      </view>
-
-      <view class="cc-note">请勿发布孩子的真实姓名、园所等信息。</view>
-    </block>
-
+    <view class="comm-circle-entry" bindtap="onCircleTap">家长交流 · 看看大家在聊什么 →</view>
+    <view class="comm-note">内容仅供育儿参考，不替代专业医疗建议。</view>
   </view>
 </view>

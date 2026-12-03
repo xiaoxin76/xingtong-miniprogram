@@ -1,0 +1,86 @@
+.detail-page { padding: 24rpx 32rpx 40rpx; }
+
+.sub-header {
+  position: relative;
+  height: 96rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sub-back {
+  position: absolute;
+  left: 0;
+  padding: 10rpx 16rpx;
+  color: #1E5DB8;
+  font-size: 28rpx;
+  z-index: 2;
+}
+.sub-title { color: #1C2B3A; font-size: 32rpx; font-weight: 700; }
+
+.detail-paper {
+  position: relative;
+  padding: 48rpx 32rpx 40rpx;
+  background-color: #FFFFFF;
+  background-image: url('/assets/cards/frame-record.png');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+}
+
+.detail-badge {
+  display: inline-block;
+  margin-bottom: 16rpx;
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  background: #1E5DB8;
+  color: #FFFFFF;
+  font-size: 22rpx;
+}
+
+.detail-cover { display: block; width: 100%; max-height: 420rpx; }
+
+.detail-title {
+  margin-top: 24rpx;
+  color: #1C2B3A;
+  font-size: 38rpx;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.detail-summary { margin-top: 12rpx; color: #64748B; font-size: 26rpx; line-height: 1.6; }
+
+.detail-meta { display: flex; gap: 24rpx; margin-top: 20rpx; color: #93A5BC; font-size: 22rpx; }
+
+.detail-divider { height: 1rpx; margin: 28rpx 0; background: #E6EDF6; }
+
+.detail-content { color: #334155; font-size: 28rpx; line-height: 1.8; }
+
+.detail-placeholder {
+  margin-top: 32rpx;
+  padding: 20rpx;
+  border-radius: 16rpx;
+  background: #F4F8FF;
+  color: #93A5BC;
+  font-size: 22rpx;
+}
+
+.detail-foot { display: flex; gap: 20rpx; margin-top: 32rpx; }
+
+.detail-collect, .detail-back {
+  flex: 1;
+  height: 80rpx;
+  border-radius: 999rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10rpx;
+  font-size: 28rpx;
+}
+
+.detail-collect { background: #FFFFFF; color: #1E5DB8; border: 1rpx solid #D8E4F5; }
+.detail-collect.is-on { background: #FFF1B8; border-color: #F5B301; color: #8A5A00; }
+.detail-star { font-size: 30rpx; }
+.detail-collect.is-on .detail-star { color: #F5B301; }
+.detail-back { background: #1E5DB8; color: #FFFFFF; }
+
+.detail-note { margin-top: 28rpx; text-align: center; color: #A8B6C8; font-size: 22rpx; }

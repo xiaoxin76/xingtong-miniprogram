@@ -1,0 +1,34 @@
+<view class="xt-page search-page">
+  <view class="sub-header" style="padding-top:{{statusBarHeight}}px;">
+    <view class="sub-back" bindtap="onBack">‹ 返回</view>
+    <view class="sub-title">搜索科普</view>
+  </view>
+
+  <view class="search-bar">
+    <text class="search-icon">⌕</text>
+    <input
+      class="search-input"
+      value="{{keyword}}"
+      placeholder="搜索发育、自闭症预防等科普"
+      placeholder-class="search-ph"
+      focus="{{true}}"
+      confirm-type="search"
+      bindinput="onInput"
+    />
+    <text wx:if="{{keyword}}" class="search-clear" bindtap="onClear">×</text>
+  </view>
+
+  <view class="search-tip" wx:if="{{!keyword}}">热门科普</view>
+  <view class="search-tip" wx:else>找到 {{results.length}} 条相关内容</view>
+
+  <view class="search-item" wx:for="{{results}}" wx:key="id" data-id="{{item.id}}" bindtap="onArticleTap">
+    <view class="search-item-head">
+      <text class="search-tag">{{item.tag}}</text>
+      <text class="search-collect {{item.collected ? 'is-on' : ''}}" data-id="{{item.id}}" catchtap="onCollectTap">{{item.collected ? '★' : '☆'}}</text>
+    </view>
+    <view class="search-title">{{item.title}}</view>
+    <view class="search-summary">{{item.summary}}</view>
+  </view>
+
+  <view wx:if="{{!results.length}}" class="search-empty">没有找到相关内容，换个关键词试试</view>
+</view>

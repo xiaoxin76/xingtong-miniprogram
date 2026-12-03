@@ -1,0 +1,24 @@
+<view class="xt-page rep-page">
+  <view class="sub-header" style="padding-top:{{statusBarHeight}}px;">
+    <view class="sub-back" bindtap="onBack">‹ 返回</view>
+    <view class="sub-title">回复我的</view>
+  </view>
+
+  <view class="rep-tip">其他家长对你的分享或提问的回复</view>
+
+  <view class="rep-item" wx:for="{{messages}}" wx:key="id">
+    <view class="rep-avatar">{{item.initials}}</view>
+    <view class="rep-main">
+      <view class="rep-head">
+        <text class="rep-name">{{item.from}}</text>
+        <text class="xt-muted">{{item.time}}</text>
+        <text wx:if="{{!item.read}}" class="rep-dot">新</text>
+      </view>
+      <view class="rep-content">{{item.content}}</view>
+    </view>
+  </view>
+
+  <view wx:if="{{!messages.length}}" class="rep-empty">暂时还没有新回复</view>
+
+  <view class="rep-go" bindtap="onGoCircleTap">去家长交流看看 →</view>
+</view>

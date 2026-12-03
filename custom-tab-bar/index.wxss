@@ -52,6 +52,23 @@
   text-shadow: 0 2rpx 6rpx rgba(240, 200, 92, 0.36);
 }
 
+.xt-tab-badge {
+  position: absolute;
+  top: -14rpx;
+  right: -18rpx;
+  min-width: 34rpx;
+  height: 34rpx;
+  padding: 0 8rpx;
+  border-radius: 999rpx;
+  background: #E54545;
+  border: 2rpx solid #FFFFFF;
+  color: #FFFFFF;
+  font-size: 18rpx;
+  line-height: 30rpx;
+  text-align: center;
+  box-sizing: border-box;
+}
+
 .xt-tab-text {
   margin-top: 4rpx;
   font-size: 20rpx;

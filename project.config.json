@@ -1,6 +1,7 @@
 {
   "setting": {
     "es6": true,
+    "nodeModules": true,
     "postcss": true,
     "minified": true,
     "uglifyFileName": false,

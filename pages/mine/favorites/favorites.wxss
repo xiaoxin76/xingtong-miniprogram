@@ -1,0 +1,29 @@
+.fav-page { padding: 24rpx 32rpx 40rpx; }
+
+.sub-header { position: relative; height: 96rpx; display: flex; align-items: center; justify-content: center; }
+.sub-back { position: absolute; left: 0; padding: 10rpx 16rpx; color: #1E5DB8; font-size: 28rpx; z-index: 2; }
+.sub-title { color: #1C2B3A; font-size: 32rpx; font-weight: 700; }
+
+.fav-tip { margin: 8rpx 4rpx 20rpx; color: #64748B; font-size: 24rpx; }
+
+.fav-item {
+  display: flex;
+  gap: 20rpx;
+  margin-bottom: 20rpx;
+  padding: 20rpx;
+  border-radius: 20rpx;
+  background-color: #FFFFFF;
+  background-image: url('/assets/cards/frame-record.png');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+}
+.fav-cover { width: 150rpx; height: 150rpx; border-radius: 16rpx; flex-shrink: 0; }
+.fav-main { flex: 1; min-width: 0; }
+.fav-tag { display: inline-block; padding: 4rpx 14rpx; border-radius: 999rpx; background: #FFF1B8; color: #8A5A00; font-size: 20rpx; }
+.fav-title { margin-top: 8rpx; color: #1C2B3A; font-size: 28rpx; font-weight: 700; line-height: 1.45; }
+.fav-summary { margin-top: 6rpx; color: #64748B; font-size: 22rpx; }
+.fav-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 12rpx; color: #93A5BC; font-size: 20rpx; }
+.fav-remove { color: #1E5DB8; }
+
+.fav-empty { padding: 100rpx 0; text-align: center; color: #93A5BC; font-size: 26rpx; }

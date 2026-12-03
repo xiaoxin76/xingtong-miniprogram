@@ -1,0 +1,54 @@
+.search-page { padding: 24rpx 32rpx 40rpx; }
+
+.sub-header {
+  position: relative;
+  height: 96rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sub-back {
+  position: absolute;
+  left: 0;
+  padding: 10rpx 16rpx;
+  color: #1E5DB8;
+  font-size: 28rpx;
+  z-index: 2;
+}
+.sub-title { color: #1C2B3A; font-size: 32rpx; font-weight: 700; }
+
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  height: 80rpx;
+  padding: 0 24rpx;
+  border-radius: 999rpx;
+  background: #FFFFFF;
+  border: 1rpx solid #E2EBF7;
+}
+.search-icon { color: #93A5BC; font-size: 32rpx; }
+.search-input { flex: 1; color: #1C2B3A; font-size: 26rpx; }
+.search-ph { color: #A8B6C8; }
+.search-clear { color: #93A5BC; font-size: 34rpx; padding: 0 8rpx; }
+
+.search-tip { margin: 32rpx 4rpx 16rpx; color: #64748B; font-size: 24rpx; }
+
+.search-item {
+  margin-bottom: 20rpx;
+  padding: 24rpx;
+  border-radius: 20rpx;
+  background-color: #FFFFFF;
+  background-image: url('/assets/cards/frame-record.png');
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 100% 100%;
+}
+.search-item-head { display: flex; justify-content: space-between; align-items: center; }
+.search-tag { padding: 4rpx 14rpx; border-radius: 999rpx; background: #EAF2FF; color: #1E5DB8; font-size: 20rpx; }
+.search-collect { color: #C6D2E2; font-size: 28rpx; }
+.search-collect.is-on { color: #F5B301; }
+.search-title { margin-top: 12rpx; color: #1C2B3A; font-size: 28rpx; font-weight: 700; line-height: 1.45; }
+.search-summary { margin-top: 8rpx; color: #93A5BC; font-size: 22rpx; }
+
+.search-empty { padding: 100rpx 0; text-align: center; color: #93A5BC; font-size: 26rpx; }

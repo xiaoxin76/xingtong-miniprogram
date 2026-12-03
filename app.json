@@ -9,7 +9,15 @@
     "pages/children/children",
     "pages/trend/trend",
     "pages/history/history",
-    "pages/activity/activity"
+    "pages/activity/activity",
+    "pages/community/detail/detail",
+    "pages/community/list/list",
+    "pages/community/search/search",
+    "pages/community/circle/circle",
+    "pages/mine/favorites/favorites",
+    "pages/mine/comments/comments",
+    "pages/mine/replies/replies",
+    "pages/mine/account/account"
   ],
   "window": {
     "navigationBarTextStyle": "black",

@@ -1,0 +1,69 @@
+.circle-page { padding: 24rpx 32rpx 40rpx; }
+
+.sub-header {
+  position: relative;
+  height: 96rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sub-back {
+  position: absolute;
+  left: 0;
+  padding: 10rpx 16rpx;
+  color: #1E5DB8;
+  font-size: 28rpx;
+  z-index: 2;
+}
+.sub-title { color: #1C2B3A; font-size: 32rpx; font-weight: 700; }
+
+.circle-head { display: flex; align-items: center; justify-content: space-between; padding: 8rpx 4rpx 24rpx; }
+.circle-title { color: #1C2B3A; font-size: 40rpx; font-weight: 700; }
+
+.circle-compose { margin-bottom: 24rpx; }
+.circle-input { width: 100%; min-height: 140rpx; color: #1C2B3A; font-size: 28rpx; }
+.circle-ph { color: #A8B6C8; }
+.circle-compose-foot { display: flex; align-items: center; justify-content: space-between; margin-top: 12rpx; }
+.circle-publish { padding: 12rpx 36rpx; border-radius: 999rpx; background: #1E5DB8; color: #FFFFFF; font-size: 26rpx; }
+.circle-publish.is-disabled { background: #DCE6F4; color: #A8B6C8; }
+
+.circle-post { margin-bottom: 20rpx; }
+.circle-post-head { display: flex; align-items: center; gap: 16rpx; }
+.circle-avatar { flex-shrink: 0; }
+.circle-user { display: flex; flex-direction: column; flex: 1; }
+.circle-name { color: #1C2B3A; font-size: 26rpx; font-weight: 700; }
+.circle-content { margin-top: 18rpx; color: #334155; font-size: 28rpx; line-height: 1.7; }
+
+.circle-replies {
+  margin-top: 16rpx;
+  padding: 16rpx 20rpx;
+  border-radius: 16rpx;
+  background: #F4F8FF;
+}
+.circle-reply { color: #334155; font-size: 24rpx; line-height: 1.6; }
+.circle-reply + .circle-reply { margin-top: 8rpx; }
+.circle-reply-name { color: #1E5DB8; font-weight: 700; }
+
+.circle-actions { display: flex; gap: 32rpx; margin-top: 20rpx; }
+.circle-action { display: flex; gap: 8rpx; color: #93A5BC; font-size: 24rpx; }
+.circle-action.is-on { color: #1E5DB8; }
+
+.circle-reply-box {
+  margin-top: 16rpx;
+  padding: 16rpx;
+  border-radius: 16rpx;
+  background: #F4F8FF;
+}
+.circle-reply-input {
+  height: 64rpx;
+  padding: 0 16rpx;
+  border-radius: 12rpx;
+  background: #FFFFFF;
+  color: #1C2B3A;
+  font-size: 26rpx;
+}
+.circle-reply-actions { display: flex; align-items: center; justify-content: flex-end; gap: 20rpx; margin-top: 12rpx; }
+.circle-reply-cancel { color: #93A5BC; font-size: 24rpx; }
+.circle-reply-send { padding: 10rpx 28rpx; border-radius: 999rpx; background: #1E5DB8; color: #FFFFFF; font-size: 24rpx; }
+
+.circle-note { margin-top: 28rpx; text-align: center; color: #A8B6C8; font-size: 22rpx; }

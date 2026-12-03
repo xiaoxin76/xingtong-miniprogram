@@ -1,0 +1,23 @@
+.cmt-page { padding: 24rpx 32rpx 40rpx; }
+
+.sub-header { position: relative; height: 96rpx; display: flex; align-items: center; justify-content: center; }
+.sub-back { position: absolute; left: 0; padding: 10rpx 16rpx; color: #1E5DB8; font-size: 28rpx; z-index: 2; }
+.sub-title { color: #1C2B3A; font-size: 32rpx; font-weight: 700; }
+
+.cmt-section-title { margin: 20rpx 4rpx 14rpx; color: #1C2B3A; font-size: 28rpx; font-weight: 700; }
+
+.cmt-item {
+  margin-bottom: 16rpx;
+  padding: 22rpx;
+  border-radius: 18rpx;
+  background: #FFFFFF;
+  border: 1rpx solid #EDF2F9;
+}
+.cmt-meta { display: flex; align-items: center; gap: 14rpx; }
+.cmt-kind { padding: 4rpx 14rpx; border-radius: 999rpx; background: #EAF2FF; color: #1E5DB8; font-size: 20rpx; }
+.cmt-kind--reply { background: #FFF1B8; color: #8A5A00; }
+.cmt-content { margin-top: 14rpx; color: #334155; font-size: 27rpx; line-height: 1.7; }
+.cmt-foot { margin-top: 12rpx; color: #93A5BC; font-size: 20rpx; }
+
+.cmt-empty { padding: 36rpx 0; text-align: center; color: #A8B6C8; font-size: 24rpx; }
+.cmt-go { margin-top: 28rpx; padding: 24rpx; border-radius: 999rpx; background: #EAF2FF; color: #1E5DB8; font-size: 26rpx; text-align: center; }

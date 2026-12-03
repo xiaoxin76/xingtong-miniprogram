@@ -8,7 +8,8 @@
   >
     <view class="xt-tab-icon">
       <text class="xt-tab-glyph {{selected === index ? 'is-active' : ''}}">{{item.glyph}}</text>
-      <view wx:if="{{selected === index}}" class="xt-tab-star">✦</view>
+      <view wx:if="{{selected === index && !(index === 4 && unreadCount > 0)}}" class="xt-tab-star">✦</view>
+      <view wx:if="{{index === 4 && unreadCount > 0}}" class="xt-tab-badge">{{unreadCount > 99 ? '99+' : unreadCount}}</view>
     </view>
     <text class="xt-tab-text {{selected === index ? 'is-active' : ''}}">{{item.text}}</text>
   </view>

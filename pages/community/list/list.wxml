@@ -1,0 +1,27 @@
+<view class="xt-page list-page">
+  <view class="sub-header" style="padding-top:{{statusBarHeight}}px;">
+    <view class="sub-back" bindtap="onBack">‹ 返回</view>
+    <view class="sub-title">{{categoryName}}</view>
+  </view>
+
+  <view class="list-head">
+    <view class="list-title">{{categoryName}}</view>
+    <view class="list-sub">共 {{articles.length}} 篇科普内容</view>
+  </view>
+
+  <view class="list-item" wx:for="{{articles}}" wx:key="id" data-id="{{item.id}}" bindtap="onArticleTap">
+    <image class="list-cover" src="{{item.cover}}" mode="{{item.coverMode || 'aspectFill'}}" webp="true" />
+    <view class="list-main">
+      <view class="list-badge" wx:if="{{item.badge}}">{{item.badge}}</view>
+      <view class="list-item-title">{{item.title}}</view>
+      <view class="list-summary">{{item.summary}}</view>
+      <view class="list-meta">
+        <text>{{item.readCount}} 已读</text>
+        <text class="list-collect {{item.collected ? 'is-on' : ''}}" data-id="{{item.id}}" catchtap="onCollectTap">{{item.collected ? '★' : '☆'}} 收藏</text>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{!articles.length}}" class="list-empty">该分类下暂无内容</view>
+  <view class="list-note">内容仅供育儿参考，不替代专业医疗建议。</view>
+</view>

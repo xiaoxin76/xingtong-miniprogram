@@ -1,12 +1,24 @@
 const app = getApp()
+const communityData = require('../../utils/community-data.js')
+const accountApi = require('../../utils/account.js')
+
+const DEFAULT_AVATAR = '/assets/ip-star-bubble.png'
 
 Page({
   data: {
     statusBarHeight: 20,
     isMock: true,
+    defaultAvatar: DEFAULT_AVATAR,
+    avatar: DEFAULT_AVATAR,
+    displayName: '星瞳家长',
+    isLoggedIn: false,
     childCount: 0,
     recordCount: 0,
     taskCount: 0,
+    collectedCount: 0,
+    myCommentCount: 0,
+    unreadCount: 0,
+    interactionMenus: [],
     menus: [
       { id: 'activity', label: '活动视图', icon: 'calendar', desc: '周视图 / 月视图查看安排', url: '/pages/activity/activity', type: 'navigate' },
       { id: 'children', label: '儿童档案', icon: 'user', desc: '管理多个儿童档案', url: '/pages/children/children', type: 'navigate' },
@@ -16,6 +28,7 @@ Page({
       { id: 'community', label: '科普圈', icon: 'chat', desc: '科学知识分享与家长交流', url: '/pages/community/community', type: 'switch' }
     ],
     supportMenus: [
+      { id: 'account', label: '登录 / 切换账号', icon: 'user', url: '/pages/mine/account/account', type: 'navigate' },
       { id: 'profile', label: '个人信息', icon: 'setting' },
       { id: 'privacy', label: '隐私政策', icon: 'lock-on' },
       { id: 'feedback', label: '意见反馈', icon: 'chat' },
@@ -39,11 +52,47 @@ Page({
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       this.getTabBar().setData({ selected: 4 })
     }
+    const account = accountApi.getCurrentAccount()
+    const collectedCount = communityData.getCollectedIds().length
+    const myCommentCount = communityData.getMyComments().length
+    const unreadCount = communityData.getUnreadCount()
     this.setData({
+      avatar: account && account.avatar ? account.avatar : DEFAULT_AVATAR,
+      displayName: account ? account.nickname : '星瞳家长',
+      isLoggedIn: !!account,
       isMock: app.isMock(),
       childCount: app.globalData.children.length,
       recordCount: app.globalData.records.length,
-      taskCount: app.globalData.tasks.length
+      taskCount: app.globalData.tasks.length,
+      collectedCount: collectedCount,
+      myCommentCount: myCommentCount,
+      unreadCount: unreadCount,
+      interactionMenus: [
+        {
+          id: 'favorites',
+          label: '我的收藏',
+          icon: 'star',
+          desc: '收藏的科普内容',
+          url: '/pages/mine/favorites/favorites',
+          badge: 0
+        },
+        {
+          id: 'comments',
+          label: '我的评论',
+          icon: 'chat',
+          desc: '我的分享与回复',
+          url: '/pages/mine/comments/comments',
+          badge: 0
+        },
+        {
+          id: 'replies',
+          label: '回复我的',
+          icon: 'notification',
+          desc: unreadCount ? '有新的家长回复' : '查看家长回复',
+          url: '/pages/mine/replies/replies',
+          badge: unreadCount
+        }
+      ]
     })
   },
 
@@ -55,6 +104,11 @@ Page({
 
   onSupportTap(e) {
     const id = e.currentTarget.dataset.id
+    const item = this.data.supportMenus.filter((menu) => menu.id === id)[0]
+    if (item && item.url) {
+      wx.navigateTo({ url: item.url })
+      return
+    }
     const titles = {
       profile: '个人信息',
       privacy: '隐私政策',
@@ -68,5 +122,9 @@ Page({
         : '该功能将在后续版本完善，敬请期待。',
       showCancel: false
     })
+  },
+
+  onHeroTap() {
+    wx.navigateTo({ url: '/pages/mine/account/account' })
   }
 })

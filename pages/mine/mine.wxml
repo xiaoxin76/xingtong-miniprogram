@@ -4,11 +4,14 @@
       <text class="mine-title">我的</text>
       <text wx:if="{{isMock}}" class="xt-mock">模拟数据</text>
     </view>
-    <view class="mine-hero">
-      <image class="mine-ip" src="/assets/ip-star-bubble.png" mode="aspectFill"></image>
+    <view class="mine-hero" bindtap="onHeroTap">
+      <view class="mine-ip-wrap">
+        <image class="mine-ip" src="{{avatar}}" mode="aspectFill"></image>
+        <view wx:if="{{unreadCount > 0}}" class="mine-unread-badge">{{unreadCount > 99 ? '99+' : unreadCount}}</view>
+      </view>
       <view class="mine-hero-copy">
-        <view class="mine-name">星瞳家长</view>
-        <view class="mine-sub">监护人已授权 · 公益守护计划成员</view>
+        <view class="mine-name">{{displayName}}</view>
+        <view class="mine-sub {{isLoggedIn ? 'is-login' : ''}}">{{isLoggedIn ? '监护人已授权 · 点击切换账号 →' : '未登录 · 点击登录 / 注册 →'}}</view>
       </view>
     </view>
   </view>
@@ -28,6 +31,25 @@
       <view class="stat">
         <text class="xt-num xt-num--sm">{{taskCount}}</text>
         <text class="xt-muted">观察任务</text>
+      </view>
+    </view>
+
+    <view class="xt-card menu-card">
+      <view class="menu-title xt-title">我的互动</view>
+      <view
+        class="menu-item"
+        wx:for="{{interactionMenus}}"
+        wx:key="id"
+        data-url="{{item.url}}"
+        bindtap="onMenuTap"
+      >
+        <view class="menu-icon"><t-icon name="{{item.icon}}" size="36rpx" color="#1E5DB8" /></view>
+        <view class="menu-copy">
+          <view class="menu-label">{{item.label}}</view>
+          <view class="xt-muted">{{item.desc}}</view>
+        </view>
+        <view wx:if="{{item.badge > 0}}" class="menu-badge">{{item.badge}}</view>
+        <t-icon name="chevron-right" size="32rpx" color="#B8C6D6" />
       </view>
     </view>
 
