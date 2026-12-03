@@ -1,5 +1,6 @@
 node_modules/
 miniprogram_npm/
+_asset-backup/
 project.private.config.json
 .agents/
 .DS_Store

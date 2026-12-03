@@ -10,23 +10,73 @@
     <view class="ac-tab {{mode === 'switch' ? 'is-on' : ''}}" data-mode="switch" bindtap="onModeTap">切换账号</view>
   </view>
 
+  <!-- ===== 登录 ===== -->
   <view wx:if="{{mode === 'login'}}" class="ac-panel">
-    <view class="ac-hint">用已注册的昵称和密码登录</view>
-    <input class="ac-input" value="{{nickname}}" placeholder="昵称" bindinput="onNicknameInput" />
-    <input class="ac-input" password="{{true}}" value="{{password}}" placeholder="密码" bindinput="onPasswordInput" />
-    <view class="ac-primary" bindtap="onLogin">登录 →</view>
-    <view class="ac-links">
-      <text class="ac-link-btn" data-mode="register" bindtap="onModeTap">没有账号？去注册</text>
-      <text class="ac-link-btn" data-mode="switch" bindtap="onModeTap">切换账号</text>
-    </view>
+
+    <!-- 已用微信登录：编辑头像昵称 -->
+    <block wx:if="{{isWechatAccount}}">
+      <view class="ac-profile-head">
+        <view class="ac-profile-title">已用微信登录</view>
+        <view class="ac-profile-sub">头像和昵称随时可以修改</view>
+      </view>
+
+      <button class="ac-avatar-wrap" open-type="chooseAvatar" bind:chooseavatar="onChooseAvatar">
+        <image class="ac-avatar" src="{{avatar || currentAccount.avatar || defaultAvatar}}" mode="aspectFill" />
+        <view class="ac-avatar-tip">＋ 从相册或微信头像选择</view>
+      </button>
+
+      <input
+        class="ac-input"
+        type="nickname"
+        value="{{nickname}}"
+        placeholder="昵称，可用键盘上方「使用微信昵称」"
+        bindinput="onNicknameInput"
+        bindblur="onNicknameInput"
+      />
+
+      <view class="ac-primary {{saving ? 'is-disabled' : ''}}" bindtap="onSaveProfile">{{saving ? '保存中…' : '保存资料'}}</view>
+
+      <view class="ac-links ac-links--center">
+        <text class="ac-link-btn" data-mode="switch" bindtap="onModeTap">切换账号 / 退出</text>
+      </view>
+    </block>
+
+    <!-- 未登录：微信一键登录 + 本地账号入口 -->
+    <block wx:else>
+      <button class="ac-wechat-btn" bindtap="onWechatLogin" loading="{{wechatLoading}}">
+        <text class="ac-wechat-icon">✆</text>
+        <text>微信一键登录</text>
+      </button>
+      <view class="ac-hint ac-hint--center">使用当前微信身份登录，无需密码</view>
+      <view wx:if="{{!cloudReady}}" class="ac-warn">云开发未就绪，开通后才能使用微信登录</view>
+
+      <view class="ac-divider"><text>或使用本地账号</text></view>
+
+      <input class="ac-input" value="{{nickname}}" placeholder="昵称" bindinput="onNicknameInput" />
+      <input class="ac-input" password="{{true}}" value="{{password}}" placeholder="密码" bindinput="onPasswordInput" />
+      <view class="ac-primary" bindtap="onLogin">登录 →</view>
+      <view class="ac-links">
+        <text class="ac-link-btn" data-mode="register" bindtap="onModeTap">没有账号？去注册</text>
+        <text class="ac-link-btn" data-mode="switch" bindtap="onModeTap">切换账号</text>
+      </view>
+    </block>
   </view>
 
+  <!-- ===== 注册（本地账号） ===== -->
   <view wx:if="{{mode === 'register'}}" class="ac-panel">
-    <view class="ac-avatar-wrap" bindtap="onChooseAvatar">
+    <button class="ac-avatar-wrap" open-type="chooseAvatar" bind:chooseavatar="onChooseAvatar">
       <image class="ac-avatar" src="{{avatar || defaultAvatar}}" mode="aspectFill" />
-      <view class="ac-avatar-tip">＋ 点击上传头像</view>
-    </view>
-    <input class="ac-input" value="{{nickname}}" placeholder="昵称" bindinput="onNicknameInput" />
+      <view class="ac-avatar-tip">＋ 从相册或微信头像选择</view>
+    </button>
+
+    <input
+      class="ac-input"
+      type="nickname"
+      value="{{nickname}}"
+      placeholder="昵称（可用微信昵称）"
+      bindinput="onNicknameInput"
+      bindblur="onNicknameInput"
+    />
     <input class="ac-input" value="{{phone}}" placeholder="手机号" bindinput="onPhoneInput" />
     <view class="ac-code-row">
       <input class="ac-input ac-code-input" value="{{code}}" placeholder="验证码" bindinput="onCodeInput" />
@@ -40,16 +90,18 @@
     </view>
   </view>
 
+  <!-- ===== 切换账号 ===== -->
   <view wx:if="{{mode === 'switch'}}" class="ac-panel">
-    <view class="ac-hint">本机已保存的账号，点击即可切换</view>
+    <view class="ac-hint">本机已登录过的账号，点击即可切换</view>
     <view class="ac-account {{item.id === currentId ? 'is-current' : ''}}" wx:for="{{accounts}}" wx:key="id" data-id="{{item.id}}" bindtap="onSwitchTap">
       <image class="ac-account-avatar" src="{{item.avatar || defaultAvatar}}" mode="aspectFill" />
       <view class="ac-account-name">{{item.nickname}}</view>
+      <view wx:if="{{item.source === 'wechat'}}" class="ac-account-tag">微信</view>
       <view wx:if="{{item.id === currentId}}" class="ac-current-tag">当前</view>
     </view>
-    <view wx:if="{{!accounts.length}}" class="ac-empty">还没有注册账号</view>
+    <view wx:if="{{!accounts.length}}" class="ac-empty">还没有登录记录</view>
     <view wx:if="{{currentId}}" class="ac-logout" bindtap="onLogout">退出登录</view>
   </view>
 
-  <view class="ac-note">本地演示账号：数据保存在当前设备，不会同步到云端。</view>
+  <view class="ac-note">微信账号的头像与昵称会保存到云端；本地账号数据仅保存在当前设备。</view>
 </view>

@@ -1,0 +1,9 @@
+{
+  "name": "community",
+  "version": "1.0.0",
+  "description": "科普圈云函数：文章列表、详情、阅读统计",
+  "main": "index.js",
+  "dependencies": {
+    "wx-server-sdk": "latest"
+  }
+}

@@ -1,4 +1,5 @@
 const data = require('../../../utils/community-data.js')
+const api = require('../../../utils/community-api.js')
 
 Page({
   data: {
@@ -16,10 +17,22 @@ Page({
   },
 
   refresh() {
-    const articles = data.getCollectedIds()
-      .map((id) => data.getArticleById(id))
-      .filter(Boolean)
-      .map((item) => Object.assign({}, item, { collected: true }))
+    const ids = data.getCollectedIds()
+    const local = ids.map((id) => data.getArticleById(id)).filter(Boolean)
+    this.render(local)
+
+    // 本地已无演示文章，收藏的真实文章按 id 从云端逐条取回
+    const missing = ids.filter((id) => !data.getArticleById(id))
+    if (!missing.length) return
+    Promise.all(missing.map((id) => api.getArticle(id))).then((list) => {
+      const cloud = list.filter(Boolean)
+      if (!cloud.length) return
+      this.render(local.concat(cloud))
+    })
+  },
+
+  render(list) {
+    const articles = list.map((item) => Object.assign({}, item, { collected: true }))
     this.setData({ articles: articles })
   },
 

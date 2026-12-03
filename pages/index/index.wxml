@@ -13,10 +13,10 @@
   <!-- ===== 顶部：云朵 + 泡泡里的孩子 ===== -->
   <view class="hero-layer" style="padding-top: {{statusBarHeight}}px;">
     <view class="brand-row">
-      <text class="brand">星瞳</text>
+      <text class="brand">星瞳守护</text>
     </view>
     <view class="hero-cloud">
-      <image class="ip-bubble" src="/assets/ip-star-bubble.png" mode="widthFix" style="position: relative; left: -1rpx; top: -8rpx"></image>
+      <image class="ip-bubble" src="{{assets.starBubble}}" mode="widthFix" style="position: relative; left: -1rpx; top: -8rpx"></image>
     </view>
   </view>
 
@@ -25,10 +25,10 @@
 
     <!-- 行为记录（顶部大卡） -->
     <view class="sticker-card sticker-card--wide">
-      <image class="card-frame" src="/assets/cards/frame-wide.png" mode="scaleToFill"></image>
+      <image class="card-frame" src="{{assets.frameWide}}" mode="scaleToFill"></image>
       <image
         class="kid-art kid-art--record"
-        src="/assets/cards/sticker-record.png"
+        src="{{assets.stickerRecord}}"
         mode="aspectFit"
         style="left: 428rpx; top: -31rpx; width: 270rpx; height: 300rpx; position: absolute; display: block; box-sizing: border-box"
       ></image>
@@ -54,9 +54,9 @@
         <image class="card-frame" src="/assets/cards/frame-record.png" mode="scaleToFill"></image>
         <image
           class="kid-art kid-art--small kid-art--flip"
-          src="/assets/cards/sticker-task.png"
+          src="{{assets.stickerTask}}"
           mode="aspectFit"
-          style="left: 0rpx; top: -45rpx; width: 160rpx; height: 160rpx; position: absolute"
+          style="left: 8rpx; top: -45rpx; width: 160rpx; height: 160rpx; position: absolute"
         ></image>
         <view
           class="sticker-copy sticker-copy--small"
@@ -69,10 +69,10 @@
       </view>
 
       <view class="sticker-card sticker-card--small">
-        <image class="card-frame" src="/assets/cards/frame-stats.png" mode="scaleToFill"></image>
+        <image class="card-frame" src="{{assets.frameStats}}" mode="scaleToFill"></image>
         <image
           class="kid-art kid-art--small"
-          src="/assets/cards/sticker-stats.png"
+          src="{{assets.stickerStats}}"
           mode="aspectFit"
           style="left: 166rpx; top: -54rpx; width: 170rpx; height: 170rpx; position: absolute"
         ></image>

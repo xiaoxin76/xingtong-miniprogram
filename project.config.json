@@ -14,11 +14,13 @@
     },
     "useCompilerPlugins": false
   },
+  "cloudfunctionRoot": "cloudfunctions/",
   "compileType": "miniprogram",
   "simulatorPluginLibVersion": {},
   "packOptions": {
     "ignore": [
       { "type": "folder", "value": "node_modules" },
+      { "type": "folder", "value": "_asset-backup" },
       { "type": "file", "value": "assets/brand-guide.png" },
       { "type": "file", "value": "package-lock.json" }
     ],

@@ -10,12 +10,24 @@
     <view class="detail-title">{{article.title}}</view>
     <view class="detail-summary">{{article.summary}}</view>
     <view class="detail-meta">
-      <text>{{article.readCount}} 已读</text>
+      <text>{{article.readCountText}} 已读</text>
       <text>{{article.minutes}} 分钟读完</text>
+      <text wx:if="{{article.sourceName}}">来源：{{article.sourceName}}</text>
     </view>
     <view class="detail-divider"></view>
-    <view class="detail-content">{{article.content}}</view>
-    <view class="detail-placeholder">正文内容补充中，可直接在 community-data.js 的 content 字段替换。</view>
+    <text class="detail-content" user-select>{{article.content}}</text>
+
+    <view
+      class="detail-original {{hasOriginal ? '' : 'is-disabled'}}"
+      bindtap="onOpenOriginal"
+    >
+      <text class="detail-original-icon">❐</text>
+      <text class="detail-original-text">{{hasOriginal ? '阅读公众号原文' : '暂未关联公众号原文'}}</text>
+      <text class="detail-original-arrow" wx:if="{{hasOriginal}}">›</text>
+    </view>
+    <view class="detail-original-tip" wx:if="{{hasOriginal}}">
+      将跳转到微信公众号文章页，内容由公众号发布
+    </view>
   </view>
 
   <view class="detail-foot">

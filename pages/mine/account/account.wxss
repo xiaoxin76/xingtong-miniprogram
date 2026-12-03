@@ -50,3 +50,76 @@
 .ac-logout { margin-top: 28rpx; height: 76rpx; border-radius: 999rpx; background: #F4F8FF; border: 1rpx solid #E2EBF7; color: #64748B; font-size: 26rpx; font-weight: 700; line-height: 76rpx; text-align: center; }
 
 .ac-note { margin-top: 28rpx; text-align: center; color: #A8B6C8; font-size: 20rpx; }
+
+/* ---------- 微信登录 ---------- */
+.ac-wechat-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+  width: 100%;
+  height: 92rpx;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 999rpx;
+  background: linear-gradient(135deg, #4A86D4, #2E6CD4);
+  color: #FFFFFF;
+  font-size: 30rpx;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 1rpx;
+  box-shadow: 0 8rpx 0 rgba(30, 93, 184, 0.16), 0 12rpx 24rpx rgba(30, 93, 184, 0.2);
+}
+.ac-wechat-btn::after { border: none; }
+.ac-wechat-icon { font-size: 34rpx; }
+
+.ac-hint--center { margin: 16rpx 0 0; text-align: center; }
+.ac-warn {
+  margin-top: 16rpx;
+  padding: 14rpx 20rpx;
+  border-radius: 14rpx;
+  background: #FFF6E5;
+  color: #B97509;
+  font-size: 22rpx;
+  text-align: center;
+}
+
+.ac-divider {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin: 32rpx 0 24rpx;
+  color: #A8B6C8;
+  font-size: 22rpx;
+}
+.ac-divider::before,
+.ac-divider::after {
+  content: '';
+  flex: 1;
+  height: 1rpx;
+  background: #E6EEF9;
+}
+
+.ac-profile-head { margin-bottom: 24rpx; text-align: center; }
+.ac-profile-title { color: #1E3D73; font-size: 32rpx; font-weight: 700; }
+.ac-profile-sub { margin-top: 6rpx; color: #6B7C96; font-size: 22rpx; }
+
+.ac-primary.is-disabled { background: #C7D6EA; box-shadow: none; }
+.ac-account-tag {
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  background: #E8F7F0;
+  color: #2E8B69;
+  font-size: 20rpx;
+}
+
+/* 头像选择按钮：重置 button 默认样式 */
+button.ac-avatar-wrap {
+  margin: 0 0 24rpx;
+  padding: 0;
+  border: none;
+  background: transparent;
+  line-height: normal;
+}
+button.ac-avatar-wrap::after { border: none; }

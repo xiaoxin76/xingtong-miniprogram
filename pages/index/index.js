@@ -1,4 +1,5 @@
 const app = getApp()
+const assets = require('../../utils/assets.js')
 
 const POSITION_KEY = 'xingTongCardArtPositions_v6'
 const SIZE_KEY = 'xingTongKidSizes_v1'
@@ -49,6 +50,7 @@ const FALLBACK_LAYOUT = buildLayout(375)
 Page({
   data: {
     statusBarHeight: 20,
+    assets: assets.getAssetMap(),
     isMock: true,
     greeting: '你好',
     editing: false,

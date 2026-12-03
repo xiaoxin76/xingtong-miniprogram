@@ -1,110 +1,36 @@
+// 分类按“家长当前要解决的问题”划分，id 保持不变，仅调整展示文案
 const CATEGORIES = [
   {
     id: 'milestone',
-    name: '发育里程碑',
-    subtitle: '成长的每一步',
-    image: '/assets/community/growth-boy.webp'
+    name: '早期识别',
+    subtitle: '信号与就医',
+    glyph: '⌕',
+    tone: 'blue'
   },
   {
     id: 'myth',
-    name: '行为误区',
-    subtitle: '谣言粉碎机',
-    image: '/assets/community/magnifier-boy.webp'
+    name: '常见误区',
+    subtitle: '别被谣言带偏',
+    glyph: '≠',
+    tone: 'orange'
   },
   {
     id: 'expert',
-    name: '专家讲堂',
-    subtitle: '专业解读',
-    image: '/assets/community/reading-boy.webp'
+    name: '家庭干预',
+    subtitle: '今天就能做',
+    glyph: '♡',
+    tone: 'violet'
   },
   {
     id: 'intervention',
-    name: '家长干预',
-    subtitle: '家庭支持',
-    image: '/assets/community/parenting-boy.webp'
+    name: '问题应对',
+    subtitle: '按问题找方法',
+    glyph: '!',
+    tone: 'mint'
   }
 ]
 
-const ARTICLES = [
-  {
-    id: 'a1',
-    category: 'milestone',
-    tag: '热门推荐',
-    badge: '热门推荐',
-    title: '0–3 岁自闭症早期“微小”信号，家长如何识别？',
-    summary: '10 个日常细节，帮您打消疑虑',
-    cover: '/assets/cards/sticker-record.png',
-    coverMode: 'widthFix',
-    readCount: '3.2万',
-    minutes: 6,
-    content: '正文内容待补充。这里先放占位文字，后续直接替换 content 字段即可。'
-  },
-  {
-    id: 'a2',
-    category: 'intervention',
-    tag: '专家支招',
-    badge: '专家支招',
-    title: '不理人、不看人？3 个游戏训练眼神对视',
-    summary: '10 个日常细节，帮您打消疑虑',
-    cover: '/assets/community/living-room.webp',
-    coverMode: 'aspectFill',
-    readCount: '5万+',
-    minutes: 5,
-    content: '正文内容待补充。这里先放占位文字，后续直接替换 content 字段即可。'
-  },
-  {
-    id: 'a3',
-    category: 'myth',
-    tag: '热点辟谣',
-    badge: '热点辟谣',
-    title: '自闭症是教养不当引起的吗？打破这 3 个谣言',
-    summary: '别再自责，科学证据在这里',
-    cover: '/assets/community/hugging-boy.webp',
-    coverMode: 'widthFix',
-    readCount: '2.8万',
-    minutes: 4,
-    content: '正文内容待补充。这里先放占位文字，后续直接替换 content 字段即可。'
-  },
-  {
-    id: 'a4',
-    category: 'expert',
-    tag: '专家讲堂',
-    badge: '',
-    title: '语言发育慢就是“贵人语迟”吗？',
-    summary: '分清正常差异和需要关注的信号',
-    cover: '/assets/community/reading-boy.webp',
-    coverMode: 'widthFix',
-    readCount: '1.6万',
-    minutes: 5,
-    content: '正文内容待补充。这里先放占位文字，后续直接替换 content 字段即可。'
-  },
-  {
-    id: 'a5',
-    category: 'milestone',
-    tag: '发育里程碑',
-    badge: '',
-    title: '大运动的几个关键节点，家庭里怎么观察',
-    summary: '抬头、翻身、独坐、行走的日常练习',
-    cover: '/assets/community/growth-boy.webp',
-    coverMode: 'widthFix',
-    readCount: '1.1万',
-    minutes: 4,
-    content: '正文内容待补充。这里先放占位文字，后续直接替换 content 字段即可。'
-  },
-  {
-    id: 'a6',
-    category: 'intervention',
-    tag: '家长干预',
-    badge: '',
-    title: '把日常变成练习：亲子互动中的小技巧',
-    summary: '从游戏、阅读和家务里找机会',
-    cover: '/assets/community/parenting-boy.webp',
-    coverMode: 'widthFix',
-    readCount: '9800',
-    minutes: 3,
-    content: '正文内容待补充。这里先放占位文字，后续直接替换 content 字段即可。'
-  }
-]
+const ARTICLES = []
 
 const POSTS = [
   {
@@ -203,6 +129,63 @@ function writeArray(key, list) {
 function storageKey(base) {
   const id = account.getCurrentAccountId()
   return id ? base + '_' + id : base
+}
+
+// ---------- 阅读去重：同一篇文章同一自然日只计一次 ----------
+const READ_LOG_KEY = 'xingTongCommunityReadLog'
+
+function todayKey() {
+  const d = new Date()
+  const pad = (n) => (n < 10 ? '0' + n : '' + n)
+  return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate())
+}
+
+function getReadLog() {
+  let log = null
+  try {
+    log = wx.getStorageSync(storageKey(READ_LOG_KEY))
+  } catch (e) {
+    log = null
+  }
+  if (!log || log.date !== todayKey() || !Array.isArray(log.ids)) {
+    return { date: todayKey(), ids: [] }
+  }
+  return log
+}
+
+function hasReadToday(id) {
+  return getReadLog().ids.indexOf(id) >= 0
+}
+
+function markReadToday(id) {
+  const log = getReadLog()
+  if (log.ids.indexOf(id) >= 0) return
+  log.ids.push(id)
+  try {
+    wx.setStorageSync(storageKey(READ_LOG_KEY), log)
+  } catch (e) {
+    // ignore storage failure
+  }
+}
+
+// 阅读数格式化：32000 -> 3.2万
+function formatCount(value) {
+  const num = Number(value) || 0
+  if (num >= 10000) {
+    const wan = num / 10000
+    return (wan >= 10 ? Math.round(wan) : Math.round(wan * 10) / 10) + '万'
+  }
+  return String(num)
+}
+
+// 给文章补上展示用字段；云数据库返回的是 _id，这里统一成 id
+function attachReadText(list) {
+  return (list || []).map((item) => {
+    const raw = Object.assign({}, item, { id: item.id || item._id })
+    raw.readCount = Number(raw.readCount) || 0
+    raw.readCountText = formatCount(raw.readCount)
+    return raw
+  })
 }
 
 function getArticles() {
@@ -342,6 +325,10 @@ module.exports = {
   CATEGORIES: CATEGORIES,
   ARTICLES: ARTICLES,
   POSTS: POSTS,
+  formatCount: formatCount,
+  attachReadText: attachReadText,
+  hasReadToday: hasReadToday,
+  markReadToday: markReadToday,
   getArticles: getArticles,
   getArticleById: getArticleById,
   getArticlesByCategory: getArticlesByCategory,

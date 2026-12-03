@@ -1,12 +1,15 @@
 const accountApi = require('../../../utils/account.js')
+const wxAuth = require('../../../utils/wx-auth.js')
 
-const DEFAULT_AVATAR = '/assets/ip-star-bubble.png'
+const DEFAULT_AVATAR = require('../../../utils/assets.js').getAsset('starBubble')
 
 Page({
   data: {
     statusBarHeight: 20,
     defaultAvatar: DEFAULT_AVATAR,
     mode: 'login',
+
+    // 本地账号
     nickname: '',
     phone: '',
     code: '',
@@ -16,22 +19,54 @@ Page({
     confirmPassword: '',
     avatar: '',
     accounts: [],
-    currentId: ''
+    currentId: '',
+    currentAccount: null,
+    isWechatAccount: false,
+
+    // 微信登录
+    openid: '',
+    cloudReady: false,
+    wechatLoading: false,
+    saving: false
   },
 
   onLoad() {
     const sys = wx.getSystemInfoSync()
     this.setData({ statusBarHeight: sys.statusBarHeight || 20 })
+    this.silentLogin()
   },
 
   onShow() {
     this.refreshAccounts()
   },
 
+  // 静默获取 openid，不弹授权框
+  silentLogin() {
+    wxAuth.ensureLogin().then((openid) => {
+      this.setData({ openid: openid || '', cloudReady: !!openid })
+      if (!openid) return
+      wxAuth.getProfile().then((profile) => {
+        if (!profile) return
+        const current = accountApi.getCurrentAccount()
+        if (current && current.id === openid) {
+          accountApi.updateAccount(openid, {
+            nickname: profile.nickname || current.nickname,
+            avatar: profile.avatarFileId || current.avatar
+          })
+          this.refreshAccounts()
+        }
+      })
+    })
+  },
+
   refreshAccounts() {
+    const currentId = accountApi.getCurrentAccountId()
+    const current = accountApi.getCurrentAccount()
     this.setData({
       accounts: accountApi.getAccounts(),
-      currentId: accountApi.getCurrentAccountId()
+      currentId: currentId,
+      currentAccount: current,
+      isWechatAccount: !!(current && current.source === 'wechat')
     })
   },
 
@@ -39,10 +74,100 @@ Page({
     this.setData({ mode: e.currentTarget.dataset.mode })
   },
 
+  // ---------- 微信登录 ----------
+  onWechatLogin() {
+    if (this.data.wechatLoading) return
+    this.setData({ wechatLoading: true })
+
+    wxAuth.ensureLogin().then((openid) => {
+      if (!openid) {
+        this.setData({ wechatLoading: false })
+        wx.showModal({
+          title: '云开发未就绪',
+          content: '请先在开发者工具中开通云开发并部署 login、user 云函数，或继续使用本地账号登录。',
+          showCancel: false,
+          confirmText: '知道了',
+          confirmColor: '#2E6CD4'
+        })
+        return
+      }
+      return wxAuth.getProfile().then((profile) => {
+        const account = accountApi.saveWechatAccount({
+          openid: openid,
+          nickname: (profile && profile.nickname) || '',
+          avatar: (profile && profile.avatarFileId) || ''
+        })
+        this.setData({ wechatLoading: false, openid: openid, cloudReady: true })
+        this.refreshAccounts()
+        if (account) {
+          this.setData({
+            nickname: account.nickname === '微信用户' ? '' : account.nickname,
+            avatar: account.avatar || ''
+          })
+        }
+        wx.showToast({ title: '登录成功', icon: 'success' })
+      })
+    })
+  },
+
+  // 头像：从相册 / 相机 / 微信头像选择，得到临时路径，保存时再上传
+  onChooseAvatar(e) {
+    const temp = e && e.detail && e.detail.avatarUrl
+    if (!temp) return
+    this.setData({ avatar: temp })
+  },
+
+  onNicknameChange(e) {
+    this.setData({ nickname: e.detail.value })
+  },
+
   onNicknameInput(e) {
     this.setData({ nickname: e.detail.value })
   },
 
+  onSaveProfile() {
+    if (this.data.saving) return
+    const openid = this.data.openid || wxAuth.getOpenid()
+    if (!openid) {
+      wx.showToast({ title: '请先完成微信登录', icon: 'none' })
+      return
+    }
+    const nickname = (this.data.nickname || '').trim()
+    if (!nickname) {
+      wx.showToast({ title: '请填写昵称', icon: 'none' })
+      return
+    }
+
+    this.setData({ saving: true })
+    wx.showLoading({ title: '保存中', mask: true })
+
+    const avatar = this.data.avatar
+    const uploadTask = /^(http:\/\/tmp|wxfile:|https?:\/\/usr)/.test(avatar)
+      ? wxAuth.uploadAvatar(avatar)
+      : Promise.resolve(avatar)
+
+    uploadTask.then((avatarFileId) => {
+      const fileId = avatarFileId || avatar || ''
+      return wxAuth.saveProfile(nickname, fileId).then((saved) => ({ saved, fileId }))
+    }).then((result) => {
+      wx.hideLoading()
+      const fileId = (result.saved && result.saved.avatarFileId) || result.fileId
+      accountApi.saveWechatAccount({
+        openid: openid,
+        nickname: nickname,
+        avatar: fileId
+      })
+      this.refreshAccounts()
+      this.setData({ saving: false, avatar: fileId })
+      wx.showToast({ title: '已保存', icon: 'success' })
+    }).catch(() => {
+      wx.hideLoading()
+      this.setData({ saving: false })
+      wx.showToast({ title: '保存失败，请稍后重试', icon: 'none' })
+    })
+  },
+
+  // ---------- 本地账号 ----------
   onPhoneInput(e) {
     this.setData({ phone: e.detail.value })
   },
@@ -97,28 +222,6 @@ Page({
     this.setData({ confirmPassword: e.detail.value })
   },
 
-  onChooseAvatar() {
-    const that = this
-    wx.chooseMedia({
-      count: 1,
-      mediaType: ['image'],
-      sourceType: ['album', 'camera'],
-      success(res) {
-        const temp = res.tempFiles && res.tempFiles[0] && res.tempFiles[0].tempFilePath
-        if (!temp) return
-        const matched = temp.match(/\.([a-zA-Z0-9]+)$/)
-        const ext = matched ? matched[1] : 'png'
-        const saved = wx.env.USER_DATA_PATH + '/avatar_' + Date.now() + '.' + ext
-        try {
-          const result = wx.getFileSystemManager().saveFileSync(temp, saved)
-          that.setData({ avatar: result })
-        } catch (e) {
-          that.setData({ avatar: temp })
-        }
-      }
-    })
-  },
-
   onLogin() {
     const nickname = (this.data.nickname || '').trim()
     const password = this.data.password || ''
@@ -131,6 +234,7 @@ Page({
       wx.showToast({ title: '昵称或密码不正确', icon: 'none' })
       return
     }
+    this.refreshAccounts()
     wx.showToast({ title: '登录成功', icon: 'success' })
     setTimeout(function () {
       wx.navigateBack()
@@ -174,6 +278,7 @@ Page({
     }
     this.setData({ smsCode: '', code: '', countdown: 0 })
     this.clearSmsTimer()
+    this.refreshAccounts()
     wx.showToast({ title: '注册成功', icon: 'success' })
     setTimeout(function () {
       wx.navigateBack()
@@ -191,6 +296,7 @@ Page({
 
   onLogout() {
     accountApi.logout()
+    wxAuth.clearLogin()
     this.refreshAccounts()
     wx.showToast({ title: '已退出登录', icon: 'none' })
   },

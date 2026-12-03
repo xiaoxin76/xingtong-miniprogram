@@ -21,8 +21,15 @@ App({
   },
 
   onLaunch() {
-    // 预留云开发初始化入口：配置 env 后可切换为真实数据
-    // if (wx.cloud) { wx.cloud.init({ env: 'YOUR_ENV_ID', traceUser: true }); this.globalData.cloudReady = true }
+    // 云开发：初始化成功后，科普圈会走云函数读取真实数据；失败则自动回落到本地内容
+    if (wx.cloud) {
+      try {
+        wx.cloud.init({ traceUser: true })
+        this.globalData.cloudReady = true
+      } catch (e) {
+        this.globalData.cloudReady = false
+      }
+    }
   },
 
   isMock() {

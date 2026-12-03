@@ -2,7 +2,7 @@ const app = getApp()
 const communityData = require('../../utils/community-data.js')
 const accountApi = require('../../utils/account.js')
 
-const DEFAULT_AVATAR = '/assets/ip-star-bubble.png'
+const DEFAULT_AVATAR = require('../../utils/assets.js').getAsset('starBubble')
 
 Page({
   data: {

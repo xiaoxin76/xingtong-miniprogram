@@ -16,7 +16,7 @@
       <view class="list-item-title">{{item.title}}</view>
       <view class="list-summary">{{item.summary}}</view>
       <view class="list-meta">
-        <text>{{item.readCount}} 已读</text>
+        <text>{{item.readCountText}} 已读</text>
         <text class="list-collect {{item.collected ? 'is-on' : ''}}" data-id="{{item.id}}" catchtap="onCollectTap">{{item.collected ? '★' : '☆'}} 收藏</text>
       </view>
     </view>

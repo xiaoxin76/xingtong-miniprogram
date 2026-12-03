@@ -1,4 +1,5 @@
 const data = require('../../../utils/community-data.js')
+const api = require('../../../utils/community-api.js')
 
 Page({
   data: {
@@ -17,7 +18,9 @@ Page({
       categoryId: categoryId,
       categoryName: category ? category.name : '全部科普'
     })
+    // 先用本地内容渲染，再拉云端覆盖（云端失败时保留本地）
     this.refresh(categoryId)
+    this.loadFromCloud(categoryId)
     wx.setNavigationBarTitle({ title: category ? category.name : '科普列表' })
   },
 
@@ -25,9 +28,22 @@ Page({
     this.refresh(this.data.categoryId)
   },
 
+  // 云端优先：拿到数据后覆盖本地结果
+  loadFromCloud(categoryId) {
+    api.listArticles({ category: categoryId || 'all' }).then((list) => {
+      if (!list || !list.length) return
+      this._cloudList = list
+      this.refresh(this.data.categoryId)
+    })
+  },
+
   refresh(categoryId) {
     const collected = data.getCollectedIds()
-    const articles = data.getArticlesByCategory(categoryId).map(function (item) {
+    const source = this._cloudList || data.getArticlesByCategory(categoryId)
+    const filtered = (categoryId && categoryId !== 'all')
+      ? source.filter((item) => item.category === categoryId)
+      : source
+    const articles = data.attachReadText(filtered).map(function (item) {
       return Object.assign({}, item, { collected: collected.indexOf(item.id) >= 0 })
     })
     this.setData({ articles: articles })

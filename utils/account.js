@@ -88,6 +88,45 @@ function updateAvatar(id, avatar) {
   return accounts[index]
 }
 
+// 微信登录账号：以 openid 作为 id 写入本地账号体系，兼容原有接口
+function saveWechatAccount(profile) {
+  const id = (profile && profile.openid) || ''
+  if (!id) return null
+  const accounts = getAccounts()
+  const index = accounts.findIndex((item) => item.id === id)
+  const base = {
+    id: id,
+    nickname: ((profile.nickname || '').trim()) || '微信用户',
+    phone: profile.phone || '',
+    avatar: profile.avatar || '',
+    source: 'wechat'
+  }
+  let account = null
+  if (index >= 0) {
+    account = Object.assign({}, accounts[index], base)
+    accounts[index] = account
+  } else {
+    account = Object.assign({ createdAt: new Date().toISOString() }, base)
+    accounts.unshift(account)
+  }
+  saveAccounts(accounts)
+  try {
+    wx.setStorageSync(SESSION_KEY, id)
+  } catch (e) {
+    // ignore storage failure
+  }
+  return account
+}
+
+function updateAccount(id, patch) {
+  const accounts = getAccounts()
+  const index = accounts.findIndex((item) => item.id === id)
+  if (index < 0) return null
+  accounts[index] = Object.assign({}, accounts[index], patch || {})
+  saveAccounts(accounts)
+  return accounts[index]
+}
+
 function logout() {
   try {
     wx.removeStorageSync(SESSION_KEY)
@@ -104,5 +143,7 @@ module.exports = {
   login: login,
   switchAccount: switchAccount,
   updateAvatar: updateAvatar,
+  saveWechatAccount: saveWechatAccount,
+  updateAccount: updateAccount,
   logout: logout
 }
