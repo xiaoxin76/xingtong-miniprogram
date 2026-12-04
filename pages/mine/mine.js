@@ -33,13 +33,6 @@ Page({
       { id: 'privacy', label: '隐私政策', icon: 'lock-on' },
       { id: 'feedback', label: '意见反馈', icon: 'chat' },
       { id: 'about', label: '关于星瞳', icon: 'info-circle' }
-    ],
-    safeguards: [
-      { label: '监护人授权', icon: 'verified' },
-      { label: '数据隔离', icon: 'secure' },
-      { label: '最小化采集', icon: 'filter' },
-      { label: '访问控制', icon: 'lock-on' },
-      { label: '删除机制', icon: 'delete' }
     ]
   },
 
@@ -50,7 +43,9 @@ Page({
 
   onShow() {
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
-      this.getTabBar().setData({ selected: 4 })
+      const tabBar = this.getTabBar()
+      tabBar.setData({ selected: 4 })
+      if (typeof tabBar.updateUnread === 'function') tabBar.updateUnread()
     }
     const account = accountApi.getCurrentAccount()
     const collectedCount = communityData.getCollectedIds().length

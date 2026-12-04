@@ -87,17 +87,6 @@
       </view>
     </view>
 
-    <view class="xt-card xt-card-pad safety-card">
-      <view class="xt-title">数据安全与隐私</view>
-      <view class="xt-muted safety-desc">儿童信息与观察记录受严格保护</view>
-      <view class="safety-grid">
-        <view class="safety-item" wx:for="{{safeguards}}" wx:key="label">
-          <t-icon name="{{item.icon}}" size="34rpx" color="#3FB58C" />
-          <text>{{item.label}}</text>
-        </view>
-      </view>
-    </view>
-
     <view class="mine-footer">
       <text>星瞳 · 公益普惠 · 永久免费</text>
       <text class="xt-muted">仅用于行为观察与记录，不提供医学筛查、诊断或治疗建议</text>

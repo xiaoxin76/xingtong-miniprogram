@@ -1,0 +1,88 @@
+<view class="post-page" wx:if="{{post}}">
+  <view class="post-nav" style="padding-top:{{statusBarHeight}}px;">
+    <view class="nav-back" bindtap="onBack">‹</view>
+    <view class="nav-title">动态详情</view>
+  </view>
+
+  <view class="post-author">
+    <view class="author-avatar">{{post.initials}}</view>
+    <view class="author-info">
+      <text class="author-name">{{post.name}}</text>
+      <text class="author-time">{{post.time}}</text>
+    </view>
+    <view
+      wx:if="{{post.name !== '我'}}"
+      class="author-follow {{following ? 'is-on' : ''}}"
+      bindtap="onFollow"
+    >{{following ? '已关注' : '关注'}}</view>
+  </view>
+
+  <view class="post-body">
+    <view class="post-tag">{{post.tag}}</view>
+    <text class="post-content">{{post.content}}</text>
+    <image wx:if="{{post.cover && !post.media.length}}" class="post-cover" src="{{post.cover}}" mode="widthFix" />
+
+    <view wx:if="{{post.media.length}}" class="post-media {{post.media.length > 1 ? 'is-grid' : ''}}">
+      <block wx:for="{{post.media}}" wx:key="path">
+        <video
+          wx:if="{{item.type === 'video'}}"
+          class="post-media-item"
+          src="{{item.path}}"
+          poster="{{item.thumb}}"
+          object-fit="cover"
+          show-center-play-btn
+        />
+        <image
+          wx:else
+          class="post-media-item"
+          src="{{item.path}}"
+          mode="{{post.media.length > 1 ? 'aspectFill' : 'widthFix'}}"
+          data-index="{{index}}"
+          bindtap="onPreviewMedia"
+        />
+      </block>
+    </view>
+  </view>
+
+  <view class="post-divider"></view>
+  <view class="post-comments-head">评论 {{post.replies.length}}</view>
+
+  <view class="post-comments">
+    <view class="comment" wx:for="{{post.replies}}" wx:key="id">
+      <view class="comment-avatar">{{item.initials}}</view>
+      <view class="comment-main">
+        <view class="comment-top">
+          <text class="comment-name">{{item.name}}</text>
+          <text class="comment-time">{{item.time}}</text>
+        </view>
+        <text class="comment-text">{{item.content}}</text>
+      </view>
+    </view>
+    <view wx:if="{{!post.replies.length}}" class="comment-empty">还没有评论，来说两句吧</view>
+  </view>
+
+  <view class="post-bar">
+    <input
+      class="post-bar-input"
+      value="{{commentDraft}}"
+      placeholder="说点什么…"
+      placeholder-class="post-bar-ph"
+      confirm-type="send"
+      cursor-spacing="20"
+      bindinput="onCommentInput"
+      bindconfirm="onCommentSubmit"
+    />
+    <view class="post-bar-action {{liked ? 'is-on' : ''}}" bindtap="onLike">
+      <text class="bar-icon">{{liked ? '♥' : '♡'}}</text>
+      <text>{{likes}}</text>
+    </view>
+    <view class="post-bar-action {{collected ? 'is-star' : ''}}" bindtap="onCollect">
+      <text class="bar-icon">{{collected ? '★' : '☆'}}</text>
+      <text>收藏</text>
+    </view>
+    <view class="post-bar-action" bindtap="onCommentIcon">
+      <text class="bar-icon">💬</text>
+      <text>{{post.replies.length}}</text>
+    </view>
+  </view>
+</view>

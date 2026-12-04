@@ -6,7 +6,7 @@
 
   <view class="rep-tip">其他家长对你的分享或提问的回复</view>
 
-  <view class="rep-item" wx:for="{{messages}}" wx:key="id">
+  <view class="rep-item" wx:for="{{messages}}" wx:key="id" data-post-id="{{item.postId}}" bindtap="onMessageTap">
     <view class="rep-avatar">{{item.initials}}</view>
     <view class="rep-main">
       <view class="rep-head">
@@ -15,6 +15,7 @@
         <text wx:if="{{!item.read}}" class="rep-dot">新</text>
       </view>
       <view class="rep-content">{{item.content}}</view>
+      <view wx:if="{{item.postId}}" class="rep-jump">查看原帖 ›</view>
     </view>
   </view>
 

@@ -38,11 +38,8 @@
   margin-bottom: 20rpx;
   padding: 24rpx;
   border-radius: 20rpx;
-  background-color: #FFFFFF;
-  background-image: url('/assets/cards/frame-record.png');
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: 100% 100%;
+  background: #FFFFFF;
+  box-shadow: 0 8rpx 22rpx rgba(43, 108, 176, 0.08);
 }
 .search-item-head { display: flex; justify-content: space-between; align-items: center; }
 .search-tag { padding: 4rpx 14rpx; border-radius: 999rpx; background: #EAF2FF; color: #1E5DB8; font-size: 20rpx; }

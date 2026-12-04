@@ -1,74 +1,139 @@
-<view class="xt-page circle-page">
-  <view class="sub-header" style="padding-top:{{statusBarHeight}}px;">
-    <view class="sub-back" bindtap="onBack">‹ 返回</view>
-    <view class="sub-title">家长交流</view>
+<view class="circle-page">
+  <view class="circle-nav" style="padding-top:{{statusBarHeight}}px;">
+    <view class="nav-back" bindtap="onBack">‹</view>
+    <view class="nav-title">家长交流</view>
   </view>
 
-  <view class="circle-head">
-    <view class="circle-title">家长交流</view>
-    <text wx:if="{{isMock}}" class="xt-mock">模拟数据</text>
-  </view>
-
-  <view class="xt-card circle-compose">
-    <textarea
-      class="circle-input"
-      value="{{draft}}"
-      placeholder="分享一个育儿瞬间，或提个问题…"
-      placeholder-class="circle-ph"
-      maxlength="200"
-      bindinput="onDraftInput"
-    />
-    <view class="circle-compose-foot">
-      <text class="xt-muted">{{draftLen}}/200</text>
-      <view class="circle-publish {{draftLen ? '' : 'is-disabled'}}" bindtap="onPublish">发布</view>
-    </view>
-  </view>
-
-  <view class="xt-card circle-post" wx:for="{{posts}}" wx:key="id">
-    <view class="circle-post-head">
-      <view class="xt-avatar circle-avatar">{{item.initials}}</view>
-      <view class="circle-user">
-        <text class="circle-name">{{item.name}}</text>
-        <text class="xt-muted">{{item.time}}</text>
-      </view>
-      <text class="xt-pill">{{item.tag}}</text>
-    </view>
-    <view class="circle-content">{{item.content}}</view>
-
-    <view class="circle-replies" wx:if="{{item.replies && item.replies.length}}">
-      <view class="circle-reply" wx:for="{{item.replies}}" wx:for-item="reply" wx:key="id">
-        <text class="circle-reply-name">{{reply.name}}：</text>
-        <text class="circle-reply-text">{{reply.content}}</text>
+  <!-- 双列瀑布流 -->
+  <view class="feed">
+    <view class="feed-col">
+      <view class="note" wx:for="{{columns[0]}}" wx:key="id" data-id="{{item.id}}" bindtap="goDetail">
+        <view class="note-cover tone-{{item.tone}}" style="height: {{item.coverH}}rpx;">
+          <image wx:if="{{item.cover}}" class="note-cover-img" src="{{item.cover}}" mode="aspectFill" />
+          <block wx:else>
+            <text class="note-emoji">{{item.emoji}}</text>
+            <text class="note-cover-text">{{item.coverText}}</text>
+          </block>
+          <view wx:if="{{item.hasVideo}}" class="note-badge note-badge-video">
+            <text class="note-play">▶</text>
+            <text>视频</text>
+          </view>
+          <view wx:elif="{{item.mediaCount > 1}}" class="note-badge">{{item.mediaCount}} 图</view>
+        </view>
+        <view class="note-body">
+          <view class="note-text">{{item.content}}</view>
+          <view class="note-meta">
+            <view class="note-user">
+              <view class="note-avatar">{{item.initials}}</view>
+              <text class="note-name">{{item.name}}</text>
+            </view>
+            <view class="note-like {{item.liked ? 'is-on' : ''}}" data-id="{{item.id}}" catchtap="onLikeTap">
+              <text class="note-like-icon">{{item.liked ? '♥' : '♡'}}</text>
+              <text>{{item.likes}}</text>
+            </view>
+          </view>
+        </view>
       </view>
     </view>
 
-    <view class="circle-actions">
-      <view class="circle-action {{item.liked ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="onLikeTap">
-        <text>✦</text><text>{{item.likes}}</text>
-      </view>
-      <view class="circle-action" data-id="{{item.id}}" bindtap="onCommentTap">
-        <text>◌</text><text>{{item.comments}}</text>
-      </view>
-      <view class="circle-action" data-id="{{item.id}}" bindtap="onReplyTap">
-        <text>↩</text><text>回复</text>
-      </view>
-    </view>
-
-    <view class="circle-reply-box" wx:if="{{replyingTo === item.id}}">
-      <input
-        class="circle-reply-input"
-        value="{{replyDraft}}"
-        placeholder="回复 {{item.name}}…"
-        placeholder-class="circle-ph"
-        focus="{{true}}"
-        bindinput="onReplyInput"
-      />
-      <view class="circle-reply-actions">
-        <text class="circle-reply-cancel" bindtap="onCancelReply">取消</text>
-        <view class="circle-reply-send" bindtap="onSubmitReply">发送</view>
+    <view class="feed-col">
+      <view class="note" wx:for="{{columns[1]}}" wx:key="id" data-id="{{item.id}}" bindtap="goDetail">
+        <view class="note-cover tone-{{item.tone}}" style="height: {{item.coverH}}rpx;">
+          <image wx:if="{{item.cover}}" class="note-cover-img" src="{{item.cover}}" mode="aspectFill" />
+          <block wx:else>
+            <text class="note-emoji">{{item.emoji}}</text>
+            <text class="note-cover-text">{{item.coverText}}</text>
+          </block>
+          <view wx:if="{{item.hasVideo}}" class="note-badge note-badge-video">
+            <text class="note-play">▶</text>
+            <text>视频</text>
+          </view>
+          <view wx:elif="{{item.mediaCount > 1}}" class="note-badge">{{item.mediaCount}} 图</view>
+        </view>
+        <view class="note-body">
+          <view class="note-text">{{item.content}}</view>
+          <view class="note-meta">
+            <view class="note-user">
+              <view class="note-avatar">{{item.initials}}</view>
+              <text class="note-name">{{item.name}}</text>
+            </view>
+            <view class="note-like {{item.liked ? 'is-on' : ''}}" data-id="{{item.id}}" catchtap="onLikeTap">
+              <text class="note-like-icon">{{item.liked ? '♥' : '♡'}}</text>
+              <text>{{item.likes}}</text>
+            </view>
+          </view>
+        </view>
       </view>
     </view>
   </view>
+
+  <view wx:if="{{!noteCount}}" class="feed-empty">还没有动态，点右下角发布第一条吧</view>
 
   <view class="circle-note">请勿发布孩子的真实姓名、园所等信息。</view>
+
+  <!-- 悬浮发布按钮 -->
+  <view class="fab" bindtap="openComposer">
+    <text class="fab-plus">＋</text>
+    <text class="fab-text">发布</text>
+  </view>
+
+  <!-- 发布弹层 -->
+  <view class="composer-mask" wx:if="{{composerVisible}}" bindtap="closeComposer">
+    <view class="composer" catchtap="noop">
+      <view class="composer-head">
+        <text class="composer-cancel" bindtap="closeComposer">取消</text>
+        <text class="composer-title">发布动态</text>
+        <view class="composer-publish {{draftLen || media.length ? '' : 'is-disabled'}}" bindtap="onPublish">发布</view>
+      </view>
+      <textarea
+        class="composer-input"
+        value="{{draft}}"
+        placeholder="分享一个育儿瞬间，或提个问题…"
+        placeholder-class="composer-ph"
+        maxlength="200"
+        auto-height
+        focus="{{composerVisible}}"
+        bindinput="onDraftInput"
+      />
+      <view class="composer-count">{{draftLen}}/200</view>
+
+      <!-- 图片 / 视频 -->
+      <view class="composer-media">
+        <view class="composer-media-item" wx:for="{{media}}" wx:key="path">
+          <image
+            wx:if="{{item.type === 'image'}}"
+            class="composer-media-img"
+            src="{{item.path}}"
+            mode="aspectFill"
+            data-index="{{index}}"
+            bindtap="previewMedia"
+          />
+          <block wx:else>
+            <image
+              wx:if="{{item.thumb}}"
+              class="composer-media-img"
+              src="{{item.thumb}}"
+              mode="aspectFill"
+              data-index="{{index}}"
+              bindtap="previewMedia"
+            />
+            <view wx:else class="composer-media-img composer-media-video-ph" data-index="{{index}}" bindtap="previewMedia">视频</view>
+            <view class="composer-media-play" data-index="{{index}}" bindtap="previewMedia">
+              <text>▶</text>
+            </view>
+          </block>
+          <view class="composer-media-del" data-index="{{index}}" catchtap="onMediaRemove">×</view>
+        </view>
+
+        <view
+          wx:if="{{media.length < 9 && (!media.length || media[0].type !== 'video')}}"
+          class="composer-media-add"
+          bindtap="addMedia"
+        >
+          <text class="composer-media-plus">＋</text>
+          <text class="composer-media-tip">{{media.length ? '继续添加' : '图片/视频'}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
 </view>

@@ -14,6 +14,7 @@
     "pages/community/list/list",
     "pages/community/search/search",
     "pages/community/circle/circle",
+    "pages/community/post/post",
     "pages/mine/favorites/favorites",
     "pages/mine/comments/comments",
     "pages/mine/replies/replies",

@@ -35,51 +35,43 @@
   background: #FFFFFF;
   box-shadow: 0 6rpx 20rpx rgba(43, 108, 176, 0.08);
 }
-.comm-search-icon { color: #93A5BC; font-size: 34rpx; }
+.comm-search-icon { display: flex; align-items: center; }
 .comm-search-ph { color: #A8B6C8; font-size: 26rpx; }
 
-.comm-swiper { height: 360rpx; margin: 0 8rpx; }
+.comm-swiper { height: 360rpx; margin: 0 26rpx; }
 .comm-swiper .wx-swiper-dot {
   width: 12rpx;
   height: 12rpx;
   border-radius: 999rpx;
-  background: rgba(46, 108, 212, 0.25);
+  background: rgba(255, 255, 255, 0.5);
   bottom: 10rpx;
 }
 .comm-swiper .wx-swiper-dot-active {
   width: 32rpx;
-  background: #2E6CD4;
+  background: #FFFFFF;
 }
 
-.comm-banner { position: relative; width: 100%; height: 100%; }
-.comm-banner-frame { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.comm-banner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 28rpx;
+  overflow: hidden;
+  /* 中蓝渐变：比页面底色深一档，又不过于厚重 */
+  background: linear-gradient(135deg, #7DB4F2 0%, #4A86DC 100%);
+  box-shadow: 0 10rpx 24rpx rgba(30, 93, 184, 0.18);
+}
 .comm-banner-count {
   position: absolute;
   z-index: 2;
-  right: 28rpx;
-  bottom: 16rpx;
+  right: 24rpx;
+  top: 20rpx;
   padding: 4rpx 14rpx;
   border-radius: 999rpx;
-  background: rgba(255, 255, 255, 0.75);
-  color: #6B7C96;
+  background: rgba(255, 255, 255, 0.24);
+  color: #FFFFFF;
   font-size: 20rpx;
 }
-.comm-banner-arrow {
-  position: absolute;
-  z-index: 3;
-  top: 50%;
-  width: 48rpx;
-  height: 48rpx;
-  margin-top: -24rpx;
-  border-radius: 999rpx;
-  background: rgba(255, 255, 255, 0.8);
-  color: #2E6CD4;
-  font-size: 34rpx;
-  line-height: 48rpx;
-  text-align: center;
-}
-.comm-banner-arrow--prev { left: 12rpx; }
-.comm-banner-arrow--next { right: 12rpx; }
 .comm-banner-content {
   position: relative;
   z-index: 1;
@@ -88,7 +80,14 @@
   height: 100%;
   padding: 28rpx 32rpx;
 }
-.comm-banner-art { width: 210rpx; max-height: 260rpx; flex-shrink: 0; }
+.comm-banner-art {
+  width: 210rpx;
+  height: 220rpx;
+  flex-shrink: 0;
+  border-radius: 16rpx;
+  background: #FFFFFF;
+  box-shadow: 0 6rpx 16rpx rgba(30, 93, 184, 0.16);
+}
 .comm-banner-copy { flex: 1; min-width: 0; padding-left: 18rpx; }
 .comm-banner-badge {
   display: inline-block;
@@ -99,75 +98,125 @@
   color: #FFFFFF;
   font-size: 20rpx;
 }
-.comm-banner-title { color: #1E3D73; font-size: 32rpx; font-weight: 700; line-height: 1.4; }
-.comm-banner-summary { margin-top: 10rpx; color: #6B7C96; font-size: 22rpx; }
+.comm-banner-title {
+  color: #FFFFFF;
+  font-size: 32rpx;
+  font-weight: 700;
+  line-height: 1.4;
+  text-shadow: 0 2rpx 8rpx rgba(16, 58, 120, 0.28);
+}
+.comm-banner-summary { margin-top: 10rpx; color: rgba(255, 255, 255, 0.9); font-size: 22rpx; line-height: 1.5; }
 .comm-banner-btn {
   display: inline-block;
   margin-top: 18rpx;
   padding: 10rpx 28rpx;
   border-radius: 999rpx;
-  background: #2E6CD4;
-  color: #FFFFFF;
+  background: #FFFFFF;
+  color: #2E6CD4;
   font-size: 24rpx;
-  box-shadow: 0 6rpx 0 rgba(30, 93, 184, 0.18), 0 10rpx 18rpx rgba(30, 93, 184, 0.16);
+  font-weight: 500;
+  box-shadow: 0 6rpx 16rpx rgba(16, 58, 120, 0.22);
 }
 
+/* 分类入口：与「我的」页面按钮同款 —— 白卡片 + 浅蓝图标块 + 标题说明 + 箭头 */
 .comm-cats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12rpx;
-  margin: 28rpx 8rpx 8rpx;
+  grid-template-columns: 1fr 1fr;
+  gap: 14rpx;
+  margin: 24rpx 0 8rpx;
 }
 .comm-cat {
-  padding: 16rpx 8rpx 18rpx;
-  border-radius: 24rpx;
+  display: flex;
+  align-items: center;
+  padding: 18rpx 16rpx;
+  border-radius: 22rpx;
   background: #FFFFFF;
-  box-shadow: 0 8rpx 18rpx rgba(43, 108, 176, 0.06);
-  text-align: center;
+  box-shadow: 0 6rpx 18rpx rgba(43, 108, 176, 0.06);
 }
-/* 分类图标：纯 view + text + 渐变，不依赖图片 */
 .comm-cat-icon {
-  width: 88rpx;
-  height: 88rpx;
-  margin: 4rpx auto 10rpx;
-  border-radius: 28rpx;
+  width: 76rpx;
+  height: 76rpx;
+  margin-right: 14rpx;
+  border-radius: 20rpx;
+  background: #EFF5FF;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #FFFFFF;
-  box-shadow: 0 8rpx 16rpx rgba(30, 93, 184, 0.16);
+  flex-shrink: 0;
 }
-.comm-cat-glyph { font-size: 40rpx; font-weight: 700; line-height: 1; }
-.comm-cat-icon--blue { background: linear-gradient(135deg, #6FA8F5, #2E6CD4); }
-.comm-cat-icon--orange { background: linear-gradient(135deg, #FFCE7A, #F5A623); }
-.comm-cat-icon--violet { background: linear-gradient(135deg, #B7A6F5, #7A63D8); }
-.comm-cat-icon--mint { background: linear-gradient(135deg, #7FD8B8, #3FB58C); }
+.comm-cat-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.comm-cat-name { color: #1E3D73; font-size: 26rpx; font-weight: 700; }
+.comm-cat-sub {
+  margin-top: 6rpx;
+  color: #8FA6BF;
+  font-size: 20rpx;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.comm-cat-arrow {
+  flex-shrink: 0;
+  margin-left: 6rpx;
+  color: #C7D2E0;
+  font-size: 30rpx;
+  line-height: 1;
+}
 
-.comm-cat-name { color: #1E3D73; font-size: 24rpx; font-weight: 700; }
-.comm-cat-sub { margin-top: 4rpx; color: #8FA6BF; font-size: 18rpx; }
+/* 快捷入口：与分类卡同一套白卡片风格 */
+.comm-links {
+  display: flex;
+  align-items: center;
+  margin: 14rpx 0 4rpx;
+  background: #FFFFFF;
+  border-radius: 22rpx;
+  box-shadow: 0 6rpx 18rpx rgba(43, 108, 176, 0.06);
+  overflow: hidden;
+}
+.comm-link {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22rpx 0;
+  color: #1E4F7D;
+  font-size: 23rpx;
+}
+.comm-link + .comm-link {
+  border-left: 1rpx solid #EEF4FC;
+}
+.comm-link-glyph {
+  display: flex;
+  align-items: center;
+  margin-right: 8rpx;
+}
+.comm-link-name { line-height: 1; }
 
 .comm-section-title { margin: 34rpx 8rpx 18rpx; color: #1E3D73; font-size: 32rpx; font-weight: 700; }
 
 .comm-article {
-  position: relative;
   margin: 0 8rpx 24rpx;
-  min-height: 220rpx;
+  border-radius: 24rpx;
+  background: #FFFFFF;
+  box-shadow: 0 8rpx 22rpx rgba(43, 108, 176, 0.08);
+  overflow: hidden;
 }
-.comm-article-frame { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .comm-article-inner {
-  position: relative;
-  z-index: 1;
   display: flex;
   gap: 20rpx;
-  padding: 32rpx 28rpx;
+  padding: 24rpx;
 }
 .comm-article-cover-wrap {
   width: 160rpx;
   height: 160rpx;
   flex-shrink: 0;
-  border-radius: 18rpx;
+  border-radius: 16rpx;
   overflow: hidden;
-  background: #EAF2FF;
+  background: #F2F7FE;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -185,7 +234,14 @@
 }
 .comm-article-title { color: #1E3D73; font-size: 28rpx; font-weight: 700; line-height: 1.45; }
 .comm-article-summary { margin-top: 8rpx; color: #6B7C96; font-size: 22rpx; }
-.comm-article-meta { display: flex; align-items: center; justify-content: space-between; margin-top: 16rpx; }
+.comm-article-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14rpx;
+  padding-top: 14rpx;
+  border-top: 1rpx solid #EEF4FC;
+}
 .comm-read-count { color: #93A5BC; font-size: 20rpx; }
 .comm-collect {
   display: flex;

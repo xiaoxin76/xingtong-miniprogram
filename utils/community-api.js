@@ -14,8 +14,11 @@ function initCloud() {
     return false
   }
   try {
-    if (typeof wx.cloud.init === 'function') {
-      wx.cloud.init({ traceUser: true })
+    // 复用 app.js onLaunch 里的 wx.cloud.init，避免重复初始化触发两次网络请求
+    const app = typeof getApp === 'function' ? getApp() : null
+    if (app && app.globalData && app.globalData.cloudReady === false) {
+      cloudAvailable = false
+      return false
     }
     cloudAvailable = true
   } catch (e) {

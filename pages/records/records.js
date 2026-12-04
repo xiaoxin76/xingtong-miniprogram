@@ -41,7 +41,9 @@ Page({
 
   onShow() {
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
-      this.getTabBar().setData({ selected: 1 })
+      const tabBar = this.getTabBar()
+      tabBar.setData({ selected: 1 })
+      if (typeof tabBar.updateUnread === 'function') tabBar.updateUnread()
     }
     this.refresh()
     const pendingId = wx.getStorageSync('editing_record_id')

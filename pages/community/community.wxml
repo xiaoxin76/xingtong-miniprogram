@@ -8,30 +8,25 @@
 
   <view class="comm-body">
     <view class="comm-search" bindtap="onSearchTap">
-      <text class="comm-search-icon">⌕</text>
+      <view class="comm-search-icon"><t-icon name="search" size="32rpx" color="#93A5BC" /></view>
       <text class="comm-search-ph">搜索发育、自闭症预防等科普</text>
     </view>
 
     <swiper
       class="comm-swiper"
       indicator-dots="{{true}}"
-      indicator-color="rgba(46,108,212,0.25)"
-      indicator-active-color="#2E6CD4"
-      autoplay="{{true}}"
+      indicator-color="rgba(255,255,255,0.55)"
+      indicator-active-color="#FFFFFF"
+      autoplay="{{banners.length > 1}}"
       interval="{{4000}}"
-      duration="{{500}}"
+      duration="{{400}}"
       circular="{{true}}"
-      current="{{swiperIndex}}"
-      bindchange="onSwiperChange"
     >
       <swiper-item wx:for="{{banners}}" wx:key="id">
         <view class="comm-banner" data-id="{{item.id}}" bindtap="onArticleTap">
-          <image class="comm-banner-frame" src="{{assets.frameWide}}" mode="scaleToFill" />
-          <view class="comm-banner-count">{{swiperIndex + 1}} / {{banners.length}}</view>
-          <view class="comm-banner-arrow comm-banner-arrow--prev" catchtap="onPrev">‹</view>
-          <view class="comm-banner-arrow comm-banner-arrow--next" catchtap="onNext">›</view>
+          <view class="comm-banner-count">{{index + 1}} / {{banners.length}}</view>
           <view class="comm-banner-content">
-            <image class="comm-banner-art" src="{{item.cover}}" mode="{{item.coverMode || 'widthFix'}}" webp="true" />
+            <image class="comm-banner-art" src="{{item.cover}}" mode="aspectFill" webp="true" data-id="{{item.id}}" binderror="onCoverError" />
             <view class="comm-banner-copy">
               <view class="comm-banner-badge" wx:if="{{item.badge}}">{{item.badge}}</view>
               <view class="comm-banner-title">{{item.title}}</view>
@@ -43,23 +38,41 @@
       </swiper-item>
     </swiper>
 
-    <view class="comm-cats" style="grid-template-columns: repeat({{categories.length || 4}}, 1fr);">
+    <view class="comm-cats">
       <view class="comm-cat" wx:for="{{categories}}" wx:key="id" data-id="{{item.id}}" bindtap="onCategoryTap">
-        <view class="comm-cat-icon comm-cat-icon--{{item.tone}}">
-          <text class="comm-cat-glyph">{{item.glyph}}</text>
+        <view class="comm-cat-icon">
+          <t-icon name="{{item.icon}}" size="36rpx" color="#1E5DB8" />
         </view>
-        <view class="comm-cat-name">{{item.name}}</view>
-        <view class="comm-cat-sub">{{item.subtitle}}</view>
+        <view class="comm-cat-text">
+          <text class="comm-cat-name">{{item.name}}</text>
+          <text class="comm-cat-sub">{{item.subtitle}}</text>
+        </view>
+        <text class="comm-cat-arrow">›</text>
+      </view>
+    </view>
+
+    <!-- 快捷入口：无底色，图标 + 文字 -->
+    <view class="comm-links">
+      <view class="comm-link" bindtap="onAllArticles">
+        <view class="comm-link-glyph"><t-icon name="view-list" size="30rpx" color="#1E5DB8" /></view>
+        <text class="comm-link-name">全部科普</text>
+      </view>
+      <view class="comm-link" bindtap="onSearchTap">
+        <view class="comm-link-glyph"><t-icon name="search" size="30rpx" color="#1E5DB8" /></view>
+        <text class="comm-link-name">科普搜索</text>
+      </view>
+      <view class="comm-link" bindtap="onFavorites">
+        <view class="comm-link-glyph"><t-icon name="star" size="30rpx" color="#1E5DB8" /></view>
+        <text class="comm-link-name">我的收藏</text>
       </view>
     </view>
 
     <view class="comm-section-title">家长都在读</view>
 
     <view class="comm-article" wx:for="{{articles}}" wx:key="id" data-id="{{item.id}}" bindtap="onArticleTap">
-      <image class="comm-article-frame" src="/assets/cards/frame-record.png" mode="scaleToFill" />
       <view class="comm-article-inner">
         <view class="comm-article-cover-wrap">
-          <image class="comm-article-cover" src="{{item.cover}}" mode="{{item.coverMode || 'widthFix'}}" webp="true" />
+          <image class="comm-article-cover" src="{{item.cover}}" mode="{{item.coverMode || 'widthFix'}}" webp="true" data-id="{{item.id}}" binderror="onCoverError" />
         </view>
         <view class="comm-article-main">
           <view class="comm-article-badge" wx:if="{{item.badge}}">{{item.badge}}</view>

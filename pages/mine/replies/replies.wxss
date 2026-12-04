@@ -13,6 +13,7 @@
 .rep-name { color: #1C2B3A; font-size: 26rpx; font-weight: 700; }
 .rep-dot { padding: 2rpx 12rpx; border-radius: 999rpx; background: #FFE3E3; color: #D64545; font-size: 18rpx; }
 .rep-content { margin-top: 12rpx; color: #334155; font-size: 27rpx; line-height: 1.7; }
+.rep-jump { margin-top: 10rpx; color: #1E5DB8; font-size: 22rpx; }
 
 .rep-empty { padding: 80rpx 0; text-align: center; color: #A8B6C8; font-size: 26rpx; }
 .rep-go { margin-top: 28rpx; padding: 24rpx; border-radius: 999rpx; background: #EAF2FF; color: #1E5DB8; font-size: 26rpx; text-align: center; }

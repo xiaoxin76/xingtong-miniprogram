@@ -50,7 +50,12 @@
     <!-- 观察任务 / 数据分析（并列） -->
     <view class="sticker-pair">
 
-      <view class="sticker-card sticker-card--small">
+      <view
+        class="sticker-card sticker-card--small"
+        bindtap="onEntryTap"
+        data-url="/pages/community/community"
+        data-tab="true"
+      >
         <image class="card-frame" src="/assets/cards/frame-record.png" mode="scaleToFill"></image>
         <image
           class="kid-art kid-art--small kid-art--flip"
@@ -68,7 +73,12 @@
         </view>
       </view>
 
-      <view class="sticker-card sticker-card--small">
+      <view
+        class="sticker-card sticker-card--small"
+        bindtap="onEntryTap"
+        data-url="/pages/stats/stats"
+        data-tab="true"
+      >
         <image class="card-frame" src="{{assets.frameStats}}" mode="scaleToFill"></image>
         <image
           class="kid-art kid-art--small"

@@ -2,12 +2,23 @@ const data = require('../../utils/community-data.js')
 const api = require('../../utils/community-api.js')
 const assets = require('../../utils/assets.js')
 
+// 首页分类入口：第四个「问题应对」替换为「家长交流」，直接进入交流圈
+const ENTRY_CATEGORIES = data.CATEGORIES.map(function (cat) {
+  if (cat.id !== 'intervention') return cat
+  return {
+    id: 'circle',
+    name: '家长交流',
+    subtitle: '看看大家在聊什么',
+    icon: 'user-talk',
+    tone: 'mint'
+  }
+})
+
 Page({
   data: {
     statusBarHeight: 20,
     assets: assets.getAssetMap(),
-    swiperIndex: 0,
-    categories: data.CATEGORIES,
+    categories: ENTRY_CATEGORIES,
     banners: [],
     articles: []
   },
@@ -29,7 +40,9 @@ Page({
 
   onShow() {
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
-      this.getTabBar().setData({ selected: 2 })
+      const tabBar = this.getTabBar()
+      tabBar.setData({ selected: 2 })
+      if (typeof tabBar.updateUnread === 'function') tabBar.updateUnread()
     }
     this.refresh()
     // 每次进入科普圈重新取云端，控制台新导入的文章返回本页即可看到
@@ -42,43 +55,50 @@ Page({
     const all = data.attachReadText(source).map(function (item) {
       return Object.assign({}, item, { collected: collected.indexOf(item.id) >= 0 })
     })
-    const counts = {}
-    all.forEach(function (item) {
-      counts[item.category] = (counts[item.category] || 0) + 1
-    })
-    // 有内容时只展示有文章的分类，避免空入口；数据未返回前保留完整导航
-    const categories = all.length
-      ? data.CATEGORIES.filter(function (cat) { return counts[cat.id] > 0 })
-      : data.CATEGORIES
     this.setData({
       banners: all.slice(0, 3),
-      articles: all.slice(1),
-      categories: categories
+      // 轮播已展示前 3 篇，「家长都在读」从第 4 篇开始，避免重复
+      articles: all.slice(3),
+      // 分类入口固定 4 个，不随文章数量增减，保证布局稳定
+      categories: ENTRY_CATEGORIES
     })
-  },
-
-  onSwiperChange(e) {
-    this.setData({ swiperIndex: e.detail.current })
-  },
-
-  onPrev() {
-    const len = this.data.banners.length
-    if (!len) return
-    this.setData({ swiperIndex: (this.data.swiperIndex - 1 + len) % len })
-  },
-
-  onNext() {
-    const len = this.data.banners.length
-    if (!len) return
-    this.setData({ swiperIndex: (this.data.swiperIndex + 1) % len })
   },
 
   onSearchTap() {
     wx.navigateTo({ url: '/pages/community/search/search' })
   },
 
+  onAllArticles() {
+    wx.navigateTo({ url: '/pages/community/list/list?category=all' })
+  },
+
+  // 云存储封面加载失败（离线 / 云开发不可用）时换成本地兜底图，避免出现空白方块
+  onCoverError(e) {
+    const id = e.currentTarget.dataset.id
+    if (!id) return
+    const fallback = '/assets/community/guide.jpg'
+    const patch = (list) => (list || []).map(function (item) {
+      if (item.id !== id || item.cover === fallback) return item
+      return Object.assign({}, item, { cover: fallback, coverMode: 'aspectFill' })
+    })
+    this.setData({
+      banners: patch(this.data.banners),
+      articles: patch(this.data.articles)
+    })
+  },
+
+  onFavorites() {
+    wx.navigateTo({ url: '/pages/mine/favorites/favorites' })
+  },
+
   onCategoryTap(e) {
-    wx.navigateTo({ url: '/pages/community/list/list?category=' + e.currentTarget.dataset.id })
+    const id = e.currentTarget.dataset.id
+    // 「家长交流」入口进入交流圈，其余仍进入分类文章列表
+    if (id === 'circle') {
+      wx.navigateTo({ url: '/pages/community/circle/circle' })
+      return
+    }
+    wx.navigateTo({ url: '/pages/community/list/list?category=' + id })
   },
 
   onArticleTap(e) {

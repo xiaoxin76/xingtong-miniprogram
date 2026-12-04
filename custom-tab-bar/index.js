@@ -12,6 +12,14 @@ Component({
       { pagePath: '/pages/mine/mine', text: '我的', glyph: '◎' }
     ]
   },
+
+  observers: {
+    // 任何页面切换高亮时都重新算一次未读数，避免回读后角标残留
+    'selected': function () {
+      this.updateUnread()
+    }
+  },
+
   lifetimes: {
     attached() {
       this.updateUnread()
@@ -26,12 +34,16 @@ Component({
 
   methods: {
     updateUnread() {
-      this.setData({ unreadCount: communityData.getUnreadCount() })
+      const count = communityData.getUnreadCount()
+      if (count !== this.data.unreadCount) {
+        this.setData({ unreadCount: count })
+      }
     },
 
     switchTab(e) {
       const index = e.currentTarget.dataset.index
       if (index === this.data.selected) return
+      this.updateUnread()
       wx.switchTab({ url: this.data.list[index].pagePath })
     }
   }

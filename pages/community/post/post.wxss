@@ -1,0 +1,239 @@
+.post-page {
+  min-height: 100vh;
+  background: #FFFFFF;
+  padding: 0 32rpx 220rpx;
+  box-sizing: border-box;
+}
+
+.post-nav {
+  position: relative;
+  height: 96rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 -32rpx;
+}
+.nav-back {
+  position: absolute;
+  left: 24rpx;
+  width: 56rpx;
+  height: 56rpx;
+  line-height: 52rpx;
+  text-align: center;
+  font-size: 44rpx;
+  color: #1C2B3A;
+  z-index: 2;
+}
+.nav-title {
+  color: #1C2B3A;
+  font-size: 32rpx;
+  font-weight: 700;
+}
+
+/* 作者 */
+.post-author {
+  display: flex;
+  align-items: center;
+  padding: 12rpx 0 24rpx;
+}
+.author-avatar {
+  width: 76rpx;
+  height: 76rpx;
+  border-radius: 50%;
+  background: #EAF2FF;
+  color: #1E5DB8;
+  font-size: 30rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 18rpx;
+  flex-shrink: 0;
+}
+.author-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+.author-name {
+  color: #1C2B3A;
+  font-size: 28rpx;
+  font-weight: 700;
+}
+.author-time {
+  margin-top: 4rpx;
+  color: #93A5BC;
+  font-size: 21rpx;
+}
+.author-follow {
+  flex-shrink: 0;
+  padding: 10rpx 30rpx;
+  border-radius: 999rpx;
+  border: 2rpx solid #F26161;
+  color: #F26161;
+  font-size: 24rpx;
+  line-height: 1.2;
+}
+.author-follow.is-on {
+  border-color: #DCE6F4;
+  color: #93A5BC;
+}
+
+/* 正文 */
+.post-body {
+  padding-bottom: 8rpx;
+}
+.post-tag {
+  display: inline-block;
+  margin-bottom: 16rpx;
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  background: #EAF2FF;
+  color: #1E5DB8;
+  font-size: 21rpx;
+}
+.post-content {
+  display: block;
+  color: #253244;
+  font-size: 30rpx;
+  line-height: 1.8;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.post-cover {
+  display: block;
+  width: 100%;
+  margin-top: 20rpx;
+  border-radius: 16rpx;
+}
+
+/* 动态图片 / 视频 */
+.post-media {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+  margin-top: 20rpx;
+}
+.post-media-item {
+  display: block;
+  width: 100%;
+  border-radius: 16rpx;
+  overflow: hidden;
+  background: #F1F5FB;
+}
+.post-media.is-grid .post-media-item {
+  width: calc((100% - 24rpx) / 3);
+  height: 200rpx;
+}
+.post-media video.post-media-item {
+  height: 420rpx;
+}
+
+.post-divider {
+  height: 1rpx;
+  background: #EEF2F8;
+  margin: 32rpx 0 24rpx;
+}
+
+/* 评论 */
+.post-comments-head {
+  color: #1C2B3A;
+  font-size: 26rpx;
+  font-weight: 700;
+  margin-bottom: 16rpx;
+}
+.comment {
+  display: flex;
+  padding: 16rpx 0;
+}
+.comment-avatar {
+  width: 56rpx;
+  height: 56rpx;
+  border-radius: 50%;
+  background: #F1F5FB;
+  color: #5B7FA8;
+  font-size: 22rpx;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 16rpx;
+  flex-shrink: 0;
+}
+.comment-main {
+  flex: 1;
+  min-width: 0;
+}
+.comment-top {
+  display: flex;
+  align-items: center;
+  margin-bottom: 6rpx;
+}
+.comment-name {
+  color: #5B7FA8;
+  font-size: 23rpx;
+  font-weight: 600;
+  margin-right: 12rpx;
+}
+.comment-time {
+  color: #A8B6C8;
+  font-size: 20rpx;
+}
+.comment-text {
+  color: #334155;
+  font-size: 26rpx;
+  line-height: 1.6;
+  word-break: break-word;
+}
+.comment-empty {
+  padding: 40rpx 0;
+  text-align: center;
+  color: #A8B6C8;
+  font-size: 24rpx;
+}
+
+/* 底部操作栏 */
+.post-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 22rpx;
+  padding: 16rpx 28rpx calc(16rpx + env(safe-area-inset-bottom));
+  background: #FFFFFF;
+  border-top: 1rpx solid #EEF2F8;
+  z-index: 20;
+}
+.post-bar-input {
+  flex: 1;
+  height: 68rpx;
+  padding: 0 24rpx;
+  border-radius: 999rpx;
+  background: #F4F6FA;
+  color: #1C2B3A;
+  font-size: 25rpx;
+}
+.post-bar-ph {
+  color: #A8B6C8;
+}
+.post-bar-action {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: #6B7C96;
+  font-size: 22rpx;
+}
+.post-bar-action .bar-icon {
+  font-size: 32rpx;
+  margin-right: 6rpx;
+  line-height: 1;
+}
+.post-bar-action.is-on {
+  color: #F26161;
+}
+.post-bar-action.is-star {
+  color: #F5A623;
+}

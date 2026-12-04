@@ -19,12 +19,11 @@
 
 .detail-paper {
   position: relative;
-  padding: 48rpx 32rpx 40rpx;
-  background-color: #FFFFFF;
-  background-image: url('/assets/cards/frame-record.png');
-  background-repeat: no-repeat;
-  background-position: center;
-  background-size: 100% 100%;
+  padding: 32rpx 28rpx 36rpx;
+  border-radius: 24rpx;
+  background: #FFFFFF;
+  box-shadow: 0 10rpx 26rpx rgba(43, 108, 176, 0.08);
+  overflow: hidden;
 }
 
 .detail-badge {
