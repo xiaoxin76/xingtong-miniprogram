@@ -2,7 +2,7 @@
   <!-- 1. 顶部栏：左侧星瞳泡泡Logo + 居中标题 -->
   <view class="nav-bar" style="padding-top: {{statusBarHeight}}px;">
     <view class="nav-inner">
-      <image class="nav-logo-img" src="/assets/ip-star-bubble.png" mode="aspectFit" />
+      <image class="nav-logo-img" src="cloud://cloud1-d7g67qqum81c4e350.636c-cloud1-d7g67qqum81c4e350-1549177123/ip-star-bubble.png" mode="aspectFit" />
       <text class="nav-title">星瞳数据</text>
       <view class="nav-placeholder"></view>
     </view>
@@ -22,17 +22,18 @@
       </view>
     </view>
 
-    <!-- 3. 顶部概览主卡：原图水彩毛边底框 + 左侧看图表小孩贴纸 -->
+    <!-- 3. 顶部概览主卡：云端水彩毛边底框 + 左侧看图表小孩贴纸 -->
     <view class="frame-card hero-card">
-      <image class="frame-bg" src="/assets/cards/frame-wide.png" mode="scaleToFill" />
+      <image class="frame-bg" src="cloud://cloud1-d7g67qqum81c4e350.636c-cloud1-d7g67qqum81c4e350-1549177123/cards/frame-wide.png" mode="scaleToFill" />
       <view class="frame-content hero-content">
-        <image class="hero-kid-sticker" src="/assets/cards/sticker-stats.png" mode="aspectFit" />
+        <image class="hero-kid-sticker" src="cloud://cloud1-d7g67qqum81c4e350.636c-cloud1-d7g67qqum81c4e350-1549177123/cards/sticker-stats.png" mode="aspectFit" />
         <view class="hero-right">
           <view class="orange-pill">{{currentTab === 'week' ? '本周观察概览' : '本月观察概览'}}</view>
           <text class="hero-title">共记录 {{summary.totalRecords}} 次 · 观察到 {{summary.observedCount}} 次</text>
           <text class="hero-sub">已覆盖 {{summary.activeModules}}/4 大类 · 客观事实记录</text>
           <view class="hero-actions">
             <view class="deep-blue-btn" bindtap="onHistory">查看明细</view>
+            <view class="ai-entry-btn" bindtap="onOpenAI">✨ AI 观察助手</view>
           </view>
         </view>
       </view>
@@ -47,9 +48,7 @@
         bindtap="switchCategory"
         data-id="{{item.id}}"
       >
-        <view class="grid-icon-wrap" style="background: {{item.softBg}};">
-          <t-icon name="{{item.icon}}" size="44rpx" color="{{item.color}}" />
-        </view>
+        <image class="grid-img" src="{{item.img}}" mode="aspectFit" />
         <text class="grid-title">{{item.shortTitle}}</text>
         <text class="grid-sub">{{item.total}}次 · {{item.percent}}%</text>
       </view>
@@ -62,15 +61,15 @@
       <text class="section-tip" wx:else>点击上方卡片可筛选类别</text>
     </view>
 
-    <!-- 6. 趋势折线图：原图纯白毛边底框 + 简笔画小孩点缀 -->
+    <!-- 6. 趋势折线图：云端纯白毛边底框 + 简笔画小孩点缀 -->
     <view class="frame-card trend-card">
-      <image class="frame-bg" src="/assets/cards/frame-record.png" mode="scaleToFill" />
+      <image class="frame-bg" src="cloud://cloud1-d7g67qqum81c4e350.636c-cloud1-d7g67qqum81c4e350-1549177123/cards/frame-record.png" mode="scaleToFill" />
       <view class="frame-content trend-content">
         <view class="card-top-row">
           <view class="blue-soft-tag">{{currentCatName}}</view>
           <view class="trend-right-meta">
             <text class="card-period">{{currentTab === 'week' ? '近 7 天变化' : '近 4 周变化'}}</text>
-            <image class="mini-doodle" src="/assets/cards/card-stats.png" mode="aspectFit" />
+            <image class="mini-doodle" src="cloud://cloud1-d7g67qqum81c4e350.636c-cloud1-d7g67qqum81c4e350-1549177123/cards/card-stats.png" mode="aspectFit" />
           </view>
         </view>
         <canvas type="2d" id="trendCanvas" class="trend-canvas"></canvas>
@@ -98,9 +97,9 @@
       <text class="section-reset" bindtap="onTrend">更多趋势 ›</text>
     </view>
 
-    <!-- 观察场景卡：原图水彩毛边底框 -->
+    <!-- 观察场景卡：云端水彩毛边底框 -->
     <view class="frame-card list-card">
-      <image class="frame-bg" src="/assets/cards/frame-wide.png" mode="scaleToFill" />
+      <image class="frame-bg" src="cloud://cloud1-d7g67qqum81c4e350.636c-cloud1-d7g67qqum81c4e350-1549177123/cards/frame-wide.png" mode="scaleToFill" />
       <view class="frame-content list-content">
         <view class="list-card-head">
           <view class="blue-soft-tag">观察场景</view>
@@ -121,16 +120,16 @@
       </view>
     </view>
 
-    <!-- 阶段观察汇总卡：原图水彩毛边底框 + 放大镜观察小孩贴纸 -->
+    <!-- 阶段观察汇总卡：云端水彩毛边底框 + 放大镜观察小孩贴纸 -->
     <view class="frame-card list-card">
-      <image class="frame-bg" src="/assets/cards/frame-wide.png" mode="scaleToFill" />
+      <image class="frame-bg" src="cloud://cloud1-d7g67qqum81c4e350.636c-cloud1-d7g67qqum81c4e350-1549177123/cards/frame-wide.png" mode="scaleToFill" />
       <view class="frame-content list-content summary-content">
         <view class="list-card-head">
           <view class="orange-pill small-orange">阶段观察汇总</view>
         </view>
         <text class="summary-text">{{insight}}</text>
         <text class="disclaimer-text">注：本页仅客观展示观察记录频次、覆盖情况与时间变化，不用于风险分级或医学诊断。</text>
-        <image class="summary-kid-sticker" src="/assets/cards/sticker-task.png" mode="aspectFit" />
+        <image class="summary-kid-sticker" src="cloud://cloud1-d7g67qqum81c4e350.636c-cloud1-d7g67qqum81c4e350-1549177123/cards/sticker-task.png" mode="aspectFit" />
       </view>
     </view>
   </view>

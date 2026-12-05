@@ -420,3 +420,19 @@
   padding-top: 12rpx;
   border-top: 2rpx dashed rgba(43, 93, 184, 0.16);
 }
+
+.hero-actions {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.ai-entry-btn {
+  padding: 12rpx 26rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(135deg, #ff9d3b 0%, #f27924 100%);
+  color: #ffffff;
+  font-size: 24rpx;
+  font-weight: 500;
+  box-shadow: 0 6rpx 14rpx rgba(242, 121, 36, 0.25);
+}

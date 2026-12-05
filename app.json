@@ -17,7 +17,7 @@
     "pages/mine/favorites/favorites",
     "pages/mine/comments/comments",
     "pages/mine/replies/replies",
-    "pages/mine/account/account"
+    "pages/mine/account/account","pages/ai-chat/ai-chat"
   ],
   "window": {
     "navigationBarTextStyle": "black",

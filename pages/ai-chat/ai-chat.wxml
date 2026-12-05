@@ -1,0 +1,78 @@
+<view class="chat-page">
+  <!-- 顶部导航栏 -->
+  <view class="nav-bar" style="padding-top: {{statusBarHeight}}px;">
+    <view class="nav-inner">
+      <view class="nav-back" bindtap="onBack">‹</view>
+      <view class="nav-center">
+        <image class="nav-avatar" src="cloud://cloud1-d7g67qqum81c4e350.636c-cloud1-d7g67qqum81c4e350-1549177123/ip-star-bubble.png" mode="aspectFit" />
+        <text class="nav-title">星瞳 AI 观察助手</text>
+      </view>
+      <view class="nav-placeholder"></view>
+    </view>
+  </view>
+
+  <!-- 红线免责声明条 -->
+  <view class="disclaimer-bar">
+    <text>温馨提示：AI 回复仅作居家观察辅助参考，不用于医学诊断或替代专业评估。</text>
+  </view>
+
+  <!-- 聊天消息区 -->
+  <scroll-view
+    class="chat-scroll"
+    scroll-y="true"
+    scroll-into-view="{{scrollToId}}"
+    scroll-with-animation="true"
+  >
+    <view class="msg-list">
+      <view
+        class="msg-row {{item.role === 'user' ? 'row-user' : 'row-ai'}}"
+        wx:for="{{messages}}"
+        wx:key="id"
+        id="msg-{{item.id}}"
+      >
+        <!-- AI 头像 -->
+        <image
+          wx:if="{{item.role === 'ai'}}"
+          class="bubble-avatar"
+          src="cloud://cloud1-d7g67qqum81c4e350.636c-cloud1-d7g67qqum81c4e350-1549177123/ip-star-bubble.png"
+          mode="aspectFit"
+        />
+
+        <!-- 气泡主体 -->
+        <view class="bubble {{item.role === 'user' ? 'bubble-user' : 'bubble-ai'}}">
+          <view wx:if="{{item.tag}}" class="import-badge">{{item.tag}}</view>
+          <text class="bubble-text" user-select="true">{{item.content}}</text>
+          <view wx:if="{{item.streaming}}" class="typing-dots">思考回复中...</view>
+        </view>
+      </view>
+    </view>
+    <view id="msg-bottom" style="height: 28rpx;"></view>
+  </scroll-view>
+
+  <!-- 底部操作区：快捷按钮 + 输入框 -->
+  <view class="bottom-panel">
+    <scroll-view class="quick-scroll" scroll-x="true" enhanced="true" show-scrollbar="false">
+      <view class="quick-row">
+        <view class="quick-pill pill-primary" bindtap="onImportRecords">📋 导入近期行为记录</view>
+        <view class="quick-pill" bindtap="onAskTasks">🎯 推荐居家观察任务</view>
+        <view class="quick-pill" bindtap="onCommonFaq">💡 常见居家疑问</view>
+      </view>
+    </scroll-view>
+
+    <view class="input-bar">
+      <input
+        class="chat-input"
+        value="{{inputVal}}"
+        placeholder="输入想咨询的居家观察问题..."
+        placeholder-style="color:#8da4c7;"
+        confirm-type="send"
+        bindinput="onInput"
+        bindconfirm="onSend"
+        disabled="{{sending}}"
+      />
+      <view class="send-btn {{sending || !inputVal ? 'send-disabled' : ''}}" bindtap="onSend">
+        {{sending ? '回复中' : '发送'}}
+      </view>
+    </view>
+  </view>
+</view>
