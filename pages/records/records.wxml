@@ -1,20 +1,19 @@
-<view class="xt-page">
-  <view style="padding-top:{{statusBarHeight}}px;" class="rec-head">
-    <view class="xt-between">
-      <view>
-        <view class="xt-title xt-title-lg">行为记录</view>
-        <view class="xt-muted">规范记录 · 简单高效</view>
-      </view>
-      <text wx:if="{{isMock}}" class="xt-mock">模拟数据</text>
-    </view>
-    <view class="child-chip">
-      <view class="xt-avatar chip-avatar" style="background:{{child.avatarColor || '#86B8FF'}}">{{child.avatarText || '星'}}</view>
-      <text>{{child.nickname}}{{ageText ? ' · ' + ageText : ''}}</text>
-      <t-icon name="chevron-down" size="28rpx" color="#94A6BA" />
+<view class="records-page">
+  <view class="rec-header" style="padding-top:{{statusBarHeight}}px;">
+    <view class="rec-header-inner">
+      <image class="rec-star" src="{{assets.starBubble}}" mode="aspectFit" />
+      <text class="rec-header-title">行为记录</text>
     </view>
   </view>
 
   <view class="rec-body">
+    <view class="rec-child-bar">
+      <view class="xt-avatar rec-child-avatar" style="background:{{child.avatarColor || '#86B8FF'}}">{{child.avatarText || '星'}}</view>
+      <text class="rec-child-name">{{child.nickname}}{{ageText ? ' · ' + ageText : ''}}</text>
+      <t-icon name="chevron-down" size="28rpx" color="#94A6BA" />
+      <text wx:if="{{isMock}}" class="xt-mock">模拟数据</text>
+    </view>
+
     <t-segmented
       options="{{segmentOptions}}"
       value="{{segmentValue}}"
@@ -22,8 +21,113 @@
       bind:change="onSegmentChange"
     />
 
-    <!-- 记录表单 -->
-    <view wx:if="{{segmentValue === 0}}">
+    <!-- 分类入口 -->
+    <view wx:if="{{segmentValue === 0 && !activeCategory}}">
+      <view class="rec-cat-grid">
+        <view
+          class="rec-cat"
+          wx:for="{{categories}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="onCategoryTap"
+        >
+          <view class="rec-cat-icon">
+            <t-icon name="{{item.icon}}" size="36rpx" color="#1E5DB8" />
+          </view>
+          <view class="rec-cat-text">
+            <text class="rec-cat-name">{{item.name}}</text>
+            <text class="rec-cat-sub">{{item.subtitle}}</text>
+          </view>
+          <text class="rec-cat-arrow">›</text>
+        </view>
+      </view>
+
+      <view class="rec-tip">
+        <t-icon name="info-circle" size="30rpx" color="#1E5DB8" />
+        <text>选择分类后，一次只回答一个问题，完成后自动进入下一题。</text>
+      </view>
+    </view>
+
+    <!-- 单题填写 -->
+    <view wx:if="{{segmentValue === 0 && activeCategory && currentQuestion}}">
+      <view class="quiz-top">
+        <view class="quiz-back" bindtap="onBackCategories">‹ 返回分类</view>
+        <view class="quiz-progress">{{currentIndex + 1}} / {{questions.length}}</view>
+      </view>
+
+      <view class="xt-card quiz-card">
+        <view class="quiz-category">{{activeCategoryName}} · {{currentQuestion.id}}</view>
+        <view class="quiz-title">{{currentQuestion.title}}</view>
+        <view class="quiz-desc">观察内容：{{currentQuestion.description}}</view>
+        <view class="quiz-meta">建议观察方式：{{currentQuestion.method}}</view>
+        <view class="quiz-meta">年龄提示：{{currentQuestion.age}}</view>
+
+        <view class="quiz-field">
+          <text class="quiz-field-label">观察来源</text>
+          <view class="quiz-chips">
+            <view
+              class="xt-chip small {{form.sourceType === item.value ? 'is-active' : ''}}"
+              wx:for="{{sourceTypes}}"
+              wx:key="value"
+              data-value="{{item.value}}"
+              bindtap="onSourceTypeTap"
+            >{{item.label}}</view>
+          </view>
+        </view>
+
+        <view class="quiz-field">
+          <text class="quiz-field-label">提示方式</text>
+          <view class="quiz-chips">
+            <view
+              class="xt-chip small {{currentQuestion.prompt === item ? 'is-active' : ''}}"
+              wx:for="{{promptMethods}}"
+              wx:key="*this"
+              data-value="{{item}}"
+              bindtap="onPromptTap"
+            >{{item}}</view>
+          </view>
+        </view>
+
+        <view class="quiz-divider"></view>
+        <view class="quiz-section-title">本次观察结果</view>
+
+        <view class="obs-options">
+          <view
+            class="obs-option {{currentQuestion.result === option.key ? 'is-active' : ''}}"
+            wx:for="{{observationResults}}"
+            wx:for-item="option"
+            wx:key="key"
+            data-result="{{option.key}}"
+            bindtap="onQuizChange"
+          >
+            <view class="obs-radio {{currentQuestion.result === option.key ? 'is-checked' : ''}}"></view>
+            <text>{{option.label}}</text>
+          </view>
+        </view>
+
+        <t-input
+          wx:if="{{currentQuestion.result === 'NO_OPPORTUNITY' || currentQuestion.result === 'NOT_APPLICABLE'}}"
+          value="{{currentQuestion.reason}}"
+          placeholder="请填写无法判断/不适用的原因（必填）"
+          borderless
+          bind:change="onReasonChange"
+        />
+      </view>
+
+      <view class="quiz-actions">
+        <view wx:if="{{currentIndex > 0}}" class="quiz-btn">
+          <t-button block bindtap="onPrevQuestion">上一题</t-button>
+        </view>
+        <view class="quiz-btn quiz-btn--primary">
+          <t-button theme="primary" block bindtap="onNextQuestion">
+            {{currentIndex === questions.length - 1 ? '完成记录' : '下一题'}}
+          </t-button>
+        </view>
+      </view>
+    </view>
+
+    <!-- 手动记录 -->
+    <view wx:if="{{segmentValue === 1}}">
       <view class="xt-card quick-card">
         <view class="xt-between quick-head">
           <view>
@@ -121,7 +225,20 @@
         </view>
 
         <view class="form-section">
-          <view class="section-label"><text class="step">6</text>备注</view>
+          <view class="section-label"><text class="step">6</text>观察来源</view>
+          <view class="xt-row xt-gap">
+            <view
+              class="xt-chip {{form.sourceType === item.value ? 'is-active' : ''}}"
+              wx:for="{{sourceTypes}}"
+              wx:key="value"
+              data-value="{{item.value}}"
+              bindtap="onSourceTypeTap"
+            >{{item.label}}</view>
+          </view>
+        </view>
+
+        <view class="form-section">
+          <view class="section-label"><text class="step">7</text>备注</view>
           <t-textarea
             value="{{form.note}}"
             placeholder="记录当时的情境、孩子说的话或你的观察…"
@@ -134,7 +251,7 @@
 
         <view class="source-row">
           <t-icon name="check-circle" size="30rpx" color="#3FB58C" />
-          <text>数据来源：手动记录（manual）</text>
+          <text>数据来源：{{form.sourceType}}</text>
         </view>
       </view>
 
@@ -146,7 +263,7 @@
     </view>
 
     <!-- 最近记录 -->
-    <view wx:else>
+    <view wx:if="{{segmentValue === 2}}">
       <view class="xt-card xt-card-pad list-card">
         <view class="xt-section">
           <text class="xt-title">最近记录</text>
@@ -158,10 +275,11 @@
               <view class="rec-dot" style="background:{{item.dimensionColor}}"></view>
               <text class="rec-name">{{item.indicatorName}}</text>
             </view>
-            <text class="rec-count">×{{item.count}}</text>
+            <text wx:if="{{item.observationResultLabel}}" class="rec-result">{{item.observationResultLabel}}</text>
+            <text wx:else class="rec-count">×{{item.count}}</text>
           </view>
           <view class="xt-muted rec-meta">{{item.timeText}} · {{item.dimensionName}} · {{item.scene}}</view>
-          <view wx:if="{{item.note}}" class="rec-note">{{item.note}}</view>
+          <view wx:if="{{item.note && !item.observationResultLabel}}" class="rec-note">{{item.note}}</view>
           <view class="rec-actions">
             <view data-id="{{item.id}}" bindtap="onEdit"><t-icon name="edit-1" size="28rpx" /> 编辑</view>
             <view data-id="{{item.id}}" bindtap="onDelete"><t-icon name="delete" size="28rpx" /> 删除</view>
@@ -180,5 +298,4 @@
     bind:confirm="onDateConfirm"
     bind:cancel="onDateCancel"
   />
-  <star-assistant scene="records" />
 </view>

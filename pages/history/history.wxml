@@ -90,7 +90,8 @@
               <view class="xt-muted">{{record.time}} · {{record.dimensionName}} · {{record.scene}}</view>
             </view>
           </view>
-          <text class="hist-count">×{{record.count}}</text>
+          <text wx:if="{{record.observationResultLabel}}" class="hist-result">{{record.observationResultLabel}}</text>
+          <text wx:else class="hist-count">×{{record.count}}</text>
         </view>
         <view wx:if="{{record.note}}" class="hist-note">{{record.note}}</view>
         <view class="xt-between hist-foot">

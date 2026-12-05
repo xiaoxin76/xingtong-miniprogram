@@ -11,12 +11,13 @@ Page({
     statusBarHeight: 20,
     isMock: true,
     dimensions: [],
-    scenes: ['全部', '家庭', '医院', '户外', '其他'],
+    scenes: ['全部', '家庭', '幼儿园', '医院', '户外', '其他'],
     sources: [
       { value: '', label: '全部来源' },
-      { value: 'manual', label: '手动' },
-      { value: 'ai_candidate', label: 'AI 候选' },
-      { value: 'human_verified', label: '已确认' }
+      { value: '日常', label: '日常观察' },
+      { value: '回忆', label: '家长回忆' },
+      { value: '结构化', label: '结构化互动' },
+      { value: '视频回看', label: '视频回看' }
     ],
     ranges: [
       { value: 7, label: '近 7 天' },
@@ -55,7 +56,7 @@ Page({
         time: `${pad(new Date(r.occurredAt).getHours())}:${pad(new Date(r.occurredAt).getMinutes())}`,
         dimensionName: dim ? dim.name : '未分类',
         dimensionColor: dim ? dim.color : '#94A6BA',
-        sourceText: r.source === 'manual' ? '手动' : (r.source === 'ai_candidate' ? 'AI 候选' : '已确认')
+        sourceText: r.source === '回忆' ? '家长回忆' : (r.source === '结构化' ? '结构化互动' : (r.source === '视频回看' ? '视频回看' : '日常观察'))
       }))
     })
     const groups = Object.keys(map).sort((a, b) => b.localeCompare(a)).map((date) => ({

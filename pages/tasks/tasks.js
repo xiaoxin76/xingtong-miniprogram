@@ -12,7 +12,7 @@ Page({
     isMock: true,
     statusFilter: '',
     statusTabs: ['全部', '待开始', '进行中', '已完成', '已取消'],
-    scenes: ['家庭', '医院', '户外', '其他'],
+    scenes: ['家庭', '幼儿园', '医院', '户外', '其他'],
     indicators: [],
     tasks: [],
     stats: { all: 0, '待开始': 0, '进行中': 0, '已完成': 0, '已取消': 0 },

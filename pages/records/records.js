@@ -1,4 +1,5 @@
 const app = getApp()
+const assetMap = require('../../utils/assets.js').getAssetMap()
 
 const pad = (n) => (n < 10 ? '0' + n : '' + n)
 const nowLocal = () => {
@@ -6,28 +7,63 @@ const nowLocal = () => {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
+const observationConfig = require('../../utils/observation-config.js')
+
+const OBSERVATION_RESULTS = observationConfig.STATUSES
+
+const MODULE_UI = {
+  '01': { subtitle: '共同注意、社交回应与模仿', icon: 'chat-bubble' },
+  '02': { subtitle: '眼神、表情、手势与信号整合', icon: 'view-list' },
+  '03': { subtitle: '主动发起、轮流合作与同伴互动', icon: 'home' },
+  '04': { subtitle: '重复行为、固定安排与感觉反应', icon: 'error-circle' }
+}
+
+const CATEGORIES = observationConfig.MODULES.map((m) =>
+  Object.assign({}, m, MODULE_UI[m.id] || { subtitle: '', icon: 'view-list' })
+)
+
 Page({
   data: {
     statusBarHeight: 20,
     isMock: true,
+    assets: assetMap,
     segmentValue: 0,
-    segmentOptions: [{ label: '记录表单', value: 0 }, { label: '最近记录', value: 1 }],
+    segmentOptions: [
+      { label: '分类记录', value: 0 },
+      { label: '手动记录', value: 1 },
+      { label: '最近记录', value: 2 }
+    ],
+    categories: CATEGORIES,
+    activeCategory: '',
+    activeCategoryName: '',
+    questions: [],
+    currentIndex: 0,
+    currentQuestion: null,
+    observationResults: OBSERVATION_RESULTS,
+    sourceTypes: [
+      { value: '日常', label: '日常观察' },
+      { value: '回忆', label: '家长回忆' },
+      { value: '结构化', label: '结构化互动' },
+      { value: '视频回看', label: '视频回看' }
+    ],
+    promptMethods: ['无提示', '自然提示', '明确提示', '示范后'],
     dimensions: [],
     indicators: [],
-    scenes: ['家庭', '医院', '户外', '其他'],
+    scenes: ['家庭', '幼儿园', '医院', '户外', '其他'],
     textareaAutosize: { minHeight: 80, maxHeight: 160 },
     child: null,
     ageText: '',
     showDate: false,
     editingId: '',
     form: {
-      dimensionId: 'dim_social',
+      dimensionId: '01',
       indicatorId: '',
       indicatorName: '',
       occurredAt: nowLocal(),
       count: 1,
       duration: 5,
       scene: '家庭',
+      sourceType: '日常',
       note: ''
     },
     recentRecords: [],
@@ -86,6 +122,146 @@ Page({
 
   onSegmentChange(e) {
     this.setData({ segmentValue: e.detail.value })
+  },
+
+  onCategoryTap(e) {
+    const id = e.currentTarget.dataset.id
+    const category = CATEGORIES.find((c) => c.id === id)
+    const source = observationConfig.INDICATORS.filter((i) => i.moduleId === id)
+    const questions = source.map((q) => Object.assign({}, q, {
+      dimensionId: q.moduleId,
+      title: q.title,
+      description: q.description,
+      result: '',
+      prompt: '无提示',
+      reason: ''
+    }))
+    if (!questions.length) {
+      wx.showToast({ title: '该分类暂未配置题目', icon: 'none' })
+      return
+    }
+    this.setData({
+      activeCategory: id,
+      activeCategoryName: category ? category.name : '',
+      questions,
+      currentIndex: 0,
+      currentQuestion: questions[0]
+    })
+  },
+
+  onBackCategories() {
+    this.setData({
+      activeCategory: '',
+      activeCategoryName: '',
+      questions: [],
+      currentIndex: 0,
+      currentQuestion: null
+    })
+  },
+
+  onQuizChange(e) {
+    const result = e.currentTarget.dataset.result
+    const questions = this.data.questions.slice()
+    const index = this.data.currentIndex
+    if (!questions[index]) return
+    questions[index] = Object.assign({}, questions[index], { result })
+    this.setData({
+      questions,
+      currentQuestion: questions[index]
+    })
+  },
+
+  onSourceTypeTap(e) {
+    this.setData({ 'form.sourceType': e.currentTarget.dataset.value })
+  },
+
+  onPromptTap(e) {
+    const value = e.currentTarget.dataset.value
+    const questions = this.data.questions.slice()
+    const index = this.data.currentIndex
+    if (!questions[index]) return
+    questions[index] = Object.assign({}, questions[index], { prompt: value })
+    this.setData({
+      questions,
+      currentQuestion: questions[index]
+    })
+  },
+
+  onReasonChange(e) {
+    const value = e.detail.value
+    const questions = this.data.questions.slice()
+    const index = this.data.currentIndex
+    if (!questions[index]) return
+    questions[index] = Object.assign({}, questions[index], { reason: value })
+    this.setData({
+      questions,
+      currentQuestion: questions[index]
+    })
+  },
+
+  onPrevQuestion() {
+    const index = this.data.currentIndex - 1
+    if (index < 0) return
+    this.setData({
+      currentIndex: index,
+      currentQuestion: this.data.questions[index]
+    })
+  },
+
+  onNextQuestion() {
+    const questions = this.data.questions.slice()
+    const index = this.data.currentIndex
+    const current = questions[index]
+    if (!current || !current.result) {
+      wx.showToast({ title: '请先选择本次观察结果', icon: 'none' })
+      return
+    }
+    if ((current.result === 'NO_OPPORTUNITY' || current.result === 'NOT_APPLICABLE') && !current.reason) {
+      wx.showToast({ title: '请填写无法判断/不适用的原因', icon: 'none' })
+      return
+    }
+    if (index < questions.length - 1) {
+      this.setData({
+        currentIndex: index + 1,
+        currentQuestion: questions[index + 1]
+      })
+      return
+    }
+    this.saveQuiz(questions)
+  },
+
+  saveQuiz(questions) {
+    const occurredAt = new Date(this.data.form.occurredAt.replace(/-/g, '/')).toISOString()
+    questions.forEach((q) => {
+      const result = OBSERVATION_RESULTS.find((r) => r.key === q.result) || OBSERVATION_RESULTS[0]
+      const extras = [
+        q.prompt ? `提示方式：${q.prompt}` : '',
+        q.reason ? `原因：${q.reason}` : ''
+      ].filter(Boolean).join('\n')
+      app.addRecord({
+        indicatorId: q.id,
+        indicatorName: q.title,
+        dimensionId: q.moduleId,
+        moduleId: q.moduleId,
+        occurredAt,
+        count: 1,
+        duration: 0,
+        scene: this.data.form.scene,
+        note: `${q.description}\n本次观察结果：${result.label}${extras ? '\n' + extras : ''}`,
+        source: this.data.form.sourceType,
+        sourceType: this.data.form.sourceType,
+        recordStatus: result.key,
+        promptMethod: q.prompt || '无提示',
+        reason: q.reason || '',
+        observationResult: result.key,
+        observationResultLabel: result.label,
+        categoryId: this.data.activeCategory,
+        categoryName: this.data.activeCategoryName
+      })
+    })
+    this.onBackCategories()
+    this.refresh()
+    wx.showToast({ title: `已保存 ${questions.length} 题`, icon: 'success' })
   },
 
   onDimensionTap(e) {
@@ -170,7 +346,8 @@ Page({
         duration: 0,
         scene: this.data.form.scene,
         note: '快捷计数',
-        source: 'manual'
+        source: this.data.form.sourceType,
+        sourceType: this.data.form.sourceType
       })
     })
     this.setData({
@@ -195,7 +372,8 @@ Page({
       duration: Number(form.duration) || 0,
       scene: form.scene,
       note: form.note.trim(),
-      source: 'manual'
+      source: form.sourceType,
+      sourceType: form.sourceType
     }
     const wasEditing = !!this.data.editingId
     if (wasEditing) app.updateRecord(this.data.editingId, payload)
@@ -216,6 +394,7 @@ Page({
         count: 1,
         duration: 5,
         scene: '家庭',
+        sourceType: this.data.form.sourceType,
         note: ''
       }
     })
@@ -230,7 +409,7 @@ Page({
     if (!record) return
     const d = new Date(record.occurredAt)
     this.setData({
-      segmentValue: 0,
+      segmentValue: 1,
       editingId: record.id,
       form: {
         dimensionId: record.dimensionId,
@@ -240,6 +419,7 @@ Page({
         count: record.count,
         duration: record.duration,
         scene: record.scene,
+        sourceType: record.sourceType || '日常',
         note: record.note || ''
       },
       indicators: app.globalData.indicators.filter((i) => i.dimensionId === record.dimensionId)
