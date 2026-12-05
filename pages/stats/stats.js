@@ -1,43 +1,98 @@
-const IMG_BASE = 'cloud://cloud1-d7g67qqum81c4e350.636c-cloud1-d7g67qqum81c4e350-1549177123/cards/'
 const app = getApp()
+const assets = require('../../utils/assets.js')
 
 const MODULES = [
-  { id: '01', shortTitle: '社会情感', name: '01 社会情感互动', img: IMG_BASE + 'parenting-boy.webp', color: '#2b5db8' },
-  { id: '02', shortTitle: '非语言', name: '02 非语言沟通', img: IMG_BASE + 'reading-boy.webp', color: '#4785e6' },
-  { id: '03', shortTitle: '社交关系', name: '03 社交关系与互动', img: IMG_BASE + 'growth-boy.webp', color: '#5c9df5' },
-  { id: '04', shortTitle: '重复感觉', name: '04 重复行为与感觉反应', img: IMG_BASE + 'magnifier-boy.webp', color: '#f29238' }
+  { id: '01', shortName: '01 社会情感', name: '社会情感互动', color: '#2E6CD4' },
+  { id: '02', shortName: '02 非语言沟通', name: '非语言沟通', color: '#5C93E8' },
+  { id: '03', shortName: '03 社交关系', name: '社交关系与互动', color: '#8FBBF3' },
+  { id: '04', shortName: '04 重复与感觉', name: '重复行为与感觉反应', color: '#F5A623' }
 ]
 
-const WEEK_DAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+const CATEGORY_TABS = [
+  { id: 'all', shortName: '全部类别', fullName: '全部四大类' },
+  { id: '01', shortName: '01 社会情感', fullName: '01 社会情感互动' },
+  { id: '02', shortName: '02 非语言沟通', fullName: '02 非语言沟通' },
+  { id: '03', shortName: '03 社交关系', fullName: '03 社交关系与互动' },
+  { id: '04', shortName: '04 重复与感觉', fullName: '04 重复行为与感觉反应' }
+]
+
+const WEEKDAY_NAMES = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+
+// 周期视图配置：统计范围 + 趋势图跨度
+const PERIODS = {
+  day: { days: 1, label: '今天', trendTitle: '近 7 天趋势' },
+  week: { days: 7, label: '近 7 天', trendTitle: '近 8 周趋势' },
+  month: { days: 30, label: '近 30 天', trendTitle: '近 6 个月趋势' },
+  year: { days: 365, label: '近 1 年', trendTitle: '近 5 年趋势' }
+}
+
+// 本周一 0 点
+function startOfWeek(d) {
+  const date = new Date(d)
+  date.setHours(0, 0, 0, 0)
+  const offset = (date.getDay() + 6) % 7
+  date.setDate(date.getDate() - offset)
+  return date
+}
+
+function pad2(n) {
+  return n < 10 ? '0' + n : '' + n
+}
+
+function toDateKey(d) {
+  const date = d instanceof Date ? d : new Date(d)
+  return date.getFullYear() + '-' + pad2(date.getMonth() + 1) + '-' + pad2(date.getDate())
+}
+
+// 兼容新版 01~04 模块 ID 及团队现有旧版 5 分类
+function resolveModuleId(record) {
+  const raw = String(record.module_id || record.moduleId || record.dimensionId || '')
+  if (raw === '01' || raw === '02' || raw === '03' || raw === '04') {
+    return raw
+  }
+  const dim = app.getDimension(record.dimensionId)
+  const name = dim ? dim.name : ''
+  if (name.indexOf('情感') !== -1 || name.indexOf('共同注意') !== -1) return '01'
+  if (name.indexOf('语言') !== -1 || name.indexOf('沟通') !== -1) return '02'
+  if (name.indexOf('社交') !== -1 || name.indexOf('互动') !== -1 || name.indexOf('日常') !== -1) return '03'
+  if (name.indexOf('重复') !== -1 || name.indexOf('感觉') !== -1 || name.indexOf('身体') !== -1 || name.indexOf('运动') !== -1) return '04'
+  return '01'
+}
+
+// 兼容统一记录状态（默认按 OBSERVED 统计）
+function resolveStatus(record) {
+  const s = record.record_status || record.recordStatus || 'OBSERVED'
+  if (s === 'NOT_OBSERVED' || s === 'NO_OPPORTUNITY' || s === 'NOT_APPLICABLE') {
+    return s
+  }
+  return 'OBSERVED'
+}
 
 Page({
   data: {
     statusBarHeight: 20,
+    assets: assets.getAssetMap(),
+    isMock: true,
+    child: { nickname: '未选择档案', avatarText: '星' },
+    ageText: '',
     currentTab: 'week',
     currentCat: 'all',
     currentCatName: '全部四大类',
-    child: { nickname: '星星', avatarText: '星' },
-    ageText: '',
+    categoryTabs: CATEGORY_TABS,
+    periodLabel: '近 7 天',
+    trendTitle: '近 8 周趋势',
     summary: {
       totalRecords: 0,
       observedCount: 0,
-      activeModules: 0
+      observedRate: 0,
+      activeModules: 0,
+      activeDays: 0,
+      deltaText: '暂无对比数据',
+      deltaTrend: 'flat'
     },
-    modules: MODULES.map(m => ({
-      ...m,
-      total: 0,
-      observed: 0,
-      notObserved: 0,
-      other: 0,
-      percent: 0
-    })),
-    activeStatus: {
-      observed: 0,
-      notObserved: 0,
-      other: 0
-    },
+    modules: [],
     scenes: [],
-    insight: '当前周期内暂无观察记录，点击上方或底部按钮去记录一次吧。'
+    insight: ''
   },
 
   onLoad() {
@@ -47,11 +102,11 @@ Page({
 
   onShow() {
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
-      this.getTabBar().setData({ selected: 3 })
+      const tabBar = this.getTabBar()
+      tabBar.setData({ selected: 3 })
+      if (typeof tabBar.updateUnread === 'function') tabBar.updateUnread()
     }
-    setTimeout(() => {
-      this.refresh()
-    }, 60)
+    this.refresh()
   },
 
   switchTab(e) {
@@ -64,23 +119,336 @@ Page({
 
   switchCategory(e) {
     const id = e.currentTarget.dataset.id
-    const nextCat = this.data.currentCat === id ? 'all' : id
-    const found = MODULES.find(m => m.id === nextCat)
-    this.setData({
-      currentCat: nextCat,
-      currentCatName: found ? found.name : '全部四大类'
-    }, () => {
-      this.refresh()
+    if (id === this.data.currentCat) return
+    let fullName = '全部四大类'
+    for (let i = 0; i < CATEGORY_TABS.length; i++) {
+      if (CATEGORY_TABS[i].id === id) {
+        fullName = CATEGORY_TABS[i].fullName
+        break
+      }
+    }
+    this.setData({ currentCat: id, currentCatName: fullName }, () => {
+      this.drawChart()
     })
   },
 
-  resetCategory() {
-    this.setData({
-      currentCat: 'all',
-      currentCatName: '全部四大类'
-    }, () => {
-      this.refresh()
+  refresh() {
+    const tab = this.data.currentTab
+    const period = PERIODS[tab] || PERIODS.week
+    const days = period.days
+    const childId = app.globalData.currentChildId
+    const child = app.getCurrentChild() || { nickname: '未选择档案', avatarText: '星' }
+
+    const start = new Date()
+    start.setDate(start.getDate() - (days - 1))
+    start.setHours(0, 0, 0, 0)
+    const startKey = toDateKey(start)
+
+    const prevStart = new Date(start)
+    prevStart.setDate(start.getDate() - days)
+    const prevStartKey = toDateKey(prevStart)
+
+    const allRecords = app.getRecords(childId) || []
+    const records = allRecords.filter((r) => toDateKey(r.occurredAt) >= startKey)
+    let prevCount = 0
+    for (let i = 0; i < allRecords.length; i++) {
+      const key = toDateKey(allRecords[i].occurredAt)
+      if (key >= prevStartKey && key < startKey) prevCount += 1
+    }
+
+    // 1. 按四大模块聚合统计
+    const modMap = {}
+    for (let i = 0; i < MODULES.length; i++) {
+      const m = MODULES[i]
+      modMap[m.id] = {
+        id: m.id,
+        name: m.name,
+        color: m.color,
+        total: 0,
+        observed: 0,
+        notObserved: 0,
+        other: 0,
+        percent: 0
+      }
+    }
+
+    let observedTotal = 0
+    for (let i = 0; i < records.length; i++) {
+      const r = records[i]
+      const mid = resolveModuleId(r)
+      const status = resolveStatus(r)
+      const bucket = modMap[mid]
+      bucket.total += 1
+      if (status === 'OBSERVED') {
+        bucket.observed += 1
+        observedTotal += 1
+      } else if (status === 'NOT_OBSERVED') {
+        bucket.notObserved += 1
+      } else {
+        bucket.other += 1
+      }
+    }
+
+    const totalRecords = records.length
+    let activeModules = 0
+    let topModule = null
+    const modules = MODULES.map((m) => {
+      const item = modMap[m.id]
+      if (item.total > 0) activeModules += 1
+      item.percent = totalRecords > 0 ? Math.round((item.total / totalRecords) * 100) : 0
+      if (!topModule || item.total > topModule.total) {
+        topModule = item
+      }
+      return item
     })
+
+    // 2. 场景统计（复用团队 app.js 方法）
+    const sceneRaw = app.getSceneDistribution(childId, days)
+    const sceneTotal = sceneRaw.reduce((a, b) => a + b.value, 0) || 1
+    const scenes = sceneRaw.map((s) => Object.assign({}, s, {
+      percent: Math.round((s.value / sceneTotal) * 100)
+    }))
+
+    // 3. 核心指标：观察到占比、记录天数、较上期变化
+    const observedRate = totalRecords > 0 ? Math.round((observedTotal / totalRecords) * 100) : 0
+    const activeDaySet = {}
+    for (let i = 0; i < records.length; i++) {
+      activeDaySet[toDateKey(records[i].occurredAt)] = 1
+    }
+    const activeDays = Object.keys(activeDaySet).length
+    const diff = totalRecords - prevCount
+    let deltaText = '暂无对比数据'
+    let deltaTrend = 'flat'
+    if (prevCount > 0 || totalRecords > 0) {
+      if (diff > 0) {
+        deltaText = '较上期 +' + diff + ' 次'
+        deltaTrend = 'up'
+      } else if (diff < 0) {
+        deltaText = '较上期 ' + diff + ' 次'
+        deltaTrend = 'down'
+      } else {
+        deltaText = '与上期持平'
+        deltaTrend = 'flat'
+      }
+    }
+
+    // 4. 客观观察小结（无评价、无诊断措辞）
+    const periodLabel = period.label
+    let insight = periodLabel + '内暂无观察记录，完成记录后将在此按四大类别汇总。'
+    if (totalRecords > 0 && topModule) {
+      insight = periodLabel + '共记录 ' + totalRecords + ' 次观察（其中观察到 ' + observedTotal + ' 次），已覆盖 ' + activeModules + '/4 个行为类别；记录最多的类别为「' + topModule.id + ' ' + topModule.name + '」（' + topModule.total + ' 次）。'
+    }
+
+    // 5. 缓存记录：当前周期用于卡片统计，全量用于趋势图跨周期对比
+    this._currentRecords = records
+    this._chartRecords = allRecords
+
+    this.setData({
+      isMock: app.isMock(),
+      child,
+      ageText: app.getChildAge(child),
+      periodLabel,
+      trendTitle: period.trendTitle,
+      summary: {
+        totalRecords,
+        observedCount: observedTotal,
+        observedRate,
+        activeModules,
+        activeDays,
+        deltaText,
+        deltaTrend
+      },
+      modules,
+      scenes,
+      insight
+    }, () => {
+      setTimeout(() => {
+        this.drawChart()
+      }, 100)
+    })
+  },
+
+  buildTrendData() {
+    const tab = this.data.currentTab
+    const cat = this.data.currentCat
+    const records = (this._chartRecords || this._currentRecords || []).filter((r) => {
+      if (cat === 'all') return true
+      return resolveModuleId(r) === cat
+    })
+
+    const xData = []
+    const yData = []
+    const now = new Date()
+    now.setHours(0, 0, 0, 0)
+
+    if (tab === 'day') {
+      // 日视图：近 7 天按天
+      const countByDate = {}
+      for (let i = 0; i < records.length; i++) {
+        const key = toDateKey(records[i].occurredAt)
+        countByDate[key] = (countByDate[key] || 0) + 1
+      }
+      for (let i = 6; i >= 0; i--) {
+        const d = new Date(now)
+        d.setDate(now.getDate() - i)
+        xData.push(WEEKDAY_NAMES[d.getDay()])
+        yData.push(countByDate[toDateKey(d)] || 0)
+      }
+    } else if (tab === 'week') {
+      // 周视图：近 8 周按周聚合
+      const countByWeek = {}
+      for (let i = 0; i < records.length; i++) {
+        const key = toDateKey(startOfWeek(records[i].occurredAt))
+        countByWeek[key] = (countByWeek[key] || 0) + 1
+      }
+      for (let i = 7; i >= 0; i--) {
+        const s = startOfWeek(now)
+        s.setDate(s.getDate() - i * 7)
+        xData.push((s.getMonth() + 1) + '/' + s.getDate())
+        yData.push(countByWeek[toDateKey(s)] || 0)
+      }
+    } else if (tab === 'month') {
+      // 月视图：近 6 个自然月
+      const countByMonth = {}
+      for (let i = 0; i < records.length; i++) {
+        const rd = new Date(records[i].occurredAt)
+        const key = rd.getFullYear() + '-' + (rd.getMonth() + 1)
+        countByMonth[key] = (countByMonth[key] || 0) + 1
+      }
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1)
+        const key = d.getFullYear() + '-' + (d.getMonth() + 1)
+        xData.push((d.getMonth() + 1) + '月')
+        yData.push(countByMonth[key] || 0)
+      }
+    } else {
+      // 年视图：近 5 年按年聚合
+      const countByYear = {}
+      for (let i = 0; i < records.length; i++) {
+        const y = new Date(records[i].occurredAt).getFullYear()
+        countByYear[y] = (countByYear[y] || 0) + 1
+      }
+      for (let i = 4; i >= 0; i--) {
+        const y = now.getFullYear() - i
+        xData.push(y + '年')
+        yData.push(countByYear[y] || 0)
+      }
+    }
+
+    return { xData, yData }
+  },
+
+  drawChart() {
+    const chartData = this.buildTrendData()
+    const xData = chartData.xData
+    const yData = chartData.yData
+
+    let lineColor = '#2E6CD4'
+    let areaStart = 'rgba(46, 108, 212, 0.26)'
+    if (this.data.currentCat === '04') {
+      lineColor = '#F5A623'
+      areaStart = 'rgba(245, 166, 35, 0.26)'
+    }
+
+    const query = wx.createSelectorQuery().in(this)
+    query.select('#trendCanvas').fields({ node: true, size: true }).exec((res) => {
+      if (!res || !res[0] || !res[0].node) return
+      const canvas = res[0].node
+      const ctx = canvas.getContext('2d')
+      const winInfo = wx.getWindowInfo ? wx.getWindowInfo() : { pixelRatio: 2 }
+      const dpr = winInfo.pixelRatio || 2
+      const width = res[0].width
+      const height = res[0].height
+
+      canvas.width = width * dpr
+      canvas.height = height * dpr
+      ctx.scale(dpr, dpr)
+      ctx.clearRect(0, 0, width, height)
+
+      const pad = { top: 28, right: 24, bottom: 28, left: 36 }
+      const chartW = width - pad.left - pad.right
+      const chartH = height - pad.top - pad.bottom
+      const maxVal = Math.max.apply(null, yData.concat([4])) + 2
+
+      // 横向虚线网格
+      ctx.strokeStyle = '#E3EFFC'
+      ctx.fillStyle = '#93A5BC'
+      ctx.font = '11px sans-serif'
+      ctx.textAlign = 'right'
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.top + (chartH / 4) * i
+        const val = Math.round(maxVal - (maxVal / 4) * i)
+        ctx.beginPath()
+        ctx.setLineDash([4, 4])
+        ctx.moveTo(pad.left, y)
+        ctx.lineTo(width - pad.right, y)
+        ctx.stroke()
+        ctx.fillText(String(val), pad.left - 8, y + 4)
+      }
+      ctx.setLineDash([])
+
+      const stepX = xData.length > 1 ? chartW / (xData.length - 1) : 0
+      const points = yData.map((v, i) => ({
+        x: pad.left + stepX * i,
+        y: pad.top + chartH - (v / maxVal) * chartH,
+        val: v
+      }))
+
+      // 渐变填充
+      const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + chartH)
+      grad.addColorStop(0, areaStart)
+      grad.addColorStop(1, 'rgba(46, 108, 212, 0.02)')
+      ctx.beginPath()
+      ctx.moveTo(points[0].x, pad.top + chartH)
+      ctx.lineTo(points[0].x, points[0].y)
+      for (let i = 0; i < points.length - 1; i++) {
+        const midX = (points[i].x + points[i + 1].x) / 2
+        ctx.bezierCurveTo(midX, points[i].y, midX, points[i + 1].y, points[i + 1].x, points[i + 1].y)
+      }
+      const last = points[points.length - 1]
+      ctx.lineTo(last.x, pad.top + chartH)
+      ctx.closePath()
+      ctx.fillStyle = grad
+      ctx.fill()
+
+      // 折线
+      ctx.beginPath()
+      ctx.strokeStyle = lineColor
+      ctx.lineWidth = 3
+      ctx.moveTo(points[0].x, points[0].y)
+      for (let i = 0; i < points.length - 1; i++) {
+        const midX = (points[i].x + points[i + 1].x) / 2
+        ctx.bezierCurveTo(midX, points[i].y, midX, points[i + 1].y, points[i + 1].x, points[i + 1].y)
+      }
+      ctx.stroke()
+
+      // 圆点、数值与 X 轴文字
+      ctx.textAlign = 'center'
+      points.forEach((p, i) => {
+        ctx.beginPath()
+        ctx.arc(p.x, p.y, 4.5, 0, Math.PI * 2)
+        ctx.fillStyle = '#ffffff'
+        ctx.fill()
+        ctx.lineWidth = 2.5
+        ctx.strokeStyle = lineColor
+        ctx.stroke()
+
+        // 数值标签：仅非零显示，避免空数据拥挤
+        if (p.val > 0) {
+          ctx.fillStyle = lineColor
+          ctx.font = 'bold 11px sans-serif'
+          ctx.fillText(String(p.val), p.x, p.y - 10)
+        }
+
+        ctx.fillStyle = '#8FA6BF'
+        ctx.font = '10px sans-serif'
+        ctx.fillText(xData[i], p.x, height - 8)
+      })
+    })
+  },
+
+  onTrend() {
+    wx.navigateTo({ url: '/pages/trend/trend' })
   },
 
   onHistory() {
@@ -89,320 +457,5 @@ Page({
 
   onOpenAI() {
     wx.navigateTo({ url: '/pages/ai-chat/ai-chat' })
-  },
-  
-  onTrend() {
-    wx.navigateTo({ url: '/pages/trend/trend' })
-  },
-
-  onGoRecord() {
-    wx.switchTab({ url: '/pages/records/records' })
-  },
-
-  getChildAndRecords() {
-    const g = (app && app.globalData) || {}
-    const children = g.children || wx.getStorageSync('children') || []
-    const currentChildId = g.currentChildId || wx.getStorageSync('currentChildId')
-    let child = g.currentChild || children.find(c => c.id === currentChildId) || children[0] || { nickname: '星星', age: 6 }
-
-    let ageText = ''
-    if (child.ageText) {
-      ageText = child.ageText
-    } else if (child.age) {
-      ageText = `${child.age} 岁`
-    } else if (child.birthday) {
-      const birth = new Date(child.birthday)
-      if (!isNaN(birth.getTime())) {
-        const diffYears = Math.max(0, Math.floor((Date.now() - birth.getTime()) / (365.25 * 24 * 3600 * 1000)))
-        ageText = `${diffYears} 岁`
-      }
-    }
-
-    const allRecords = g.records || wx.getStorageSync('records') || []
-    const records = currentChildId
-      ? allRecords.filter(r => !r.childId || r.childId === currentChildId)
-      : allRecords
-
-    return {
-      child: {
-        ...child,
-        nickname: child.nickname || child.name || '星星',
-        avatarText: (child.nickname || child.name || '星').slice(0, 1)
-      },
-      ageText,
-      records
-    }
-  },
-
-  normalizeModuleId(rec) {
-    const raw = String(rec.moduleId || rec.categoryId || rec.category || rec.module || '')
-    if (raw.startsWith('01') || raw.includes('社会情感')) return '01'
-    if (raw.startsWith('02') || raw.includes('非语言')) return '02'
-    if (raw.startsWith('03') || raw.includes('社交关系')) return '03'
-    if (raw.startsWith('04') || raw.includes('重复') || raw.includes('感觉')) return '04'
-    return '01'
-  },
-
-  normalizeStatus(rec) {
-    const s = String(rec.status || rec.result || rec.observed || '')
-    if (s === 'observed' || s === 'true' || s === '1' || s.includes('观察到') && !s.includes('未')) return 'observed'
-    if (s === 'notObserved' || s === 'false' || s === '0' || s.includes('未观察')) return 'notObserved'
-    return 'other'
-  },
-
-  getRecordTime(rec) {
-    const t = rec.createdAt || rec.timestamp || rec.date || rec.time
-    const d = new Date(t)
-    return isNaN(d.getTime()) ? new Date() : d
-  },
-
-  refresh() {
-    const { child, ageText, records } = this.getChildAndRecords()
-    const isWeek = this.data.currentTab === 'week'
-    const now = new Date()
-    const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999).getTime()
-    const rangeDays = isWeek ? 7 : 28
-    const startMs = todayEnd - rangeDays * 24 * 3600 * 1000 + 1
-
-    const periodRecords = records.filter(r => {
-      const ms = this.getRecordTime(r).getTime()
-      return ms >= startMs && ms <= todayEnd
-    })
-
-    const modMap = {}
-    MODULES.forEach(m => {
-      modMap[m.id] = {
-        id: m.id,
-        shortTitle: m.shortTitle,
-        name: m.name,
-        img: m.img,
-        color: m.color,
-        total: 0,
-        observed: 0,
-        notObserved: 0,
-        other: 0,
-        percent: 0
-      }
-    })
-
-    let totalObserved = 0
-    const sceneCount = {}
-
-    periodRecords.forEach(rec => {
-      const mid = this.normalizeModuleId(rec)
-      const status = this.normalizeStatus(rec)
-      const m = modMap[mid]
-      if (m) {
-        m.total += 1
-        if (status === 'observed') {
-          m.observed += 1
-          totalObserved += 1
-        } else if (status === 'notObserved') {
-          m.notObserved += 1
-        } else {
-          m.other += 1
-        }
-      }
-      const sceneName = rec.scene || rec.sceneName || '家庭'
-      sceneCount[sceneName] = (sceneCount[sceneName] || 0) + 1
-    })
-
-    const totalRecords = periodRecords.length
-    let activeModules = 0
-    const modules = MODULES.map(m => {
-      const item = modMap[m.id]
-      if (item.total > 0) activeModules += 1
-      item.percent = totalRecords > 0 ? Math.round((item.total / totalRecords) * 100) : 0
-      return item
-    })
-
-    const scenes = Object.keys(sceneCount)
-      .map(name => ({
-        name,
-        value: sceneCount[name],
-        percent: totalRecords > 0 ? Math.round((sceneCount[name] / totalRecords) * 100) : 0
-      }))
-      .sort((a, b) => b.value - a.value)
-
-    // 当前筛选类别的状态细分
-    const activeCat = this.data.currentCat
-    const filteredRecords = activeCat === 'all'
-      ? periodRecords
-      : periodRecords.filter(r => this.normalizeModuleId(r) === activeCat)
-
-    const activeStatus = { observed: 0, notObserved: 0, other: 0 }
-    filteredRecords.forEach(r => {
-      activeStatus[this.normalizeStatus(r)] += 1
-    })
-
-    // 阶段观察小结文案
-    let insight = `近 ${isWeek ? '7 天' : '4 周'}暂无观察记录，建议结合日常互动持续记录。`
-    if (totalRecords > 0) {
-      const topMod = [...modules].sort((a, b) => b.total - a.total)[0]
-      insight = `近 ${isWeek ? '7 天' : '4 周'}共记录 ${totalRecords} 次观察（其中观察到 ${totalObserved} 次），已覆盖 ${activeModules}/4 个行为类别；记录最多的类别为「${topMod.name}」（${topMod.total} 次）。`
-    }
-
-    // 构建趋势数据
-    const trendPoints = this.buildTrendPoints(filteredRecords, isWeek, now)
-
-    this.setData({
-      child,
-      ageText,
-      summary: {
-        totalRecords,
-        observedCount: totalObserved,
-        activeModules
-      },
-      modules,
-      activeStatus,
-      scenes,
-      insight
-    }, () => {
-      this.drawTrendChart(trendPoints)
-    })
-  },
-
-  buildTrendPoints(records, isWeek, now) {
-    const points = []
-    if (isWeek) {
-      for (let i = 6; i >= 0; i--) {
-        const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)
-        const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
-        points.push({ label: WEEK_DAYS[d.getDay()], key, value: 0 })
-      }
-      records.forEach(r => {
-        const d = this.getRecordTime(r)
-        const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
-        const pt = points.find(p => p.key === key)
-        if (pt) pt.value += 1
-      })
-    } else {
-      const todayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999).getTime()
-      for (let w = 3; w >= 0; w--) {
-        const end = todayEnd - w * 7 * 24 * 3600 * 1000
-        const start = end - 7 * 24 * 3600 * 1000 + 1
-        points.push({ label: `第${4 - w}周`, start, end, value: 0 })
-      }
-      records.forEach(r => {
-        const ms = this.getRecordTime(r).getTime()
-        const pt = points.find(p => ms >= p.start && ms <= p.end)
-        if (pt) pt.value += 1
-      })
-    }
-    return points
-  },
-
-  drawTrendChart(points) {
-    const query = this.createSelectorQuery()
-    query.select('#trendCanvas')
-      .fields({ node: true, size: true })
-      .exec(res => {
-        if (!res || !res[0] || !res[0].node) return
-        const canvas = res[0].node
-        const width = res[0].width
-        const height = res[0].height
-        const dpr = (wx.getWindowInfo ? wx.getWindowInfo().pixelRatio : wx.getSystemInfoSync().pixelRatio) || 2
-
-        canvas.width = width * dpr
-        canvas.height = height * dpr
-        const ctx = canvas.getContext('2d')
-        ctx.scale(dpr, dpr)
-        ctx.clearRect(0, 0, width, height)
-
-        const padL = 28
-        const padR = 18
-        const padT = 26
-        const padB = 26
-        const chartW = width - padL - padR
-        const chartH = height - padT - padB
-
-        const maxVal = Math.max(4, ...points.map(p => p.value))
-        const yMax = Math.ceil(maxVal / 2) * 2
-        const steps = 4
-
-        // 水平虚线网格与 Y 轴刻度
-        ctx.font = '11px sans-serif'
-        ctx.textAlign = 'right'
-        ctx.textBaseline = 'middle'
-        for (let i = 0; i <= steps; i++) {
-          const val = Math.round((yMax / steps) * i)
-          const y = padT + chartH - (chartH / steps) * i
-          ctx.fillStyle = '#8fa4c2'
-          ctx.fillText(String(val), padL - 8, y)
-
-          ctx.beginPath()
-          ctx.setLineDash([4, 4])
-          ctx.strokeStyle = 'rgba(130, 165, 214, 0.25)'
-          ctx.lineWidth = 1
-          ctx.moveTo(padL, y)
-          ctx.lineTo(width - padR, y)
-          ctx.stroke()
-        }
-        ctx.setLineDash([])
-
-        const coords = points.map((p, idx) => {
-          const x = points.length > 1
-            ? padL + (chartW / (points.length - 1)) * idx
-            : padL + chartW / 2
-          const y = padT + chartH - (p.value / yMax) * chartH
-          return { x, y, value: p.value, label: p.label }
-        })
-
-        // 折线下方浅蓝渐变填充
-        const grad = ctx.createLinearGradient(0, padT, 0, padT + chartH)
-        grad.addColorStop(0, 'rgba(43, 93, 184, 0.18)')
-        grad.addColorStop(1, 'rgba(43, 93, 184, 0.01)')
-
-        ctx.beginPath()
-        coords.forEach((c, i) => {
-          if (i === 0) ctx.moveTo(c.x, c.y)
-          else {
-            const prev = coords[i - 1]
-            const cx = (prev.x + c.x) / 2
-            ctx.bezierCurveTo(cx, prev.y, cx, c.y, c.x, c.y)
-          }
-        })
-        ctx.lineTo(coords[coords.length - 1].x, padT + chartH)
-        ctx.lineTo(coords[0].x, padT + chartH)
-        ctx.closePath()
-        ctx.fillStyle = grad
-        ctx.fill()
-
-        // 主折线
-        ctx.beginPath()
-        coords.forEach((c, i) => {
-          if (i === 0) ctx.moveTo(c.x, c.y)
-          else {
-            const prev = coords[i - 1]
-            const cx = (prev.x + c.x) / 2
-            ctx.bezierCurveTo(cx, prev.y, cx, c.y, c.x, c.y)
-          }
-        })
-        ctx.strokeStyle = '#2b5db8'
-        ctx.lineWidth = 2.5
-        ctx.stroke()
-
-        // 数据圆点、顶部数值与 X 轴标签
-        ctx.textAlign = 'center'
-        coords.forEach(c => {
-          ctx.beginPath()
-          ctx.arc(c.x, c.y, 4.5, 0, Math.PI * 2)
-          ctx.fillStyle = '#ffffff'
-          ctx.fill()
-          ctx.lineWidth = 2.5
-          ctx.strokeStyle = '#2b5db8'
-          ctx.stroke()
-
-          ctx.fillStyle = '#2b5db8'
-          ctx.font = 'bold 11px sans-serif'
-          ctx.textBaseline = 'bottom'
-          ctx.fillText(String(c.value), c.x, c.y - 8)
-
-          ctx.fillStyle = '#6b84a8'
-          ctx.font = '11px sans-serif'
-          ctx.textBaseline = 'top'
-          ctx.fillText(c.label, c.x, padT + chartH + 8)
-        })
-      })
   }
 })
