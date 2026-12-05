@@ -99,5 +99,5 @@
     </view>
 
   </view>
-
+  <star-assistant scene="index" />
 </view>

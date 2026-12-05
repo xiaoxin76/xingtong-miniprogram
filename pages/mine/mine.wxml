@@ -92,4 +92,5 @@
       <text class="xt-muted">仅用于行为观察与记录，不提供医学筛查、诊断或治疗建议</text>
     </view>
   </view>
+  <star-assistant scene="mine" />
 </view>

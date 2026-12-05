@@ -180,4 +180,5 @@
     bind:confirm="onDateConfirm"
     bind:cancel="onDateCancel"
   />
+  <star-assistant scene="records" />
 </view>

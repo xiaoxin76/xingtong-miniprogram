@@ -92,4 +92,5 @@
     <view class="comm-circle-entry" bindtap="onCircleTap">家长交流 · 看看大家在聊什么 →</view>
     <view class="comm-note">内容仅供育儿参考，不替代专业医疗建议。</view>
   </view>
+  <star-assistant scene="community" />
 </view>

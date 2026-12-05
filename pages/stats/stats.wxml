@@ -141,4 +141,5 @@
       <text class="disclaimer">注：本页仅客观展示观察记录的频次、覆盖情况与时间变化，不用于风险分级或医学诊断。</text>
     </view>
   </view>
+  <star-assistant scene="stats" />
 </view>

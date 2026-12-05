@@ -139,4 +139,5 @@
     bind:confirm="onDateConfirm"
     bind:cancel="onDateCancel"
   />
+  <star-assistant scene="tasks" />
 </view>

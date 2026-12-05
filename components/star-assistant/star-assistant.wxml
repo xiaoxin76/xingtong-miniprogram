@@ -1,0 +1,36 @@
+<view class="assistant-layer">
+  <view
+    class="assistant-anchor {{isPaused ? 'is-paused' : ''}} {{switching ? 'is-switching' : ''}} {{isDragging ? 'is-dragging' : ''}}"
+    style="top: {{posTop}}px; left: {{posLeft}}px;"
+  >
+    <!-- 角色主体（支持轻点弹气泡、按住自由拖动） -->
+    <view
+      class="assistant-figure anim-{{currentConfig.anim}} {{tapBounce ? 'tap-bounce' : ''}}"
+      catchtouchstart="onTouchStart"
+      catchtouchmove="onTouchMove"
+      catchtouchend="onTouchEnd"
+    >
+      <view class="star-twinkle star-twinkle-1"></view>
+      <view class="star-twinkle star-twinkle-2"></view>
+      <image
+        class="assistant-img"
+        src="{{imgSrc}}"
+        mode="aspectFit"
+        binderror="onImgError"
+      />
+      <view class="assistant-shadow"></view>
+    </view>
+
+    <!-- 气泡改为在角色下方展开，避免超出屏幕顶部 -->
+    <view
+      wx:if="{{showBubble}}"
+      class="assistant-bubble bubble-{{bubbleAlign}}"
+      catchtap="onBubbleTap"
+    >
+      <text class="bubble-msg">{{currentConfig.tip}}</text>
+      <view class="bubble-footer" catchtap="onGoAIChat">
+        <text class="bubble-ai-link">和星瞳聊聊 ›</text>
+      </view>
+    </view>
+  </view>
+</view>

@@ -4,7 +4,7 @@
     <view class="nav-inner">
       <view class="nav-back" bindtap="onBack">‹</view>
       <view class="nav-center">
-        <image class="nav-avatar" src="cloud://cloud1-d7g67qqum81c4e350.636c-cloud1-d7g67qqum81c4e350-1549177123/ip-star-bubble.png" mode="aspectFit" />
+        <image class="nav-avatar" src="/assets/assistant/ip-star-bubble.png" mode="aspectFit" />
         <text class="nav-title">星瞳 AI 观察助手</text>
       </view>
       <view class="nav-placeholder"></view>
@@ -34,7 +34,7 @@
         <image
           wx:if="{{item.role === 'ai'}}"
           class="bubble-avatar"
-          src="cloud://cloud1-d7g67qqum81c4e350.636c-cloud1-d7g67qqum81c4e350-1549177123/ip-star-bubble.png"
+          src="/assets/assistant/ip-star-bubble.png"
           mode="aspectFit"
         />
 
