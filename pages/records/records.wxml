@@ -1,27 +1,19 @@
 <view class="records-page">
+  <!-- 顶部：与「星瞳科普」一致的标题样式 -->
   <view class="rec-header" style="padding-top:{{statusBarHeight}}px;">
-    <view class="rec-header-inner">
-      <image class="rec-star" src="{{assets.starBubble}}" mode="aspectFit" />
-      <text class="rec-header-title">行为记录</text>
+    <view class="rec-head-inner">
+      <image class="rec-star" src="/assets/assistant/ip-star-bubble.png" mode="aspectFit" />
+      <text class="rec-page-title">行为记录</text>
+    </view>
+
+    <view class="rec-tabs">
+      <view class="rec-tab {{segmentValue === 0 ? 'active' : ''}}" data-value="0" bindtap="onTabTap">分类记录</view>
+      <view class="rec-tab {{segmentValue === 1 ? 'active' : ''}}" data-value="1" bindtap="onTabTap">快速记录</view>
     </view>
   </view>
 
   <view class="rec-body">
-    <view class="rec-child-bar">
-      <view class="xt-avatar rec-child-avatar" style="background:{{child.avatarColor || '#86B8FF'}}">{{child.avatarText || '星'}}</view>
-      <text class="rec-child-name">{{child.nickname}}{{ageText ? ' · ' + ageText : ''}}</text>
-      <t-icon name="chevron-down" size="28rpx" color="#94A6BA" />
-      <text wx:if="{{isMock}}" class="xt-mock">模拟数据</text>
-    </view>
-
-    <t-segmented
-      options="{{segmentOptions}}"
-      value="{{segmentValue}}"
-      block
-      bind:change="onSegmentChange"
-    />
-
-    <!-- 分类入口 -->
+    <!-- 分类记录：四大分类 -->
     <view wx:if="{{segmentValue === 0 && !activeCategory}}">
       <view class="rec-cat-grid">
         <view
@@ -31,24 +23,50 @@
           data-id="{{item.id}}"
           bindtap="onCategoryTap"
         >
-          <view class="rec-cat-icon">
-            <t-icon name="{{item.icon}}" size="36rpx" color="#1E5DB8" />
+          <view class="rec-cat-top">
+            <view class="rec-cat-icon">
+              <t-icon name="{{item.icon}}" size="34rpx" color="#1E5DB8" />
+            </view>
+            <text class="rec-cat-id">{{item.id}}</text>
           </view>
-          <view class="rec-cat-text">
-            <text class="rec-cat-name">{{item.name}}</text>
-            <text class="rec-cat-sub">{{item.subtitle}}</text>
-          </view>
-          <text class="rec-cat-arrow">›</text>
+          <text class="rec-cat-name">{{item.name}}</text>
+          <text class="rec-cat-sub">{{item.subtitle}}</text>
         </view>
       </view>
 
-      <view class="rec-tip">
-        <t-icon name="info-circle" size="30rpx" color="#1E5DB8" />
-        <text>选择分类后，一次只回答一个问题，完成后自动进入下一题。</text>
+      <view class="rec-tip">选择分类后，一次只回答一个问题，完成后自动进入下一题。</view>
+
+      <!-- 最近记录 -->
+      <view class="rec-card">
+        <view class="rec-card-head">
+          <text class="rec-card-title">最近记录</text>
+          <text class="rec-card-more" bindtap="onHistory">查看全部 ›</text>
+        </view>
+
+        <view wx:if="{{recentRecords.length}}">
+          <view
+            class="rec-recent"
+            wx:for="{{recentRecords}}"
+            wx:key="id"
+            data-id="{{item.id}}"
+            bindtap="onRecordTap"
+          >
+            <view class="rec-dot" style="background:{{item.moduleColor}};"></view>
+            <view class="rec-recent-main">
+              <view class="rec-recent-top">
+                <text class="rec-recent-name">{{item.indicatorName}}</text>
+                <text class="rec-recent-time">{{item.timeText}}</text>
+              </view>
+              <text class="rec-recent-meta">{{item.moduleLabel}} · {{item.descText}}</text>
+            </view>
+            <t-icon name="chevron-right" size="28rpx" color="#C0CDDC" />
+          </view>
+        </view>
+        <view wx:else class="rec-empty">还没有记录，开始记录孩子的第一次小发现吧。</view>
       </view>
     </view>
 
-    <!-- 单题填写 -->
+    <!-- 分类填写 -->
     <view wx:if="{{segmentValue === 0 && activeCategory && currentQuestion}}">
       <view class="quiz-top">
         <view class="quiz-back" bindtap="onBackCategories">‹ 返回分类</view>
@@ -126,7 +144,7 @@
       </view>
     </view>
 
-    <!-- 手动记录 -->
+    <!-- 快速记录 -->
     <view wx:if="{{segmentValue === 1}}">
       <view class="xt-card quick-card">
         <view class="xt-between quick-head">
@@ -261,30 +279,46 @@
         </t-button>
       </view>
     </view>
+  </view>
 
-    <!-- 最近记录 -->
-    <view wx:if="{{segmentValue === 2}}">
-      <view class="xt-card xt-card-pad list-card">
-        <view class="xt-section">
-          <text class="xt-title">最近记录</text>
-          <text class="xt-section-more" bindtap="onHistory">查看全部 ›</text>
+  <!-- 记录详情 -->
+  <view class="detail-mask" wx:if="{{detailVisible}}" bindtap="onCloseDetail">
+    <view class="detail-sheet" catchtap="noop">
+      <view class="detail-head">
+        <text class="detail-title">记录详情</text>
+        <text class="detail-close" bindtap="onCloseDetail">关闭</text>
+      </view>
+
+      <view class="detail-body" wx:if="{{detailRecord}}">
+        <view class="detail-row">
+          <text class="detail-label">行为</text>
+          <text class="detail-value">{{detailRecord.indicatorName}}</text>
         </view>
-        <view class="rec-item" wx:for="{{recentRecords}}" wx:key="id">
-          <view class="xt-between">
-            <view class="xt-row">
-              <view class="rec-dot" style="background:{{item.dimensionColor}}"></view>
-              <text class="rec-name">{{item.indicatorName}}</text>
-            </view>
-            <text wx:if="{{item.observationResultLabel}}" class="rec-result">{{item.observationResultLabel}}</text>
-            <text wx:else class="rec-count">×{{item.count}}</text>
-          </view>
-          <view class="xt-muted rec-meta">{{item.timeText}} · {{item.dimensionName}} · {{item.scene}}</view>
-          <view wx:if="{{item.note && !item.observationResultLabel}}" class="rec-note">{{item.note}}</view>
-          <view class="rec-actions">
-            <view data-id="{{item.id}}" bindtap="onEdit"><t-icon name="edit-1" size="28rpx" /> 编辑</view>
-            <view data-id="{{item.id}}" bindtap="onDelete"><t-icon name="delete" size="28rpx" /> 删除</view>
-          </view>
+        <view class="detail-row">
+          <text class="detail-label">类别</text>
+          <text class="detail-value">{{detailRecord.moduleLabel}}</text>
         </view>
+        <view class="detail-row">
+          <text class="detail-label">时间</text>
+          <text class="detail-value">{{detailRecord.timeText}}</text>
+        </view>
+        <view class="detail-row">
+          <text class="detail-label">场景</text>
+          <text class="detail-value">{{detailRecord.scene || '未填写'}}</text>
+        </view>
+        <view class="detail-row" wx:if="{{detailRecord.observationResultLabel}}">
+          <text class="detail-label">结果</text>
+          <text class="detail-value">{{detailRecord.observationResultLabel}}</text>
+        </view>
+        <view class="detail-row" wx:if="{{detailRecord.note}}">
+          <text class="detail-label">备注</text>
+          <text class="detail-value detail-note">{{detailRecord.note}}</text>
+        </view>
+      </view>
+
+      <view class="detail-foot">
+        <view class="detail-delete" bindtap="onDetailDelete">删除</view>
+        <view class="detail-edit" bindtap="onDetailEdit">编辑这条记录</view>
       </view>
     </view>
   </view>
@@ -297,5 +331,12 @@
     title="选择发生时间"
     bind:confirm="onDateConfirm"
     bind:cancel="onDateCancel"
+  />
+
+  <star-assistant
+    scene="records"
+    category="{{activeCategory}}"
+    floatHidden="{{detailVisible || showDate}}"
+    bind:recordsaved="refresh"
   />
 </view>

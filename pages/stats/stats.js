@@ -1,18 +1,46 @@
 const app = getApp()
-const assets = require('../../utils/assets.js')
+const behaviorStats = require('../../utils/behavior-stats.js')
 
 const MODULES = [
-  { id: '01', shortName: '01 社会情感', name: '社会情感互动', color: '#2E6CD4' },
-  { id: '02', shortName: '02 非语言沟通', name: '非语言沟通', color: '#5C93E8' },
-  { id: '03', shortName: '03 社交关系', name: '社交关系与互动', color: '#8FBBF3' },
-  { id: '04', shortName: '04 重复与感觉', name: '重复行为与感觉反应', color: '#F5A623' }
+  {
+    id: '01',
+    shortName: '01 社会情感',
+    name: '社会情感互动',
+    color: '#2E6CD4',
+    icon: 'chat-bubble',
+    desc: '共同注意、呼名反应、情绪分享、模仿'
+  },
+  {
+    id: '02',
+    shortName: '02 非语言沟通',
+    name: '非语言沟通',
+    color: '#5C93E8',
+    icon: 'view-list',
+    desc: '目光接触、面部表情、手势与语言协调'
+  },
+  {
+    id: '03',
+    shortName: '03 同伴交往',
+    name: '同伴交往与合作游戏',
+    color: '#8FBBF3',
+    icon: 'home',
+    desc: '社交主动性、社交应答、同伴兴趣、合作游戏'
+  },
+  {
+    id: '04',
+    shortName: '04 重复与感觉',
+    name: '重复行为与感觉反应',
+    color: '#F5A623',
+    icon: 'error-circle',
+    desc: '重复动作、固定玩法、局限兴趣、声音和触觉反应'
+  }
 ]
 
 const CATEGORY_TABS = [
   { id: 'all', shortName: '全部类别', fullName: '全部四大类' },
   { id: '01', shortName: '01 社会情感', fullName: '01 社会情感互动' },
   { id: '02', shortName: '02 非语言沟通', fullName: '02 非语言沟通' },
-  { id: '03', shortName: '03 社交关系', fullName: '03 社交关系与互动' },
+  { id: '03', shortName: '03 同伴交往', fullName: '03 同伴交往与合作游戏' },
   { id: '04', shortName: '04 重复与感觉', fullName: '04 重复行为与感觉反应' }
 ]
 
@@ -71,14 +99,9 @@ function resolveStatus(record) {
 Page({
   data: {
     statusBarHeight: 20,
-    assets: assets.getAssetMap(),
-    isMock: true,
-    child: { nickname: '未选择档案', avatarText: '星' },
-    ageText: '',
     currentTab: 'week',
     currentCat: 'all',
     currentCatName: '全部四大类',
-    categoryTabs: CATEGORY_TABS,
     periodLabel: '近 7 天',
     trendTitle: '近 8 周趋势',
     summary: {
@@ -92,7 +115,13 @@ Page({
     },
     modules: [],
     scenes: [],
-    insight: ''
+    recentRecords: [],
+    chartVisible: true,
+    chartImage: '',
+    trendSparse: false,
+    insight: '',
+    insightLines: [],
+    sampleNote: ''
   },
 
   onLoad() {
@@ -106,8 +135,14 @@ Page({
       tabBar.setData({ selected: 3 })
       if (typeof tabBar.updateUnread === 'function') tabBar.updateUnread()
     }
+    // 不再在 onShow 里重建画布节点：drawChart 会在需要时自行重建，
+    // 每次显示都插一次 canvas 会造成布局抖动
     this.refresh()
   },
+
+  // 趋势图已改为「画布离屏绘制 → 导出图片展示」，画布绘制完即从节点树移除，
+  // 不会再出现原生组件穿透面板 / tabBar 的问题，这里无需再隐藏或重绘
+  onAssistantPanel() {},
 
   switchTab(e) {
     const tab = e.currentTarget.dataset.tab
@@ -119,15 +154,27 @@ Page({
 
   switchCategory(e) {
     const id = e.currentTarget.dataset.id
-    if (id === this.data.currentCat) return
+    // 再次点击已选类别时恢复「全部类别」
+    this.applyCategory(id === this.data.currentCat ? 'all' : id)
+  },
+
+  onResetCategory() {
+    if (this.data.currentCat === 'all') return
+    this.applyCategory('all')
+  },
+
+  applyCategory(cat) {
     let fullName = '全部四大类'
     for (let i = 0; i < CATEGORY_TABS.length; i++) {
-      if (CATEGORY_TABS[i].id === id) {
+      if (CATEGORY_TABS[i].id === cat) {
         fullName = CATEGORY_TABS[i].fullName
         break
       }
     }
-    this.setData({ currentCat: id, currentCatName: fullName }, () => {
+    this.setData({ currentCat: cat, currentCatName: fullName }, () => {
+      const peek = this.buildTrendData()
+      const active = peek.yData.filter((v) => v > 0).length
+      this.setData({ trendSparse: active > 0 && active <= 1 })
       this.drawChart()
     })
   },
@@ -135,9 +182,9 @@ Page({
   refresh() {
     const tab = this.data.currentTab
     const period = PERIODS[tab] || PERIODS.week
+    const periodLabel = period.label
     const days = period.days
     const childId = app.globalData.currentChildId
-    const child = app.getCurrentChild() || { nickname: '未选择档案', avatarText: '星' }
 
     const start = new Date()
     start.setDate(start.getDate() - (days - 1))
@@ -164,6 +211,8 @@ Page({
         id: m.id,
         name: m.name,
         color: m.color,
+        icon: m.icon,
+        desc: m.desc,
         total: 0,
         observed: 0,
         notObserved: 0,
@@ -233,22 +282,43 @@ Page({
     }
 
     // 4. 客观观察小结（无评价、无诊断措辞）
-    const periodLabel = period.label
-    let insight = periodLabel + '内暂无观察记录，完成记录后将在此按四大类别汇总。'
-    if (totalRecords > 0 && topModule) {
-      insight = periodLabel + '共记录 ' + totalRecords + ' 次观察（其中观察到 ' + observedTotal + ' 次），已覆盖 ' + activeModules + '/4 个行为类别；记录最多的类别为「' + topModule.id + ' ' + topModule.name + '」（' + topModule.total + ' 次）。'
-    }
+    // 数字统计与文案统一由 utils/behavior-stats.js 生成，避免与助手口径不一致
+    const statsModel = behaviorStats.buildStats(records, { range: tab, allRecords: allRecords })
+    const summaryModel = behaviorStats.buildSummary(statsModel)
+    // 页面底部已有固定免责说明，这里去掉重复的一行
+    const insightLines = summaryModel.lines.filter((line) => line !== behaviorStats.DATA_DISCLAIMER)
+    const sampleNote = statsModel.sampleEnough ? '' : statsModel.sampleNote
+    const insight = insightLines.join('\n')
 
-    // 5. 缓存记录：当前周期用于卡片统计，全量用于趋势图跨周期对比
+    // 5. 最近记录：复用记录页字段，点击进入明细列表
+    const dimMap = {}
+    const dims = (app.globalData && app.globalData.dimensions) || []
+    for (let i = 0; i < dims.length; i++) dimMap[dims[i].id] = dims[i]
+    const modById = {}
+    for (let i = 0; i < MODULES.length; i++) modById[MODULES[i].id] = MODULES[i]
+    const recentRecords = allRecords.slice(0, 3).map((r) => {
+      const mod = modById[resolveModuleId(r)]
+      const dim = dimMap[r.dimensionId]
+      return Object.assign({}, r, {
+        timeText: app.formatTime(r.occurredAt),
+        moduleLabel: mod ? (mod.id + ' ' + mod.name) : (dim ? dim.name : '未分类'),
+        moduleColor: mod ? mod.color : (dim ? dim.color : '#94A6BA')
+      })
+    })
+
+    // 6. 缓存记录：当前周期用于卡片统计，全量用于趋势图跨周期对比
     this._currentRecords = records
     this._chartRecords = allRecords
 
-    this.setData({
-      isMock: app.isMock(),
-      child,
-      ageText: app.getChildAge(child),
+    // 趋势数据是否只集中在单个周期（会呈现「前面全平、末尾陡升」的形态）
+    const trendPeek = this.buildTrendData()
+    const activePoints = trendPeek.yData.filter((v) => v > 0).length
+    const trendSparse = activePoints > 0 && activePoints <= 1
+
+    const payload = {
       periodLabel,
       trendTitle: period.trendTitle,
+      trendSparse,
       summary: {
         totalRecords,
         observedCount: observedTotal,
@@ -260,8 +330,22 @@ Page({
       },
       modules,
       scenes,
-      insight
-    }, () => {
+      recentRecords,
+      insight,
+      insightLines,
+      sampleNote
+    }
+
+    // 切页面回来时数据通常没变，重复 setData 会让整页重绘（趋势曲线跟着闪一下），
+    // 用数据指纹判断是否需要更新，没变就直接复用已渲染好的图
+    const sig = JSON.stringify(payload)
+    if (sig === this._dataSig) {
+      this.drawChart()
+      return
+    }
+    this._dataSig = sig
+
+    this.setData(payload, () => {
       setTimeout(() => {
         this.drawChart()
       }, 100)
@@ -343,6 +427,19 @@ Page({
     const xData = chartData.xData
     const yData = chartData.yData
 
+    // 同一份数据只导出一次图片：来回切页面时不重画、也不换图，曲线才不会闪烁
+    const sig = this.data.currentTab + '|' + this.data.currentCat + '|' + yData.join(',') + '|' + xData.join(',')
+    if (sig === this._renderedSig) return
+
+    // canvas 绘制完就会被移除（改用图片展示），需要时自动重建
+    if (!this.data.chartVisible) {
+      this.setData({ chartVisible: true }, () => {
+        // 等画布节点完成布局再取尺寸绘制
+        setTimeout(() => this.drawChart(), 120)
+      })
+      return
+    }
+
     let lineColor = '#2E6CD4'
     let areaStart = 'rgba(46, 108, 212, 0.26)'
     if (this.data.currentCat === '04') {
@@ -368,7 +465,9 @@ Page({
       const pad = { top: 28, right: 24, bottom: 28, left: 36 }
       const chartW = width - pad.left - pad.right
       const chartH = height - pad.top - pad.bottom
-      const maxVal = Math.max.apply(null, yData.concat([4])) + 2
+      // 刻度取 4 等分的整数（如 20/15/10/5/0），避免出现 16/12/8/4 这种不好读的数值
+      const peak = Math.max.apply(null, yData.concat([4]))
+      const maxVal = Math.max(8, Math.ceil((peak * 1.15) / 4) * 4)
 
       // 横向虚线网格
       ctx.strokeStyle = '#E3EFFC'
@@ -388,25 +487,28 @@ Page({
       ctx.setLineDash([])
 
       const stepX = xData.length > 1 ? chartW / (xData.length - 1) : 0
+      // 底部留 6px：0 值不会和底部网格线压在一起、糊成一条粗线
+      const plotBottom = pad.top + chartH - 6
+      const plotH = plotBottom - pad.top
       const points = yData.map((v, i) => ({
         x: pad.left + stepX * i,
-        y: pad.top + chartH - (v / maxVal) * chartH,
+        y: plotBottom - (v / maxVal) * plotH,
         val: v
       }))
 
       // 渐变填充
-      const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + chartH)
+      const grad = ctx.createLinearGradient(0, pad.top, 0, plotBottom)
       grad.addColorStop(0, areaStart)
       grad.addColorStop(1, 'rgba(46, 108, 212, 0.02)')
       ctx.beginPath()
-      ctx.moveTo(points[0].x, pad.top + chartH)
+      ctx.moveTo(points[0].x, plotBottom)
       ctx.lineTo(points[0].x, points[0].y)
       for (let i = 0; i < points.length - 1; i++) {
         const midX = (points[i].x + points[i + 1].x) / 2
         ctx.bezierCurveTo(midX, points[i].y, midX, points[i + 1].y, points[i + 1].x, points[i + 1].y)
       }
       const last = points[points.length - 1]
-      ctx.lineTo(last.x, pad.top + chartH)
+      ctx.lineTo(last.x, plotBottom)
       ctx.closePath()
       ctx.fillStyle = grad
       ctx.fill()
@@ -444,6 +546,27 @@ Page({
         ctx.font = '10px sans-serif'
         ctx.fillText(xData[i], p.x, height - 8)
       })
+
+      // 画布是原生组件、层级压过自定义 tabBar，这里绘制完导出成图片展示
+      wx.canvasToTempFilePath({
+        canvas: canvas,
+        x: 0,
+        y: 0,
+        width: width,
+        height: height,
+        destWidth: Math.round(width * dpr),
+        destHeight: Math.round(height * dpr),
+        success: (r) => {
+          if (!r || !r.tempFilePath) return
+          // 图片已生成，立刻把原生画布从节点树上摘掉，彻底避免层级穿透
+          this._renderedSig = sig
+          this.setData({ chartImage: r.tempFilePath, chartVisible: false })
+        },
+        fail: () => {
+          this._renderedSig = ''
+          this.setData({ chartVisible: false })
+        }
+      })
     })
   },
 
@@ -452,6 +575,11 @@ Page({
   },
 
   onHistory() {
+    wx.navigateTo({ url: '/pages/history/history' })
+  },
+
+  // 当前没有单条记录详情页，统一进入明细列表查看
+  onRecordTap() {
     wx.navigateTo({ url: '/pages/history/history' })
   },
 

@@ -3,6 +3,6 @@
   "usingComponents": {
     "chart": "/components/chart/index",
     "t-button": "tdesign-miniprogram/button/button",
-    "t-icon": "tdesign-miniprogram/icon/icon"
+    "t-icon": "/components/ti/ti"
   }
 }

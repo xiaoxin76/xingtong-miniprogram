@@ -1,8 +1,16 @@
 const app = getApp()
 const communityData = require('../../utils/community-data.js')
 const accountApi = require('../../utils/account.js')
+const aiConsent = require('../../utils/ai-consent.js')
+const aiHistory = require('../../utils/ai-history.js')
 
 const DEFAULT_AVATAR = require('../../utils/assets.js').getAsset('starBubble')
+
+const PRIVACY_TEXT = '1. 只读取当前登录账号下已授权儿童的行为记录；\n' +
+  '2. 不同儿童的数据分开统计，不会混用；\n' +
+  '3. 原始视频与照片不会上传给第三方 AI 服务；\n' +
+  '4. 记录归你所有，可随时查看、修改或删除；\n' +
+  '5. 星瞳只做日常观察记录与统计，不做疾病诊断或风险评估。'
 
 Page({
   data: {
@@ -30,7 +38,9 @@ Page({
     supportMenus: [
       { id: 'account', label: '登录 / 切换账号', icon: 'user', url: '/pages/mine/account/account', type: 'navigate' },
       { id: 'profile', label: '个人信息', icon: 'setting' },
-      { id: 'privacy', label: '隐私政策', icon: 'lock-on' },
+      { id: 'privacy', label: '隐私与数据授权', icon: 'lock-on' },
+      { id: 'aiConsent', label: 'AI 数据授权', icon: 'lock-on' },
+      { id: 'aiHistory', label: 'AI 对话历史', icon: 'chat' },
       { id: 'feedback', label: '意见反馈', icon: 'chat' },
       { id: 'about', label: '关于星瞳', icon: 'info-circle' }
     ]
@@ -99,6 +109,14 @@ Page({
 
   onSupportTap(e) {
     const id = e.currentTarget.dataset.id
+    if (id === 'aiConsent') {
+      this.showAiConsent()
+      return
+    }
+    if (id === 'aiHistory') {
+      this.showAiHistory()
+      return
+    }
     const item = this.data.supportMenus.filter((menu) => menu.id === id)[0]
     if (item && item.url) {
       wx.navigateTo({ url: item.url })
@@ -106,20 +124,87 @@ Page({
     }
     const titles = {
       profile: '个人信息',
-      privacy: '隐私政策',
+      privacy: '隐私与数据授权',
       feedback: '意见反馈',
       about: '关于星瞳'
     }
+    let content = '该功能将在后续版本完善，敬请期待。'
+    if (id === 'privacy') content = PRIVACY_TEXT
+    if (id === 'about') {
+      content = '星瞳是面向儿童家庭的公益性行为观察与记录平台，永久免费。当前版本提供行为观察记录、数据统计与可视化，不涉及医学筛查或诊断。'
+    }
     wx.showModal({
       title: titles[id],
-      content: id === 'about'
-        ? '星瞳是面向儿童家庭的公益性行为观察与记录平台，永久免费。第一阶段仅提供观察记录与可视化，不涉及医学筛查或诊断。'
-        : '该功能将在后续版本完善，敬请期待。',
+      content: content,
       showCancel: false
     })
   },
 
   onHeroTap() {
     wx.navigateTo({ url: '/pages/mine/account/account' })
+  },
+
+  // AI 数据授权：查看说明 / 授权 / 撤销
+  showAiConsent() {
+    const granted = aiConsent.isGranted()
+    const items = granted
+      ? ['查看授权说明', '撤销 AI 数据授权']
+      : ['允许 AI 读取行为记录', '查看授权说明']
+    wx.showActionSheet({
+      itemList: items,
+      success: (res) => {
+        const pick = items[res.tapIndex]
+        if (pick === '允许 AI 读取行为记录') {
+          aiConsent.grant()
+          wx.showModal({
+            title: '已授权',
+            content: '星瞳小助手可以结合记录回答了。不会发送姓名、头像、联系方式、原始视频或记录备注。',
+            showCancel: false
+          })
+          return
+        }
+        if (pick === '撤销 AI 数据授权') {
+          aiConsent.revoke()
+          wx.showModal({
+            title: '已撤销授权',
+            content: '后续回答不会再读取任何行为记录，只回答一般性问题。',
+            showCancel: false
+          })
+          return
+        }
+        wx.showModal({
+          title: 'AI 数据授权说明',
+          content: aiConsent.CONSENT_TEXT,
+          showCancel: false
+        })
+      }
+    })
+  },
+
+  // AI 对话历史：查看 / 清空（仅本机）
+  showAiHistory() {
+    const count = aiHistory.count()
+    const items = ['查看对话历史', count ? '清空对话历史（' + count + ' 条）' : '暂无对话历史']
+    wx.showActionSheet({
+      itemList: items,
+      success: (res) => {
+        if (res.tapIndex === 0) {
+          wx.navigateTo({ url: '/pages/ai-chat/ai-chat' })
+          return
+        }
+        if (res.tapIndex === 1 && count) {
+          wx.showModal({
+            title: '清空对话历史',
+            content: '仅删除本机保存的对话，行为记录不受影响。',
+            confirmColor: '#F26161',
+            success: (r) => {
+              if (!r.confirm) return
+              aiHistory.clear()
+              wx.showToast({ title: '已清空', icon: 'success' })
+            }
+          })
+        }
+      }
+    })
   }
 })

@@ -7,11 +7,21 @@ const dateKey = (d) => {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
+// 行为记录本地缓存：只做本机持久化，不改变记录结构
+const RECORD_STORAGE_KEY = 'xingTongBehaviorRecords'
+
 App({
   globalData: {
     // 未配置云开发环境时默认为模拟数据模式；接入云开发后改为 false
     mockMode: true,
     cloudReady: false,
+    // 部署 cloudfunctions/behavior 后置为 true，助手会额外合并云端只读记录
+    recordCloudEnabled: false,
+    // AI 网关开关：置为 false 时前端直接回落到云开发原生模型
+    ai: {
+      proxyEnabled: true,
+      cloudFunction: 'ai-chat'
+    },
     currentChildId: mock.children[0].id,
     children: mock.children.slice(),
     dimensions: mock.dimensions.slice(),
@@ -21,6 +31,9 @@ App({
   },
 
   onLaunch() {
+    // 先把本机缓存恢复出来，保证未联网时也能看到上一次的记录
+    this.restoreRecords()
+
     // 云开发：初始化成功后，科普圈会走云函数读取真实数据；失败则自动回落到本地内容
     if (wx.cloud) {
       try {
@@ -29,6 +42,28 @@ App({
       } catch (e) {
         this.globalData.cloudReady = false
       }
+    }
+  },
+
+  // 读取本机缓存的行为记录（不存在时保留初始数据）
+  restoreRecords() {
+    try {
+      const stored = wx.getStorageSync(RECORD_STORAGE_KEY)
+      if (Array.isArray(stored)) {
+        this.globalData.records = stored
+        this.invalidateRecordCache()
+      }
+    } catch (e) {
+      // 读取失败时继续使用内存数据，不影响页面渲染
+    }
+  },
+
+  // 写回本机缓存：只在新增 / 修改 / 删除后调用，不参与任何数据统计
+  persistRecords() {
+    try {
+      wx.setStorageSync(RECORD_STORAGE_KEY, this.globalData.records)
+    } catch (e) {
+      // 存储空间不足或权限异常时静默失败，内存数据仍然可用
     }
   },
 
@@ -90,6 +125,7 @@ App({
     })
     this.globalData.records.unshift(item)
     this.invalidateRecordCache()
+    this.persistRecords()
     return item
   },
 
@@ -98,6 +134,7 @@ App({
     if (idx < 0) return null
     this.globalData.records[idx] = Object.assign({}, this.globalData.records[idx], patch)
     this.invalidateRecordCache()
+    this.persistRecords()
     return this.globalData.records[idx]
   },
 
@@ -106,6 +143,7 @@ App({
     if (idx < 0) return false
     this.globalData.records.splice(idx, 1)
     this.invalidateRecordCache()
+    this.persistRecords()
     return true
   },
 
@@ -294,6 +332,7 @@ App({
     children.splice(idx, 1)
     this.globalData.records = records.filter((r) => r.childId !== id)
     this.invalidateRecordCache()
+    this.persistRecords()
     this.globalData.tasks = tasks.filter((t) => t.childId !== id)
     if (this.globalData.currentChildId === id) {
       this.globalData.currentChildId = children.length ? children[0].id : ''

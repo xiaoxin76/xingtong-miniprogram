@@ -2,7 +2,7 @@
   "navigationStyle": "custom",
   "usingComponents": {
     "chart": "/components/chart/index",
-    "t-icon": "tdesign-miniprogram/icon/icon",
+    "t-icon": "/components/ti/ti",
     "t-navbar": "tdesign-miniprogram/navbar/navbar"
   }
 }

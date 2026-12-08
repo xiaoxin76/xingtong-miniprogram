@@ -1,36 +1,166 @@
-<view class="assistant-layer">
+<view class="assistant-root">
+  <!-- 悬浮角色：默认停在底部导航上方右侧 -->
   <view
-    class="assistant-anchor {{isPaused ? 'is-paused' : ''}} {{switching ? 'is-switching' : ''}} {{isDragging ? 'is-dragging' : ''}}"
-    style="top: {{posTop}}px; left: {{posLeft}}px;"
+    wx:if="{{!panelVisible && !floatHidden}}"
+    class="assistant-figure anim-{{currentConfig.anim}} state-{{aiState}} {{switching ? 'is-switching' : ''}} {{isPaused ? 'is-paused' : ''}} {{tapBounce ? 'tap-bounce' : ''}}"
+    bindtap="onFigureTap"
   >
-    <!-- 角色主体（支持轻点弹气泡、按住自由拖动） -->
-    <view
-      class="assistant-figure anim-{{currentConfig.anim}} {{tapBounce ? 'tap-bounce' : ''}}"
-      catchtouchstart="onTouchStart"
-      catchtouchmove="onTouchMove"
-      catchtouchend="onTouchEnd"
-    >
-      <view class="star-twinkle star-twinkle-1"></view>
-      <view class="star-twinkle star-twinkle-2"></view>
-      <image
-        class="assistant-img"
-        src="{{imgSrc}}"
-        mode="aspectFit"
-        binderror="onImgError"
-      />
-      <view class="assistant-shadow"></view>
-    </view>
+    <view class="figure-glow"></view>
+    <image class="figure-img" src="{{imgSrc}}" mode="aspectFit" binderror="onImgError" />
+    <view class="figure-shadow"></view>
+    <view class="figure-star figure-star-1">✦</view>
+    <view class="figure-star figure-star-2">✦</view>
 
-    <!-- 气泡改为在角色下方展开，避免超出屏幕顶部 -->
+    <!-- 短暂提示气泡 -->
+    <view wx:if="{{tipVisible}}" class="figure-tip" catchtap="onFigureTap">
+      <text class="figure-tip-text">{{tipText || currentConfig.tip}}</text>
+    </view>
+  </view>
+
+  <!-- 对话面板 -->
+  <view
+    wx:if="{{panelVisible}}"
+    class="panel-mask {{kbHeight > 0 ? 'kb-open' : ''}} {{closing ? 'is-closing' : ''}}"
+    bindtap="onClosePanel"
+    catchtouchmove="noop"
+  >
     <view
-      wx:if="{{showBubble}}"
-      class="assistant-bubble bubble-{{bubbleAlign}}"
-      catchtap="onBubbleTap"
+      class="panel {{kbHeight > 0 ? '' : 'is-full'}}"
+      catchtap="noop"
+      style="bottom: {{kbHeight}}px; height: {{panelHeight}}px; padding-top: {{kbHeight > 0 ? 26 : panelTop}}px;"
     >
-      <text class="bubble-msg">{{currentConfig.tip}}</text>
-      <view class="bubble-footer" catchtap="onGoAIChat">
-        <text class="bubble-ai-link">和星瞳聊聊 ›</text>
+      <view class="panel-head">
+        <view class="panel-avatar">
+          <image class="panel-avatar-img" src="{{avatarSrc}}" mode="aspectFit" />
+        </view>
+        <view class="panel-intro">
+          <view class="panel-name-row">
+            <text class="panel-name">星瞳助手</text>
+            <text class="panel-mode {{aiReady ? 'is-ready' : ''}}">{{aiReady ? 'AI 已接入' : 'AI 未连接'}}</text>
+            <text wx:if="{{stateText}}" class="panel-state state-{{aiState}}">{{stateText}}</text>
+          </view>
+          <text class="panel-sub">陪你记录，陪你发现成长</text>
+        </view>
+        <text class="panel-clear" bindtap="onClearChat">清空</text>
+        <view class="panel-close" bindtap="onClosePanel">×</view>
       </view>
+
+      <!-- 第三阶段：AI 授权提示（未授权时不发送任何记录） -->
+      <view wx:if="{{!aiConsentGranted}}" class="consent-bar">
+        <text class="consent-text">授权后我可以结合你的记录回答，不发送姓名、头像和备注</text>
+        <view class="consent-btn" bindtap="onGrantConsent">去授权</view>
+      </view>
+
+      <scroll-view
+        scroll-y
+        class="panel-msgs"
+        scroll-into-view="{{scrollIntoId}}"
+        scroll-with-animation
+      >
+        <view
+          wx:for="{{messages}}"
+          wx:key="id"
+          class="msg msg-{{item.role}}"
+        >
+          <view wx:if="{{item.role === 'ai'}}" class="msg-avatar">
+            <image class="msg-avatar-img" src="{{avatarSrc}}" mode="aspectFit" />
+          </view>
+          <view class="msg-content">
+            <text class="msg-bubble">{{item.content}}</text>
+            <view
+              wx:if="{{item.action}}"
+              class="msg-action"
+              data-url="{{item.action.url}}"
+              data-tab="{{item.action.tab}}"
+              bindtap="onActionTap"
+            >{{item.action.label}} ›</view>
+
+            <!-- 第三阶段：相关科普文章入口（仅站内真实文章） -->
+            <view wx:if="{{item.articles.length}}" class="msg-articles">
+              <view
+                class="msg-article"
+                wx:for="{{item.articles}}"
+                wx:for-item="article"
+                wx:key="id"
+                data-url="{{article.url}}"
+                bindtap="onActionTap"
+              >
+                <text class="msg-article-title">{{article.title}}</text>
+                <text class="msg-article-sum">{{article.summary}}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+        <view id="assistant-bottom" class="msg-bottom"></view>
+      </scroll-view>
+
+      <!-- 待确认的记录草稿 -->
+      <view wx:if="{{draft}}" class="draft-card">
+        <view class="draft-head">
+          <text class="draft-title">待确认记录</text>
+          <text class="draft-cancel" bindtap="onDraftCancel">取消</text>
+        </view>
+        <view class="draft-row">
+          <text class="draft-label">行为</text>
+          <text class="draft-value">{{draft.indicatorName}}</text>
+        </view>
+        <view class="draft-row">
+          <text class="draft-label">类别</text>
+          <text class="draft-value">{{draft.dimensionName}}</text>
+        </view>
+        <view wx:if="{{draft.scene}}" class="draft-row">
+          <text class="draft-label">场景</text>
+          <text class="draft-value">{{draft.scene}}</text>
+        </view>
+        <view class="draft-row">
+          <text class="draft-label">次数</text>
+          <text class="draft-value">{{draft.count}} 次</text>
+        </view>
+        <text wx:if="{{draft.note}}" class="draft-note">{{draft.note}}</text>
+        <text class="draft-hint">请确认以上内容只包含你描述的信息，保存后可在记录页修改。</text>
+        <view class="draft-save" bindtap="onDraftSave">确认保存</view>
+      </view>
+
+      <scroll-view wx:if="{{quickQuestions.length && !draft && !draftMode}}" scroll-x class="panel-quick">
+        <view class="quick-row">
+          <view
+            class="quick-chip"
+            wx:for="{{quickQuestions}}"
+            wx:key="*this"
+            data-q="{{item}}"
+            bindtap="onQuickTap"
+          >{{item}}</view>
+        </view>
+      </scroll-view>
+
+      <view wx:if="{{draftMode && !draft}}" class="draft-mode-bar" bindtap="onCancelDraftMode">
+        记录整理模式 · 点此取消
+      </view>
+
+      <!-- 第三阶段：失败重试 -->
+      <view wx:if="{{aiState === 'error' && retryQuestion}}" class="retry-bar">
+        <text class="retry-text">{{aiErrorText || '回答失败'}}</text>
+        <view class="retry-btn" bindtap="onRetryAI">重试</view>
+      </view>
+
+      <view class="panel-input">
+        <input
+          class="input"
+          value="{{inputVal}}"
+          placeholder="{{draftMode ? '描述时间、场景和孩子的表现…' : '说说今天观察到的情况…'}}"
+          placeholder-class="input-ph"
+          confirm-type="send"
+          cursor-spacing="24"
+          bindinput="onInput"
+          bindconfirm="onSend"
+          bindkeyboardheightchange="onKeyboardHeight"
+        />
+        <view
+          class="send {{inputVal ? 'is-active' : ''}} {{sending ? 'is-loading' : ''}}"
+          bindtap="onSend"
+        >{{sending ? '…' : '发送'}}</view>
+      </view>
+      <view class="panel-safe"></view>
     </view>
   </view>
 </view>

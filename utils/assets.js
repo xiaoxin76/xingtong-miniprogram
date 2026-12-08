@@ -2,13 +2,15 @@
 // 说明：云开发不可用（控制台报 cloud init error: Failed to fetch）时 cloud:// 图片会全部空白，
 // 因此这里统一改用包内本地图，保证离线 / 未登录云开发时界面依然完整。
 // 图片均已压缩：单张 10~40KB，全部资源合计约 320KB。
+// 包内素材一律 PNG / JPG：微信小程序 <image> 对本地 webp 支持不稳定（iOS 真机常见整张空白），
+// 预览（Chromium 内核）能显示，真机打不开，所以不能再用本地 webp。
 const ASSETS = {
-  stickerRecord: '/assets/cards/sticker-record.png',
-  stickerTask: '/assets/cards/sticker-task.png',
-  stickerStats: '/assets/cards/sticker-stats.png',
-  frameStats: '/assets/cards/frame-stats.png',
-  frameWide: '/assets/cards/frame-wide.png',
-  starBubble: '/assets/ip-star-bubble.png'
+  // 首页主视觉：由 220×240 原图双三次放大 + 轻锐化到 440×480（原 webp 仅 110×120，撑到 481rpx 会糊）
+  heroBubble: '/assets/assistant/ip-star-bubble-hd.png',
+  stickerRecord: '/assets/cards/sticker-record.jpg',
+  stickerTask: '/assets/cards/sticker-task.jpg',
+  stickerStats: '/assets/cards/sticker-stats.jpg',
+  starBubble: '/assets/assistant/ip-star-bubble.png'
 }
 
 // 兼容旧调用名（部分页面历史上引用 CLOUD_FILES）

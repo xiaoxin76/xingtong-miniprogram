@@ -46,14 +46,21 @@ Component({
       query.select('#xtchart').fields({ node: true, size: true }).exec((res) => {
         if (!res || !res[0] || !res[0].node) return
         const canvas = res[0].node
-        const ctx = canvas.getContext('2d')
         const info = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()
         const dpr = info.pixelRatio || 2
         const w = res[0].width
         const h = res[0].height
-        canvas.width = w * dpr
-        canvas.height = h * dpr
-        ctx.scale(dpr, dpr)
+        const pixelW = Math.round(w * dpr)
+        const pixelH = Math.round(h * dpr)
+
+        // 尺寸没变就不重置画布：重置会先清空整块画布（切页面时表现为闪一下）；
+        // 用 setTransform 代替 scale，避免重复绘制时缩放累加
+        if (canvas.width !== pixelW || canvas.height !== pixelH) {
+          canvas.width = pixelW
+          canvas.height = pixelH
+        }
+        const ctx = canvas.getContext('2d')
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
         ctx.clearRect(0, 0, w, h)
 
         const labels = this.data.labels || []

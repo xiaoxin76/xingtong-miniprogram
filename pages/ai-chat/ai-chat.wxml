@@ -5,15 +5,24 @@
       <view class="nav-back" bindtap="onBack">‹</view>
       <view class="nav-center">
         <image class="nav-avatar" src="/assets/assistant/ip-star-bubble.png" mode="aspectFit" />
-        <text class="nav-title">星瞳 AI 观察助手</text>
+        <text class="nav-title">星瞳小助手</text>
+        <text wx:if="{{stateText}}" class="nav-state state-{{aiState}}">{{stateText}}</text>
       </view>
-      <view class="nav-placeholder"></view>
+      <view class="nav-actions">
+        <text class="nav-clear" bindtap="onClearHistory">清空</text>
+      </view>
     </view>
   </view>
 
   <!-- 红线免责声明条 -->
   <view class="disclaimer-bar">
     <text>温馨提示：AI 回复仅作居家观察辅助参考，不用于医学诊断或替代专业评估。</text>
+  </view>
+
+  <!-- 授权提示：未授权时不发送任何记录 -->
+  <view wx:if="{{!aiConsentGranted}}" class="consent-bar">
+    <text class="consent-text">授权后我可以结合你的记录回答，不发送姓名、头像和备注</text>
+    <view class="consent-btn" bindtap="onGrantConsent">去授权</view>
   </view>
 
   <!-- 聊天消息区 -->
@@ -24,6 +33,10 @@
     scroll-with-animation="true"
   >
     <view class="msg-list">
+      <view wx:if="{{hasMore}}" class="load-more" bindtap="onLoadMore">
+        {{loadingMore ? '加载中…' : '加载更早的对话'}}
+      </view>
+
       <view
         class="msg-row {{item.role === 'user' ? 'row-user' : 'row-ai'}}"
         wx:for="{{messages}}"
@@ -43,6 +56,21 @@
           <view wx:if="{{item.tag}}" class="import-badge">{{item.tag}}</view>
           <text class="bubble-text" user-select="true">{{item.content}}</text>
           <view wx:if="{{item.streaming}}" class="typing-dots">思考回复中...</view>
+
+          <!-- 相关科普（仅站内文章） -->
+          <view wx:if="{{item.articles.length}}" class="msg-articles">
+            <view
+              class="msg-article"
+              wx:for="{{item.articles}}"
+              wx:for-item="article"
+              wx:key="id"
+              data-url="{{article.url}}"
+              bindtap="onArticleTap"
+            >
+              <text class="msg-article-title">{{article.title}}</text>
+              <text class="msg-article-sum">{{article.summary}}</text>
+            </view>
+          </view>
         </view>
       </view>
     </view>
@@ -51,11 +79,21 @@
 
   <!-- 底部操作区：快捷按钮 + 输入框 -->
   <view class="bottom-panel">
+    <view wx:if="{{aiState === 'error' && retryQuestion}}" class="retry-bar">
+      <text class="retry-text">{{aiErrorText || '回答失败'}}</text>
+      <view class="retry-btn" bindtap="onRetry">重试</view>
+    </view>
+
     <scroll-view class="quick-scroll" scroll-x="true" enhanced="true" show-scrollbar="false">
       <view class="quick-row">
-        <view class="quick-pill pill-primary" bindtap="onImportRecords">📋 导入近期行为记录</view>
-        <view class="quick-pill" bindtap="onAskTasks">🎯 推荐居家观察任务</view>
-        <view class="quick-pill" bindtap="onCommonFaq">💡 常见居家疑问</view>
+        <view
+          class="quick-pill {{index === 0 ? 'pill-primary' : ''}}"
+          wx:for="{{quickPills}}"
+          wx:key="q"
+          data-q="{{item.q}}"
+          bindtap="onQuickAsk"
+        >{{item.q}}</view>
+        <view class="quick-pill" bindtap="onCommonFaq">常见居家疑问</view>
       </view>
     </scroll-view>
 
@@ -63,7 +101,7 @@
       <input
         class="chat-input"
         value="{{inputVal}}"
-        placeholder="输入想咨询的居家观察问题..."
+        placeholder="输入问题，例如：共同注意怎么观察？"
         placeholder-style="color:#8da4c7;"
         confirm-type="send"
         bindinput="onInput"

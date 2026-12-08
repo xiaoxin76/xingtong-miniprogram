@@ -72,7 +72,7 @@
     <view class="comm-article" wx:for="{{articles}}" wx:key="id" data-id="{{item.id}}" bindtap="onArticleTap">
       <view class="comm-article-inner">
         <view class="comm-article-cover-wrap">
-          <image class="comm-article-cover" src="{{item.cover}}" mode="{{item.coverMode || 'widthFix'}}" webp="true" data-id="{{item.id}}" binderror="onCoverError" />
+          <image class="comm-article-cover" src="{{item.cover}}" mode="{{item.coverMode || 'aspectFill'}}" webp="true" data-id="{{item.id}}" binderror="onCoverError" />
         </view>
         <view class="comm-article-main">
           <view class="comm-article-badge" wx:if="{{item.badge}}">{{item.badge}}</view>
@@ -92,5 +92,5 @@
     <view class="comm-circle-entry" bindtap="onCircleTap">家长交流 · 看看大家在聊什么 →</view>
     <view class="comm-note">内容仅供育儿参考，不替代专业医疗建议。</view>
   </view>
-  <star-assistant scene="community" />
+  <star-assistant scene="community" category="{{focusCategory}}" />
 </view>

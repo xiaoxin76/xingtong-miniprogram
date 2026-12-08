@@ -3,7 +3,7 @@
   "usingComponents": {
     "t-button": "tdesign-miniprogram/button/button",
     "t-date-time-picker": "tdesign-miniprogram/date-time-picker/date-time-picker",
-    "t-icon": "tdesign-miniprogram/icon/icon",
+    "t-icon": "/components/ti/ti",
     "t-input": "tdesign-miniprogram/input/input",
     "t-segmented": "tdesign-miniprogram/segmented/segmented",
     "t-stepper": "tdesign-miniprogram/stepper/stepper",

@@ -1,0 +1,1 @@
+<view class="ti" style="{{styleStr}}" bindtap="onTap"></view>

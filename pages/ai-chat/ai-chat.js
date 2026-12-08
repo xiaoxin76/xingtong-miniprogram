@@ -1,35 +1,44 @@
-const MODEL_PROVIDER = 'cloudbase'
-const MODEL_NAME = 'hy4-flash'
+// 星瞳小助手 · 完整对话页（第三阶段）
+//
+// 链路：本页 → utils/ai-client.js → 云函数 ai-chat → 模型服务
+// 上下文：behavior-data / behavior-stats（按儿童隔离）+ knowledge-search（站内科普）
+// 授权：ai-consent，未授权时只发问题文本，不发任何记录。
 
-const STORAGE_KEY = 'xingtong_ai_chat_history'
-const DISCLAIMER = '\n\n本内容仅为居家观察辅助参考，不能替代儿科医生、持证行为分析师、特教医师的专业评估。'
-
-const SYSTEM_PROMPT = `你是星瞳小程序的居家观察辅助助手，面向自闭症儿童家长、特教老师。
-【硬性约束，必须遵守】
-1. 你没有诊断资质，绝对不能给出自闭症确诊、严重程度判定、医学治疗方案，所有回答结尾标注：本内容仅为居家观察辅助参考，不能替代儿科医生、持证行为分析师、特教医师的专业评估。
-2. 语言温和、共情，避免专业晦涩术语，安抚家长情绪，不要制造焦虑。
-3. 如果用户上传了行为记录，优先基于记录内容分析行为表现、提示观察重点、给简单可落地的居家游戏/观察小任务；
-4. 回答简洁，分点清晰，不要长篇大论；
-5. 当用户问医疗、用药、确诊相关问题，礼貌引导用户前往正规医疗机构评估。
-
-你支持两种交互：
-① 用户直接自由对话提问；
-② 接收小程序传来的结构化行为记录数据，自动解读本次记录，给出观察建议、后续追踪方向。`
-
-const COMMON_QUESTIONS = [
-  '孩子平时叫名字不怎么回头，居家可以怎么温和引导？',
-  '孩子总喜欢重复开关灯或转车轮，需要强行制止吗？',
-  '如何在日常玩耍中增加孩子的眼神对视？',
-  '孩子突然情绪崩溃哭闹，家长第一步该怎么做？'
-]
+const app = getApp()
+const aiClient = require('../../utils/ai-client.js')
+const aiConsent = require('../../utils/ai-consent.js')
+const aiHistory = require('../../utils/ai-history.js')
+const knowledgeSearch = require('../../utils/knowledge-search.js')
+const behaviorData = require('../../utils/behavior-data.js')
+const behaviorStats = require('../../utils/behavior-stats.js')
 
 const WELCOME_MSG = {
   id: 'welcome',
   role: 'ai',
-  content: '你好，我是星瞳居家观察助手。你可以直接向我提问，也可以点击下方「导入近期行为记录」，让我结合记录帮你梳理观察重点与居家陪伴小任务。'
+  content: '我在。想聊聊孩子最近的记录，还是想弄懂某个观察问题？\n\n涉及记录的问题需要先授权，我会清楚告诉你用了哪些数据。'
 }
 
-const app = getApp()
+const COMMON_QUESTIONS = [
+  '孩子最近的行为记录有哪些变化？',
+  '共同注意应该观察哪些表现？',
+  '如何在家庭中开展呼名反应观察？',
+  '孩子不愿意参与互动怎么办？',
+  '最近有哪些行为还没有记录？',
+  '如何理解非语言沟通？'
+]
+
+const STATE_TEXT = {
+  idle: '',
+  listening: '我在听',
+  thinking: '思考中…',
+  answering: '正在回答…',
+  completed: '已回答',
+  error: '出错了'
+}
+
+function safeWelcome() {
+  return Object.assign({}, WELCOME_MSG)
+}
 
 Page({
   data: {
@@ -37,13 +46,61 @@ Page({
     inputVal: '',
     sending: false,
     scrollToId: '',
-    messages: [WELCOME_MSG]
+    messages: [safeWelcome()],
+    aiState: 'idle',
+    stateText: '',
+    aiConsentGranted: false,
+    aiErrorText: '',
+    retryQuestion: '',
+    pageIndex: 0,
+    hasMore: false,
+    loadingMore: false,
+    quickPills: []
   },
 
-  onLoad() {
+  onLoad(options) {
     const winInfo = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()
-    this.setData({ statusBarHeight: winInfo.statusBarHeight || 20 })
-    this.loadHistory()
+    this._scene = (options && options.scene) || 'chat'
+    this.setData({
+      statusBarHeight: winInfo.statusBarHeight || 20,
+      aiConsentGranted: aiConsent.isGranted()
+    })
+    this.loadLatestHistory()
+    this.refreshQuick()
+  },
+
+  // 快捷问题随真实数据变化，避免每次都是同一批
+  refreshQuick() {
+    const child = behaviorData.getCurrentChild()
+    const all = child
+      ? behaviorData.listLocalRecords({ childId: child.id, range: 'all' }).allRecords
+      : []
+    const stats = behaviorStats.buildStats(behaviorData.filterByRange(all, 'week'), {
+      range: 'week',
+      allRecords: all
+    })
+    const focus = behaviorStats.getModule(behaviorStats.inferFocusCategory(all))
+    let pills = []
+    if (stats.total) {
+      pills = [
+        { q: '最近有什么变化？' },
+        { q: '哪个分类记录比较多？' },
+        { q: '帮我总结本月记录。' }
+      ]
+    } else {
+      pills = [
+        { q: '今天可以从哪里开始观察？' },
+        { q: focus ? '「' + focus.short + '」应该怎么观察？' : '什么是共同注意？' },
+        { q: '孩子不愿意互动怎么办？' }
+      ]
+    }
+    this.setData({ quickPills: pills })
+  },
+
+  onQuickAsk(e) {
+    const question = e.currentTarget.dataset.q
+    if (!question || this.data.sending) return
+    this.send(question)
   },
 
   onBack() {
@@ -52,200 +109,297 @@ Page({
     })
   },
 
-  onInput(e) {
-    this.setData({ inputVal: e.detail.value })
+  /* ---------------- 历史（仅本机，分页） ---------------- */
+
+  loadLatestHistory() {
+    const page = aiHistory.getPage(0, aiHistory.PAGE_SIZE)
+    const messages = [safeWelcome()].concat(page.items.map((item) => ({
+      id: item.id,
+      role: item.role,
+      content: item.content,
+      articles: []
+    })))
+    this.setData({ messages: messages, pageIndex: 0, hasMore: page.hasMore }, () => this.scrollToBottom())
   },
 
-  // 读取历史对话
-  loadHistory() {
-    const saved = wx.getStorageSync(STORAGE_KEY)
-    if (Array.isArray(saved) && saved.length) {
-      this.setData({ messages: saved }, () => this.scrollToBottom())
-    }
-  },
-
-  // 保存历史对话（只保留最近 30 条）
-  saveHistory(messages) {
-    const clean = messages.slice(-30).map(m => ({
-      id: m.id,
-      role: m.role,
-      content: m.content,
-      prompt: m.prompt || '',
-      tag: m.tag || ''
-    }))
-    wx.setStorageSync(STORAGE_KEY, clean)
-  },
-
-  // 读取当前孩子及近期行为记录（与数据分析页同源）
-  getRecentRecordsContext() {
-    const g = (app && app.globalData) || {}
-    const children = g.children || wx.getStorageSync('children') || []
-    const currentChildId = g.currentChildId || wx.getStorageSync('currentChildId')
-    const child = g.currentChild || children.find(c => c.id === currentChildId) || children[0] || { nickname: '星星', age: 6 }
-
-    const allRecords = g.records || wx.getStorageSync('records') || []
-    const records = currentChildId
-      ? allRecords.filter(r => !r.childId || r.childId === currentChildId)
-      : allRecords
-
-    const recent = [...records]
-      .sort((a, b) => new Date(b.createdAt || b.timestamp || b.date || 0) - new Date(a.createdAt || a.timestamp || a.date || 0))
-      .slice(0, 8)
-
-    return { child, recent }
-  },
-
-  // 快捷按钮 1：一键导入近期行为记录
-  onImportRecords() {
-    if (this.data.sending) return
-    const { child, recent } = this.getRecentRecordsContext()
-
-    if (!recent.length) {
-      wx.showToast({ title: '暂无可导入的行为记录', icon: 'none' })
+  onLoadMore() {
+    if (this.data.loadingMore || !this.data.hasMore) return
+    const next = this.data.pageIndex + 1
+    const page = aiHistory.getPage(next, aiHistory.PAGE_SIZE)
+    if (!page.items.length) {
+      this.setData({ hasMore: false })
       return
     }
-
-    const lines = recent.map((r, i) => {
-      const cat = r.module || r.category || r.moduleId || '未分类'
-      const status = r.status || r.result || '已记录'
-      const scene = r.scene || r.sceneName || '家庭'
-      const detail = r.behavior || r.itemTitle || r.note || r.remark || ''
-      const dateStr = String(r.date || r.createdAt || '').slice(0, 10)
-      return `${i + 1}. [${dateStr || '近期'}] 类别：${cat}｜状态：${status}｜场景：${scene}${detail ? '｜备注：' + detail : ''}`
-    }).join('\n')
-
-    const childName = child.nickname || child.name || '宝宝'
-    const childAge = child.ageText || (child.age ? `${child.age}岁` : '')
-
-    const promptForAI = `请帮我分析孩子「${childName}${childAge ? '，' + childAge : ''}」最近的 ${recent.length} 条居家行为观察记录：\n${lines}\n\n请按以下结构给出简洁建议：\n1. 近期观察特点梳理\n2. 接下来重点观察方向\n3. 2个简单可落地的居家互动小游戏`
-    const displayText = `已导入「${childName}」最近 ${recent.length} 条行为记录，请帮我解读并给出居家引导建议。`
-
-    this.sendToModel(promptForAI, displayText, `已同步 ${recent.length} 条行为记录`)
+    this.setData({ loadingMore: true })
+    const messages = this.data.messages.slice()
+    const insertAt = messages.length && messages[0].id === 'welcome' ? 1 : 0
+    const older = page.items.map((item) => ({
+      id: item.id,
+      role: item.role,
+      content: item.content,
+      articles: []
+    }))
+    messages.splice.apply(messages, [insertAt, 0].concat(older))
+    this.setData({
+      messages: messages,
+      pageIndex: next,
+      hasMore: page.hasMore,
+      loadingMore: false
+    })
   },
 
-  // 快捷按钮 2：推荐观察任务
-  onAskTasks() {
-    if (this.data.sending) return
-    const { child, recent } = this.getRecentRecordsContext()
-    const childName = child.nickname || child.name || '孩子'
-    const prompt = `请结合「${childName}」目前的居家观察情况（已有 ${recent.length} 条记录），推荐 3 个本周可以在客厅或日常作息中完成的简单观察与亲子互动小任务，每个任务用 1~2 句话说明怎么做、观察什么。`
-    this.sendToModel(prompt, '请帮我推荐本周可执行的居家观察小任务')
-  },
-
-  // 快捷按钮 3：常见居家疑问
-  onCommonFaq() {
-    if (this.data.sending) return
-    wx.showActionSheet({
-      itemList: COMMON_QUESTIONS,
-      success: res => {
-        const q = COMMON_QUESTIONS[res.tapIndex]
-        if (q) this.sendToModel(q, q)
+  onClearHistory() {
+    wx.showModal({
+      title: '清空对话',
+      content: '将删除本机保存的对话历史，行为记录不受影响。',
+      confirmColor: '#F26161',
+      success: (res) => {
+        if (!res.confirm) return
+        aiHistory.clear()
+        this.setData({
+          messages: [safeWelcome()],
+          pageIndex: 0,
+          hasMore: false,
+          aiState: 'idle',
+          stateText: '',
+          retryQuestion: '',
+          aiErrorText: ''
+        })
       }
     })
   },
 
-  // 手动发送
+  /* ---------------- 授权 ---------------- */
+
+  onGrantConsent() {
+    wx.showModal({
+      title: '允许星瞳使用行为记录？',
+      content: aiConsent.CONSENT_TEXT,
+      confirmText: '允许',
+      cancelText: '暂不',
+      success: (res) => {
+        if (res.confirm) {
+          aiConsent.grant()
+          this.setData({ aiConsentGranted: true })
+          this.pushAI('已授权，现在可以结合记录回答。撤回入口在「我的 - AI 数据授权」。')
+        } else {
+          this.pushAI('已选择暂不授权，我会只回答一般性问题，不读取孩子的记录。')
+        }
+      }
+    })
+  },
+
+  onRevokeConsent() {
+    wx.showModal({
+      title: '撤销 AI 数据授权',
+      content: '撤销后不再读取任何行为记录，只回答一般性问题。',
+      confirmColor: '#F26161',
+      success: (res) => {
+        if (!res.confirm) return
+        aiConsent.revoke()
+        this.setData({ aiConsentGranted: false })
+        this.pushAI('已撤销授权，后续回答不会使用任何记录数据。')
+      }
+    })
+  },
+
+  /* ---------------- 上下文 ---------------- */
+
+  buildAskContext() {
+    const child = behaviorData.getCurrentChild()
+    const consent = aiConsent.isGranted()
+    const all = child
+      ? behaviorData.listLocalRecords({ childId: child.id, range: 'all' }).allRecords
+      : []
+    const range = 'week'
+    const ranged = behaviorData.filterByRange(all, range)
+    const stats = behaviorStats.buildStats(ranged, { range: range, allRecords: all })
+    const records = consent ? ranged.slice(0, 5).map((record) => {
+      const mod = behaviorStats.getModule(record.dimensionId)
+      return {
+        category: mod ? mod.name : '未分类',
+        indicatorName: record.indicatorName,
+        scene: record.scene || '',
+        date: behaviorData.toDateKey(record.occurredAt),
+        count: record.count,
+        status: record.status === 'OBSERVED' ? '已观察到' : '未观察到'
+      }
+    }) : []
+    return {
+      child: child,
+      consent: consent,
+      stats: stats,
+      records: records,
+      range: range,
+      ageText: child && app.getChildAge ? app.getChildAge(child) : '',
+      summary: behaviorStats.buildPromptSummary(stats)
+    }
+  },
+
+  /* ---------------- 发送 ---------------- */
+
+  onInput(e) {
+    this.setData({ inputVal: e.detail.value })
+  },
+
   onSend() {
-    const text = (this.data.inputVal || '').trim()
+    const text = String(this.data.inputVal || '').trim()
     if (!text || this.data.sending) return
     this.setData({ inputVal: '' })
-    this.sendToModel(text, text)
+    this.send(text)
   },
 
-  // 组装多轮对话上下文（系统提示词 + 最近 8 条消息）
-  buildModelMessages(promptText) {
-    const history = this.data.messages
-      .filter(m => m.id !== 'welcome' && m.content)
-      .slice(-8)
-      .map(m => ({
-        role: m.role === 'user' ? 'user' : 'assistant',
-        content: m.role === 'user' && m.prompt ? m.prompt : m.content
-      }))
-
-    return [
-      { role: 'system', content: SYSTEM_PROMPT },
-      ...history,
-      { role: 'user', content: promptText }
-    ]
+  onRetry() {
+    const question = this.data.retryQuestion
+    if (!question || this.data.sending) return
+    this.send(question)
   },
 
-  // 核心：直连微信云开发原生生文模型（流式输出）
-  async sendToModel(promptText, displayText, tag = '') {
-    if (!wx.cloud || !wx.cloud.extend || !wx.cloud.extend.AI) {
+  onImportRecords() {
+    if (this.data.sending) return
+    if (!aiConsent.isGranted()) {
       wx.showModal({
-        title: '云开发 AI 未就绪',
-        content: '请确认基础库版本在 3.7.1 以上，且 app.js 已调用 wx.cloud.init。',
-        showCancel: false
+        title: '需要先授权',
+        content: '结合记录回答前，需要你先授权我读取记录；不会发送姓名、头像和备注。',
+        confirmText: '去授权',
+        success: (res) => {
+          if (res.confirm) this.onGrantConsent()
+        }
       })
       return
     }
-
-    const requestMessages = this.buildModelMessages(promptText)
-
-    const userMsg = {
-      id: `u_${Date.now()}`,
-      role: 'user',
-      content: displayText,
-      prompt: promptText,
-      tag
+    const { records } = this.buildAskContext()
+    if (!records.length) {
+      this.pushAI('最近 7 天还没有可用的行为记录，先在「行为记录」完成一次观察吧。')
+      return
     }
-    const aiMsg = {
-      id: `a_${Date.now() + 1}`,
-      role: 'ai',
-      content: '',
-      streaming: true
-    }
+    this.send('请结合我最近 7 天的行为记录，帮我梳理观察重点和下一步可以留意的方向。')
+  },
 
-    const aiIdx = this.data.messages.length + 1
-    this.setData({
-      sending: true,
-      messages: [...this.data.messages, userMsg, aiMsg]
-    }, () => this.scrollToBottom())
+  onAskTasks() {
+    if (this.data.sending) return
+    this.send('请结合我最近的记录情况，推荐 2~3 个本周可以在家里完成的观察小任务，并说明观察什么。')
+  },
 
-    try {
-      const model = wx.cloud.extend.AI.createModel(MODEL_PROVIDER)
-      const res = await model.streamText({
-        data: {
-          model: MODEL_NAME,
-          messages: requestMessages
-        }
-      })
-
-      let fullText = ''
-      for await (const chunk of res.textStream) {
-        fullText += chunk
-        fullText = fullText.replace(/\*\*/g, '').replace(/^#+\s*/gm, '')
-        this.setData({
-          [`messages[${aiIdx}].content`]: fullText
-        })
-        this.scrollToBottom()
+  onCommonFaq() {
+    if (this.data.sending) return
+    wx.showActionSheet({
+      itemList: COMMON_QUESTIONS,
+      success: (res) => {
+        const question = COMMON_QUESTIONS[res.tapIndex]
+        if (question) this.send(question)
       }
+    })
+  },
 
-      // 兜底：若回复未包含免责声明，自动补全
-      if (fullText && !fullText.includes('辅助参考')) {
-        fullText += DISCLAIMER
-      }
-
-      const finalText = fullText || '暂时没有收到回复，请稍后再试一次。'
-      this.setData({
-        [`messages[${aiIdx}].content`]: finalText,
-        [`messages[${aiIdx}].streaming`]: false,
-        sending: false
-      }, () => {
-        this.saveHistory(this.data.messages)
-        this.scrollToBottom()
-      })
-    } catch (err) {
-      console.error('生文模型调用失败:', err)
-      this.setData({
-        [`messages[${aiIdx}].content`]: '调用失败，请确认已在云开发控制台开启 hy4-flash 开关并检查网络连接。',
-        [`messages[${aiIdx}].streaming`]: false,
-        sending: false
-      })
+  setAIState(state) {
+    this.setData({ aiState: state, stateText: STATE_TEXT[state] || '' })
+    if (state === 'completed') {
+      if (this._idleTimer) clearTimeout(this._idleTimer)
+      this._idleTimer = setTimeout(() => {
+        if (this.data.aiState === 'completed') this.setAIState('idle')
+      }, 2200)
     }
   },
 
+  pushAI(content) {
+    this.setData({
+      messages: this.data.messages.concat([{
+        id: 'a_' + Date.now(),
+        role: 'ai',
+        content: content,
+        articles: []
+      }])
+    }, () => this.scrollToBottom())
+  },
+
+  async send(question) {
+    if (this.data.sending) return
+    const text = String(question || '').trim()
+    if (!text) return
+
+    const ask = this.buildAskContext()
+    const history = aiHistory.forModel(6)
+    const aiIndex = this.data.messages.length + 1
+    const userMsg = { id: 'u_' + Date.now(), role: 'user', content: text }
+    const aiMsg = { id: 'a_' + (Date.now() + 1), role: 'ai', content: '', streaming: true, articles: [] }
+
+    this.setData({
+      sending: true,
+      retryQuestion: '',
+      aiErrorText: '',
+      messages: this.data.messages.concat([userMsg, aiMsg])
+    }, () => this.scrollToBottom())
+    this.setAIState('thinking')
+
+    let articles = []
+    try {
+      articles = await knowledgeSearch.search(text)
+    } catch (e) {
+      articles = []
+    }
+
+    const res = await aiClient.chat({
+      scene: this._scene || 'chat',
+      question: text,
+      history: history,
+      consent: ask.consent,
+      childId: ask.child ? ask.child.id : '',
+      ageText: ask.ageText,
+      stats: ask.stats,
+      records: ask.records,
+      retrieval: articles,
+      summary: ask.summary,
+      onDelta: (partial) => {
+        this.setAIState('answering')
+        this.setData({ ['messages[' + aiIndex + '].content']: partial })
+        this.scrollToBottom()
+      }
+    })
+
+    if (res.ok) {
+      // V2：不再机械追加免责声明，由提示词按问题类型决定是否提示
+      const finalText = res.answer
+      aiHistory.append({ id: userMsg.id, role: 'user', content: text, scene: this._scene || 'chat' })
+      aiHistory.append({
+        id: aiMsg.id,
+        role: 'ai',
+        content: finalText,
+        scene: this._scene || 'chat',
+        articleIds: (res.articles || []).map((item) => item.id)
+      })
+      this.setData({
+        ['messages[' + aiIndex + '].content']: finalText,
+        ['messages[' + aiIndex + '].streaming']: false,
+        ['messages[' + aiIndex + '].articles']: res.articles || [],
+        sending: false,
+        retryQuestion: '',
+        hasMore: true
+      }, () => this.scrollToBottom())
+      this.setAIState('completed')
+      return
+    }
+
+    const message = res.message || aiClient.describeError(res.code)
+    this.setData({
+      ['messages[' + aiIndex + '].content']: message,
+      ['messages[' + aiIndex + '].streaming']: false,
+      sending: false,
+      aiErrorText: message,
+      retryQuestion: text
+    }, () => this.scrollToBottom())
+    this.setAIState('error')
+  },
+
+  onArticleTap(e) {
+    const url = e.currentTarget.dataset.url
+    if (url) wx.navigateTo({ url: url })
+  },
+
   scrollToBottom() {
-    this.setData({ scrollToId: 'msg-bottom' })
+    this.setData({ scrollToId: '' })
+    const done = () => this.setData({ scrollToId: 'msg-bottom' })
+    if (wx.nextTick) wx.nextTick(done)
+    else setTimeout(done, 30)
   }
 })

@@ -1,6 +1,9 @@
 const data = require('../../utils/community-data.js')
 const api = require('../../utils/community-api.js')
 const assets = require('../../utils/assets.js')
+const app = getApp()
+const behaviorData = require('../../utils/behavior-data.js')
+const behaviorStats = require('../../utils/behavior-stats.js')
 
 // 首页分类入口：第四个「问题应对」替换为「家长交流」，直接进入交流圈
 const ENTRY_CATEGORIES = data.CATEGORIES.map(function (cat) {
@@ -20,7 +23,9 @@ Page({
     assets: assets.getAssetMap(),
     categories: ENTRY_CATEGORIES,
     banners: [],
-    articles: []
+    articles: [],
+    // 当前关注的行为分类：由近期真实记录推断，供星瞳助手推荐科普
+    focusCategory: ''
   },
 
   onLoad() {
@@ -60,8 +65,17 @@ Page({
       // 轮播已展示前 3 篇，「家长都在读」从第 4 篇开始，避免重复
       articles: all.slice(3),
       // 分类入口固定 4 个，不随文章数量增减，保证布局稳定
-      categories: ENTRY_CATEGORIES
+      categories: ENTRY_CATEGORIES,
+      focusCategory: this.resolveFocusCategory()
     })
+  },
+
+  // 只读取当前儿童最近 30 天的真实记录，推断当前关注分类；无记录时返回空
+  resolveFocusCategory() {
+    const child = app && app.getCurrentChild ? app.getCurrentChild() : null
+    if (!child) return ''
+    const local = behaviorData.listLocalRecords({ childId: child.id, range: 'month' })
+    return behaviorStats.inferFocusCategory(local.allRecords || [])
   },
 
   onSearchTap() {

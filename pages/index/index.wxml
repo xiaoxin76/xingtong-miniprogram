@@ -1,103 +1,73 @@
-<view class="home-canvas">
-
-  <!-- ===== 星空背景 ===== -->
-  <view class="sky-glow glow-a"></view>
-  <view class="sky-glow glow-b"></view>
-  <view class="star star-1">✦</view>
-  <view class="star star-2">✧</view>
-  <view class="star star-3">✦</view>
-  <view class="star star-4">·</view>
-  <view class="star star-5">✧</view>
-  <view class="star star-6">✦</view>
-
-  <!-- ===== 顶部：云朵 + 泡泡里的孩子 ===== -->
-  <view class="hero-layer" style="padding-top: {{statusBarHeight}}px;">
-    <view class="brand-row">
-      <text class="brand">星瞳守护</text>
-    </view>
-    <view class="hero-cloud">
-      <image class="ip-bubble" src="{{assets.starBubble}}" mode="widthFix" style="position: relative; left: -1rpx; top: -8rpx"></image>
-    </view>
+<view class="home">
+  <!-- ===== 背景装饰：云与星光 ===== -->
+  <view class="bg-deco">
+    <view class="cloud cloud-a"></view>
+    <view class="cloud cloud-b"></view>
+    <view class="cloud cloud-c"></view>
+    <text class="spark spark-1">✦</text>
+    <text class="spark spark-2">✧</text>
+    <text class="spark spark-3">✦</text>
+    <text class="spark spark-4">✧</text>
   </view>
 
-  <!-- ===== 贴纸卡片区 ===== -->
-  <view class="sticker-section">
+  <!-- ===== 顶部标题 ===== -->
+  <view class="home-head" style="padding-top: {{statusBarHeight}}px;">
+    <text class="brand">星瞳守护</text>
+  </view>
 
-    <!-- 行为记录（顶部大卡） -->
-    <view class="sticker-card sticker-card--wide">
-      <image class="card-frame" src="{{assets.frameWide}}" mode="scaleToFill"></image>
-      <image
-        class="kid-art kid-art--record"
-        src="{{assets.stickerRecord}}"
-        mode="aspectFit"
-        style="left: 428rpx; top: -31rpx; width: 270rpx; height: 300rpx; position: absolute; display: block; box-sizing: border-box"
-      ></image>
-      <view
-        class="sticker-copy sticker-copy--wide"
-        style="left: 226rpx; top: 60rpx; width: 400rpx; position: absolute"
-      >
-        <text class="sticker-title">行为记录</text>
-        <text class="sticker-desc">记录孩子每一次成长</text>
-        <view
-          class="sticker-btn"
-          data-url="/pages/records/records"
-          data-tab="true"
-          bindtap="onEntryTap"
-        >去记录</view>
+  <!-- ===== 主视觉：泡泡里的孩子 ===== -->
+  <view class="hero">
+    <image style="width: 481rpx; height: 485rpx; display: block; box-sizing: border-box" class="hero-img" src="{{assets.heroBubble}}" mode="aspectFit" />
+  </view>
+
+  <!-- ===== 功能入口卡片 ===== -->
+  <view class="entry-list">
+
+    <!-- 行为记录（大卡） -->
+    <view
+      class="entry-card entry-card--primary"
+      bindtap="onEntryTap"
+      data-url="/pages/records/records"
+      data-tab="true"
+    >
+      <view class="entry-copy">
+        <text class="entry-title">行为记录</text>
+        <text class="entry-desc">记录孩子每一次成长</text>
+        <view class="entry-btn">去记录<text class="entry-arrow">›</text></view>
       </view>
+      <image style="width: 247rpx; height: 312rpx; display: block; box-sizing: border-box; left: 425rpx; top: 4rpx; position: absolute" class="entry-art entry-art--primary" src="{{assets.stickerRecord}}" mode="aspectFit" />
     </view>
 
-    <!-- 观察任务 / 数据分析（并列） -->
-    <view class="sticker-pair">
-
+    <!-- 科普圈 / 数据分析（并列） -->
+    <view class="entry-pair">
       <view
-        class="sticker-card sticker-card--small"
+        class="entry-card entry-card--half"
         bindtap="onEntryTap"
         data-url="/pages/community/community"
         data-tab="true"
       >
-        <image class="card-frame" src="/assets/cards/frame-record.png" mode="scaleToFill"></image>
-        <image
-          class="kid-art kid-art--small kid-art--flip"
-          src="{{assets.stickerTask}}"
-          mode="aspectFit"
-          style="left: 8rpx; top: -45rpx; width: 160rpx; height: 160rpx; position: absolute"
-        ></image>
-        <view
-          class="sticker-copy sticker-copy--small"
-          style="left: 0rpx; top: 116rpx; width: 100%; position: absolute"
-        >
-          <text class="sticker-title sticker-title--small">科普圈</text>
-          <text class="sticker-desc sticker-desc--small">帮你了解更多科学知识</text>
-        
+        <view class="entry-copy">
+          <text class="entry-title entry-title--sm">科普圈</text>
+          <text class="entry-desc entry-desc--sm">帮你了解更多科学知识</text>
         </view>
+        <image style="position: absolute; left: 110rpx; top: 120rpx" class="entry-art entry-art--half" src="{{assets.stickerTask}}" mode="aspectFit" />
       </view>
 
       <view
-        class="sticker-card sticker-card--small"
+        class="entry-card entry-card--half"
         bindtap="onEntryTap"
         data-url="/pages/stats/stats"
         data-tab="true"
       >
-        <image class="card-frame" src="{{assets.frameStats}}" mode="scaleToFill"></image>
-        <image
-          class="kid-art kid-art--small"
-          src="{{assets.stickerStats}}"
-          mode="aspectFit"
-          style="left: 166rpx; top: -54rpx; width: 170rpx; height: 170rpx; position: absolute"
-        ></image>
-        <view
-          class="sticker-copy sticker-copy--small"
-          style="left: 0rpx; top: 116rpx; width: 100%; position: absolute"
-        >
-          <text class="sticker-title sticker-title--small">数据分析</text>
-          <text class="sticker-desc sticker-desc--small">用数据看见成长趋势</text>
-         
+        <view class="entry-copy">
+          <text class="entry-title entry-title--sm">数据分析</text>
+          <text class="entry-desc entry-desc--sm">用数据看见成长趋势</text>
         </view>
+        <image style="position: absolute; left: 110rpx; top: 120rpx" class="entry-art entry-art--half" src="{{assets.stickerStats}}" mode="aspectFit" />
       </view>
-
     </view>
 
   </view>
+
   <star-assistant scene="index" />
 </view>

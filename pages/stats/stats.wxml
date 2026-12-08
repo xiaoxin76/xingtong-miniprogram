@@ -1,15 +1,11 @@
 <view class="stats-page">
-  <!-- 顶部：与星瞳科普一致的小人 + 居中标题 -->
+  <!-- 顶部：与「星瞳科普」一致的标题样式 + 周期切换 -->
   <view class="stats-head" style="padding-top: {{statusBarHeight}}px;">
-    <view class="head-inner">
-      <image class="head-star" src="{{assets.starBubble}}" mode="aspectFit" style="width: 56rpx; height: 56rpx;" lazy-load="{{false}}" />
-      <text class="page-title">数据分析</text>
-    </view>
-    <view class="head-sub">
-      <text class="child-sub">{{child.nickname}}{{ageText ? ' · ' + ageText : ''}}{{isMock ? '（演示数据）' : ''}}</text>
+    <view class="stats-head-inner">
+      <image class="stats-star" src="/assets/assistant/ip-star-bubble.png" mode="aspectFit" />
+      <text class="stats-page-title">数据分析</text>
     </view>
 
-    <!-- 日 / 周 / 月 / 年 分段切换 -->
     <view class="seg-bar">
       <view class="seg-item {{currentTab === 'day' ? 'active' : ''}}" bindtap="switchTab" data-tab="day">日</view>
       <view class="seg-item {{currentTab === 'week' ? 'active' : ''}}" bindtap="switchTab" data-tab="week">周</view>
@@ -19,7 +15,7 @@
   </view>
 
   <view class="stats-body">
-    <!-- 核心指标：醒目大数字 -->
+    <!-- 核心指标 -->
     <view class="hero-card">
       <view class="hero-head">
         <text class="hero-period">{{periodLabel}}</text>
@@ -52,69 +48,69 @@
       </view>
     </view>
 
-    <!-- AI 观察助手入口 -->
-    <view class="ai-entry" bindtap="onOpenAI">
-      <view class="ai-entry-icon">✨</view>
-      <view class="ai-entry-main">
-        <text class="ai-entry-title">AI 观察助手</text>
-        <text class="ai-entry-sub">结合本页观察记录，聊聊孩子最近的表现</text>
+    <!-- AI 观察助手 -->
+    <view class="ai-card" bindtap="onOpenAI">
+      <view class="ai-icon">
+        <t-icon name="chat-bubble" size="34rpx" color="#E08A2E" />
       </view>
-      <view class="ai-entry-go">去聊聊 ›</view>
+      <view class="ai-main">
+        <text class="ai-title">AI 观察助手</text>
+        <text class="ai-sub">结合本页观察记录，聊聊孩子最近的表现</text>
+      </view>
+      <t-icon name="chevron-right" size="32rpx" color="#B4C2D4" />
     </view>
 
-    <!-- 趋势折线图 -->
+    <!-- 四大类别 -->
+    <view class="section-head">
+      <text class="section-title">行为类别</text>
+      <text class="section-more">{{summary.activeModules}}/4 已记录</text>
+    </view>
+    <view class="mod-grid">
+      <view
+        class="mod-card {{currentCat === item.id ? 'is-active' : ''}}"
+        wx:for="{{modules}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="switchCategory"
+      >
+        <view class="mod-top">
+          <view class="mod-icon">
+            <t-icon name="{{item.icon}}" size="34rpx" color="#1E5DB8" />
+          </view>
+          <text class="mod-id">{{item.id}}</text>
+        </view>
+        <text class="mod-name">{{item.name}}</text>
+        <text class="mod-desc">{{item.desc}}</text>
+        <view class="mod-foot">
+          <text class="mod-count">{{item.total}} 次</text>
+          <text class="mod-pct">{{item.percent}}%</text>
+        </view>
+        <view class="mod-track">
+          <view class="mod-fill" style="width: {{item.percent}}%; background: {{item.color}};"></view>
+        </view>
+      </view>
+    </view>
+    <view class="mod-hint">点击类别查看对应趋势，再点一次恢复全部类别</view>
+
+    <!-- 行为趋势 -->
     <view class="card">
       <view class="card-head">
-        <text class="card-title">{{trendTitle}}</text>
-        <text class="card-sub">{{currentTab === 'day' ? '今天' : periodLabel}}</text>
+        <view class="card-head-main">
+          <text class="card-title">行为趋势</text>
+          <text class="card-sub">{{currentCatName}} · {{trendTitle}}</text>
+        </view>
+        <text wx:if="{{currentCat !== 'all'}}" class="card-link" bindtap="onResetCategory">全部 ›</text>
       </view>
-
-      <scroll-view scroll-x class="pill-scroll">
-        <view
-          wx:for="{{categoryTabs}}"
-          wx:key="id"
-          class="pill {{currentCat === item.id ? 'pill-active' : ''}}"
-          bindtap="switchCategory"
-          data-id="{{item.id}}"
-        >{{item.shortName}}</view>
-      </scroll-view>
-
-      <canvas type="2d" id="trendCanvas" class="trend-canvas"></canvas>
+      <view class="trend-canvas-wrap">
+        <!-- 用图片展示：canvas 是原生组件，会盖在自定义 tabBar 之上 -->
+        <image wx:if="{{chartImage}}" class="trend-canvas" src="{{chartImage}}" mode="scaleToFill" />
+        <canvas wx:if="{{chartVisible}}" type="2d" id="trendCanvas" class="trend-canvas-offscreen"></canvas>
+      </view>
+      <view wx:if="{{trendSparse}}" class="trend-hint">目前只有最近一个周期有记录，曲线才会在末端翘起来；多记录几周后趋势会更有参考价值。</view>
       <view wx:if="{{summary.totalRecords === 0}}" class="empty-line">当前周期暂无观察记录</view>
     </view>
 
-    <!-- 四大类别分布：一行一类别，点击切换趋势 -->
-    <view class="card">
-      <view class="card-head">
-        <text class="card-title">类别分布</text>
-        <text class="card-sub">点击切换趋势</text>
-      </view>
-      <view
-        class="cat-row {{currentCat === item.id ? 'cat-row-active' : ''}}"
-        wx:for="{{modules}}"
-        wx:key="id"
-        bindtap="switchCategory"
-        data-id="{{item.id}}"
-      >
-        <view class="cat-line">
-          <view class="cat-name-wrap">
-            <text class="cat-dot" style="background: {{item.color}};"></text>
-            <text class="cat-code">{{item.id}}</text>
-            <text class="cat-name">{{item.name}}</text>
-          </view>
-          <view class="cat-num-wrap">
-            <text class="cat-num">{{item.total}}</text>
-            <text class="cat-pct">{{item.percent}}%</text>
-          </view>
-        </view>
-        <view class="cat-track">
-          <view class="cat-fill" style="width: {{item.percent}}%; background: {{item.color}};"></view>
-        </view>
-        <view class="cat-meta">观察到 {{item.observed}} · 未观察到 {{item.notObserved}} · 不适用 {{item.other}}</view>
-      </view>
-    </view>
-
-    <!-- 观察场景 -->
+    <!-- 场景分布 -->
     <view class="card">
       <view class="card-head">
         <text class="card-title">场景分布</text>
@@ -131,15 +127,45 @@
       <view wx:else class="empty-line">当前周期暂无场景记录</view>
     </view>
 
-    <!-- 客观记录小结 -->
+    <!-- 最近记录 -->
+    <view class="card">
+      <view class="card-head">
+        <text class="card-title">最近记录</text>
+        <text class="card-link" bindtap="onHistory">查看全部 ›</text>
+      </view>
+      <view wx:if="{{recentRecords.length}}">
+        <view
+          class="recent-item"
+          wx:for="{{recentRecords}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="onRecordTap"
+        >
+          <view class="recent-dot" style="background: {{item.moduleColor}};"></view>
+          <view class="recent-main">
+            <text class="recent-name">{{item.indicatorName}}</text>
+            <text class="recent-meta">{{item.timeText}} · {{item.moduleLabel}}{{item.observationResultLabel ? ' · ' + item.observationResultLabel : ''}}</text>
+          </view>
+          <t-icon name="chevron-right" size="30rpx" color="#C0CDDC" />
+        </view>
+      </view>
+      <view wx:else class="empty-recent">还没有记录，开始记录孩子的第一次小发现吧。</view>
+    </view>
+
+    <!-- 本期小结 -->
     <view class="card">
       <view class="card-head">
         <text class="card-title">本期小结</text>
-        <text class="card-link" bindtap="onTrend">更多趋势 ›</text>
+        <text wx:if="{{sampleNote}}" class="section-more">样本不足</text>
+        <text wx:else class="card-link" bindtap="onTrend">更多趋势 ›</text>
       </view>
-      <text class="tip-content">{{insight}}</text>
+      <view wx:if="{{insightLines.length}}" class="insight-list">
+        <view class="insight-line" wx:for="{{insightLines}}" wx:key="*this">{{item}}</view>
+      </view>
+      <text wx:else class="tip-content">{{insight}}</text>
       <text class="disclaimer">注：本页仅客观展示观察记录的频次、覆盖情况与时间变化，不用于风险分级或医学诊断。</text>
     </view>
   </view>
-  <star-assistant scene="stats" />
+
+  <star-assistant scene="stats" period="{{currentTab}}" bind:panelchange="onAssistantPanel" />
 </view>

@@ -1,5 +1,4 @@
 const app = getApp()
-const assetMap = require('../../utils/assets.js').getAssetMap()
 
 const pad = (n) => (n < 10 ? '0' + n : '' + n)
 const nowLocal = () => {
@@ -12,27 +11,49 @@ const observationConfig = require('../../utils/observation-config.js')
 const OBSERVATION_RESULTS = observationConfig.STATUSES
 
 const MODULE_UI = {
-  '01': { subtitle: '共同注意、社交回应与模仿', icon: 'chat-bubble' },
-  '02': { subtitle: '眼神、表情、手势与信号整合', icon: 'view-list' },
-  '03': { subtitle: '主动发起、轮流合作与同伴互动', icon: 'home' },
-  '04': { subtitle: '重复行为、固定安排与感觉反应', icon: 'error-circle' }
+  '01': {
+    name: '社会情感互动',
+    subtitle: '共同注意、呼名反应、情绪分享、模仿',
+    icon: 'chat-bubble',
+    color: '#2E6CD4'
+  },
+  '02': {
+    name: '非语言沟通',
+    subtitle: '目光接触、面部表情、手势与语言协调',
+    icon: 'view-list',
+    color: '#5C93E8'
+  },
+  '03': {
+    name: '同伴交往与合作游戏',
+    subtitle: '社交主动性、社交应答、同伴兴趣、合作游戏',
+    icon: 'home',
+    color: '#8FBBF3'
+  },
+  '04': {
+    name: '重复行为与感觉反应',
+    subtitle: '重复动作、固定玩法、局限兴趣、声音和触觉反应',
+    icon: 'error-circle',
+    color: '#F5A623'
+  }
 }
 
 const CATEGORIES = observationConfig.MODULES.map((m) =>
-  Object.assign({}, m, MODULE_UI[m.id] || { subtitle: '', icon: 'view-list' })
+  Object.assign({}, m, MODULE_UI[m.id] || { subtitle: '', icon: 'view-list', color: '#94A6BA' })
 )
+
+function moduleIdOf(record) {
+  const raw = String(record.moduleId || record.dimensionId || '')
+  return CATEGORIES.some((c) => c.id === raw) ? raw : ''
+}
+
+function firstLine(text) {
+  return String(text || '').split('\n')[0].trim()
+}
 
 Page({
   data: {
     statusBarHeight: 20,
-    isMock: true,
-    assets: assetMap,
     segmentValue: 0,
-    segmentOptions: [
-      { label: '分类记录', value: 0 },
-      { label: '手动记录', value: 1 },
-      { label: '最近记录', value: 2 }
-    ],
     categories: CATEGORIES,
     activeCategory: '',
     activeCategoryName: '',
@@ -51,8 +72,6 @@ Page({
     indicators: [],
     scenes: ['家庭', '幼儿园', '医院', '户外', '其他'],
     textareaAutosize: { minHeight: 80, maxHeight: 160 },
-    child: null,
-    ageText: '',
     showDate: false,
     editingId: '',
     form: {
@@ -67,7 +86,9 @@ Page({
       note: ''
     },
     recentRecords: [],
-    quickItems: []
+    quickItems: [],
+    detailVisible: false,
+    detailRecord: null
   },
 
   onLoad() {
@@ -90,7 +111,6 @@ Page({
   },
 
   refresh() {
-    const child = app.getCurrentChild() || { nickname: '未选择档案', avatarText: '?' }
     const dimIndicators = app.globalData.indicators.filter((i) => i.dimensionId === this.data.form.dimensionId)
     const prevCounts = {}
     this.data.quickItems.forEach((q) => { prevCounts[q.id] = q.count })
@@ -101,18 +121,19 @@ Page({
     }))
     const dimMap = {}
     app.globalData.dimensions.forEach((d) => { dimMap[d.id] = d })
-    const recentRecords = app.getRecords().slice(0, 6).map((r) => {
+    const recentRecords = app.getRecords().slice(0, 3).map((r) => {
       const dim = dimMap[r.dimensionId]
+      const mid = moduleIdOf(r)
+      const cat = mid ? CATEGORIES.filter((c) => c.id === mid)[0] : null
+      const desc = firstLine(r.note) || r.observationResultLabel || r.scene || '日常观察'
       return Object.assign({}, r, {
         timeText: app.formatTime(r.occurredAt),
-        dimensionName: dim ? dim.name : '未分类',
-        dimensionColor: dim ? dim.color : '#94A6BA'
+        moduleLabel: cat ? cat.id + ' ' + cat.name : (dim ? dim.name : '未分类'),
+        moduleColor: (cat && cat.color) || (dim && dim.color) || '#94A6BA',
+        descText: desc
       })
     })
     this.setData({
-      isMock: app.isMock(),
-      child,
-      ageText: app.getChildAge(child),
       dimensions: app.globalData.dimensions,
       indicators: dimIndicators,
       quickItems,
@@ -120,8 +141,47 @@ Page({
     })
   },
 
-  onSegmentChange(e) {
-    this.setData({ segmentValue: e.detail.value })
+  onTabTap(e) {
+    const value = Number(e.currentTarget.dataset.value) || 0
+    if (value === this.data.segmentValue) return
+    this.setData({ segmentValue: value })
+    wx.pageScrollTo({ scrollTop: 0, duration: 200 })
+  },
+
+  noop() {},
+
+  onRecordTap(e) {
+    const id = e.currentTarget.dataset.id
+    const record = this.data.recentRecords.filter((r) => r.id === id)[0]
+    if (!record) return
+    this.setData({ detailVisible: true, detailRecord: record })
+  },
+
+  onCloseDetail() {
+    this.setData({ detailVisible: false })
+  },
+
+  onDetailEdit() {
+    const record = this.data.detailRecord
+    this.setData({ detailVisible: false })
+    if (record) this.loadRecordForEdit(record.id)
+  },
+
+  onDetailDelete() {
+    const record = this.data.detailRecord
+    if (!record) return
+    wx.showModal({
+      title: '删除记录',
+      content: '确认删除这条行为记录？',
+      confirmColor: '#F26161',
+      success: (res) => {
+        if (!res.confirm) return
+        app.deleteRecord(record.id)
+        this.setData({ detailVisible: false, detailRecord: null })
+        this.refresh()
+        wx.showToast({ title: '已删除', icon: 'success' })
+      }
+    })
   },
 
   onCategoryTap(e) {
@@ -410,6 +470,7 @@ Page({
     const d = new Date(record.occurredAt)
     this.setData({
       segmentValue: 1,
+      detailVisible: false,
       editingId: record.id,
       form: {
         dimensionId: record.dimensionId,

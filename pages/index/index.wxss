@@ -1,270 +1,192 @@
 /* ==================================================
-   星瞳首页 · 贴纸风格
+   星瞳首页 · 清新留白风格
    ================================================== */
 
 page {
-  background: #DCEBFF;
-  font-family: "Yuanti SC", "幼圆", "PingFang SC", sans-serif;
+  background: #8EC6F7;
+  font-family: "PingFang SC", "Yuanti SC", "幼圆", sans-serif;
 }
 
-.home-canvas {
+.home {
   position: relative;
   min-height: 100vh;
-  padding-bottom: 190rpx;
+  padding-bottom: 200rpx;
   box-sizing: border-box;
-  overflow: hidden;
+  /* 与「星瞳科普」同一套天空渐变 */
   background: linear-gradient(180deg, #8EC6F7 0%, #B5DAFA 42%, #E8F4FF 100%);
 }
 
-/* ---------- 背景光斑与星星 ---------- */
-.sky-glow {
-  position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: 1;
-}
-.glow-a {
-  width: 420rpx; height: 420rpx;
-  right: -140rpx; top: -70rpx;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.42), transparent 70%);
-}
-.glow-b {
-  width: 360rpx; height: 360rpx;
-  left: -160rpx; top: 360rpx;
-  background: radial-gradient(circle, rgba(255, 255, 255, 0.30), transparent 72%);
-}
-
-.star {
-  position: absolute;
-  z-index: 2;
-  color: #FFE08A;
-  line-height: 1;
-  text-shadow: 0 2rpx 6rpx rgba(255, 224, 138, 0.45);
-}
-.star-1 { left: 58rpx;  top: 160rpx; font-size: 36rpx; }
-.star-2 { right: 76rpx; top: 120rpx; font-size: 28rpx; }
-.star-3 { left: 46rpx;  top: 520rpx; font-size: 24rpx; }
-.star-4 { right: 54rpx; top: 700rpx; font-size: 30rpx; }
-.star-5 { left: 120rpx; top: 900rpx; font-size: 22rpx; }
-.star-6 { right: 130rpx; top: 1080rpx; font-size: 26rpx; }
-
-/* ---------- 顶部云朵与泡泡 ---------- */
-.hero-layer {
-  position: relative;
-  z-index: 5;
-  padding-left: 32rpx;
-  padding-right: 32rpx;
-  box-sizing: border-box;
-}
-.brand-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 88rpx;
-}
-.brand {
-  font-size: 44rpx;
-  font-weight: 800;
-  color: #FFFFFF;
-  letter-spacing: 6rpx;
-  text-shadow: 0 4rpx 12rpx rgba(30, 93, 184, 0.28);
-}
-.edit-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-right: 180rpx;
-  padding: 8rpx 26rpx;
-  border: 4rpx solid #FFFFFF;
-  border-radius: 10rpx 14rpx 8rpx 12rpx;
-  background: #2E6CD4;
-  color: #FFFFFF;
-  font-size: 22rpx;
-  font-weight: 700;
-  box-shadow: 0 6rpx 0 rgba(30, 93, 184, 0.18), 0 10rpx 18rpx rgba(30, 93, 184, 0.16);
-  transform: rotate(-1deg);
-}
-.edit-toggle.is-on {
-  background: #FFD76A;
-  color: #7A5600;
-  box-shadow: 0 6rpx 0 rgba(180, 130, 20, 0.18), 0 10rpx 18rpx rgba(180, 130, 20, 0.14);
-}
-.hero-cloud {
-  position: relative;
-  width: 100%;
-  height: 430rpx;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.ip-bubble {
-  position: relative;
-  z-index: 3;
-  width: 380rpx;
-}
-
-/* ---------- 贴纸卡片 ---------- */
-.sticker-section {
-  position: relative;
-  z-index: 8;
-  padding: 0 28rpx;
-}
-.edit-hint {
-  margin: 0 0 18rpx;
-  text-align: center;
-  font-size: 22rpx;
-  color: #FFFFFF;
-  text-shadow: 0 2rpx 8rpx rgba(30, 93, 184, 0.35);
-}
-.sticker-card {
-  position: relative;
-  box-sizing: border-box;
-  background: transparent;
-  margin-bottom: 34rpx;
-}
-.card-frame {
+/* ---------- 背景装饰 ---------- */
+.bg-deco {
   position: absolute;
   left: 0;
   top: 0;
   width: 100%;
   height: 100%;
-  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
 }
-.sticker-card--wide {
+.cloud {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0) 70%);
+}
+.cloud-a {
+  width: 520rpx;
+  height: 320rpx;
+  left: -220rpx;
+  top: 260rpx;
+}
+.cloud-b {
+  width: 460rpx;
   height: 300rpx;
-  padding-left: 260rpx;
-  padding-right: 34rpx;
+  right: -200rpx;
+  top: 520rpx;
+}
+.cloud-c {
+  width: 700rpx;
+  height: 420rpx;
+  left: 50%;
+  margin-left: -350rpx;
+  bottom: -160rpx;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 72%);
+}
+.spark {
+  position: absolute;
+  color: #FFE08A;
+  line-height: 1;
+  text-shadow: 0 2rpx 8rpx rgba(255, 210, 120, 0.5);
+}
+.spark-1 { left: 76rpx;  top: 236rpx; font-size: 30rpx; }
+.spark-2 { right: 92rpx; top: 300rpx; font-size: 24rpx; }
+.spark-3 { left: 60rpx;  top: 760rpx; font-size: 22rpx; }
+.spark-4 { right: 66rpx; top: 980rpx; font-size: 26rpx; }
+
+/* ---------- 顶部标题 ---------- */
+.home-head {
+  position: relative;
+  z-index: 5;
+  height: 96rpx;
   display: flex;
   align-items: center;
+  padding-left: 44rpx;
+  padding-right: 44rpx;
+  box-sizing: content-box;
 }
-.sticker-card--small {
-  width: calc(50% - 14rpx);
-  height: 280rpx;
-  padding: 116rpx 20rpx 20rpx;
-  text-align: center;
-}
-.sticker-pair {
-  display: flex;
-  justify-content: space-between;
-}
-/* 小人：页面级绝对定位，可直接在开发者工具编辑模式中拖动/缩放 */
-.kid-art {
-  position: absolute;
-  z-index: 6;
-}
-.kid-art--record {
-  z-index: 6;
-}
-.kid-art--small {
-  z-index: 6;
-}
-/* 水平翻转：让小孩朝向卡片内的文字 */
-.kid-art--flip {
-  transform: scaleX(-1);
+.brand {
+  font-size: 46rpx;
+  font-weight: 700;
+  color: #1B3B63;
+  letter-spacing: 2rpx;
 }
 
-/* ---------- 文案与按钮 ---------- */
-/* 文字块：页面级绝对定位，可直接在开发者工具编辑模式中拖动/缩放 */
-.sticker-copy {
-  position: absolute;
-  left: 0;
-  top: 0;
+/* ---------- 主视觉 ---------- */
+.hero {
+  position: relative;
   z-index: 4;
+  height: 470rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
-.sticker-copy--wide {
+.hero-img {
+  width: 500rpx;
+  height: 500rpx;
+  margin-top: -20rpx;
+}
+
+/* ---------- 入口卡片 ---------- */
+.entry-list {
+  position: relative;
+  z-index: 6;
+  padding: 0 32rpx;
+}
+.entry-card {
+  position: relative;
+  box-sizing: border-box;
+  background: #FFFFFF;
+  border-radius: 36rpx;
+  box-shadow: 0 14rpx 34rpx rgba(78, 133, 199, 0.14);
+  overflow: hidden;
+}
+.entry-card--primary {
+  height: 320rpx;
+  padding: 44rpx 0 0 40rpx;
+  margin-bottom: 26rpx;
+}
+.entry-pair {
+  display: flex;
+  gap: 24rpx;
+}
+.entry-card--half {
   flex: 1;
+  min-width: 0;
+  height: 344rpx;
+  padding: 32rpx 26rpx 0;
 }
-.sticker-copy--small {
-  width: 100%;
+
+.entry-copy {
+  position: relative;
+  z-index: 3;
 }
-.sticker-title {
+.entry-title {
   display: block;
-  font-size: 38rpx;
-  font-weight: 800;
-  color: #1E3D73;
-  letter-spacing: 2rpx;
-  line-height: 1.3;
+  font-size: 44rpx;
+  font-weight: 700;
+  color: #1B3B63;
+  line-height: 1.25;
+  letter-spacing: 1rpx;
 }
-.sticker-title--small {
-  font-size: 32rpx;
+.entry-title--sm {
+  font-size: 34rpx;
 }
-.sticker-desc {
+.entry-desc {
   display: block;
-  margin-top: 8rpx;
-  font-size: 22rpx;
+  margin-top: 12rpx;
+  font-size: 24rpx;
   line-height: 1.5;
-  color: #6B7C96;
+  color: #7C8DA4;
 }
-.sticker-desc--small {
-  margin-top: 6rpx;
-  font-size: 19rpx;
+.entry-desc--sm {
+  margin-top: 8rpx;
+  font-size: 21rpx;
+  line-height: 1.45;
 }
-.sticker-btn {
+.entry-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  margin-top: 18rpx;
-  padding: 10rpx 34rpx;
-  border: 4rpx solid #FFFFFF;
-  border-radius: 12rpx 18rpx 10rpx 16rpx;
-  background: #2E6CD4;
+  margin-top: 26rpx;
+  height: 64rpx;
+  padding: 0 38rpx;
+  border-radius: 999rpx;
+  background: linear-gradient(135deg, #7FB2F7 0%, #3D7BE0 100%);
   color: #FFFFFF;
-  font-size: 24rpx;
-  font-weight: 700;
-  box-shadow: 0 6rpx 0 rgba(30, 93, 184, 0.18), 0 10rpx 18rpx rgba(30, 93, 184, 0.16);
-  transform: rotate(-1deg);
+  font-size: 26rpx;
+  font-weight: 600;
+  box-shadow: 0 8rpx 18rpx rgba(61, 123, 224, 0.28);
 }
-.sticker-btn--small {
-  margin-top: 12rpx;
-  padding: 8rpx 26rpx;
-  border-width: 3rpx;
-  border-radius: 10rpx 14rpx 8rpx 12rpx;
-  font-size: 21rpx;
-  transform: rotate(1deg);
+.entry-arrow {
+  margin-left: 10rpx;
+  font-size: 28rpx;
+  line-height: 1;
 }
 
-/* ---------- 自由编辑面板 ---------- */
-.edit-panel {
-  position: fixed;
-  left: 28rpx;
-  right: 28rpx;
-  bottom: calc(118rpx + env(safe-area-inset-bottom));
-  z-index: 1000;
-  padding: 16rpx 20rpx 18rpx;
-  background: #FFFFFF;
-  border: 4rpx solid #FFFFFF;
-  border-radius: 24rpx 18rpx 26rpx 20rpx;
-  box-shadow: 0 8rpx 0 rgba(30, 93, 184, 0.14), 0 16rpx 36rpx rgba(30, 93, 184, 0.18);
+/* 插画：右下角，文字之上不遮挡正文 */
+.entry-art {
+  position: absolute;
+  z-index: 2;
 }
-.edit-panel-title {
-  font-size: 22rpx;
-  color: #6B7C96;
-  text-align: center;
+.entry-art--primary {
+  right: -4rpx;
+  bottom: -12rpx;
+  width: 286rpx;
+  height: 330rpx;
 }
-.edit-panel-actions {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 14rpx;
-}
-.edit-panel-btn {
-  flex: 1;
-  margin: 0 8rpx;
-  padding: 10rpx 0;
-  text-align: center;
-  border: 3rpx solid #FFFFFF;
-  border-radius: 10rpx 14rpx 8rpx 12rpx;
-  background: #2E6CD4;
-  color: #FFFFFF;
-  font-size: 22rpx;
-  font-weight: 700;
-  box-shadow: 0 5rpx 0 rgba(30, 93, 184, 0.18);
-}
-.edit-panel-btn:nth-child(2) {
-  background: #3FB58C;
-  box-shadow: 0 5rpx 0 rgba(35, 145, 108, 0.18);
-}
-.edit-panel-btn:nth-child(3) {
-  background: #FFD76A;
-  color: #7A5600;
-  box-shadow: 0 5rpx 0 rgba(180, 130, 20, 0.18);
+.entry-art--half {
+  right: 2rpx;
+  bottom: -16rpx;
+  width: 224rpx;
+  height: 224rpx;
 }

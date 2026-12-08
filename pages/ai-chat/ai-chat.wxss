@@ -208,3 +208,112 @@
 .send-disabled {
   background: #a9c1e6;
 }
+
+/* ---------- 第三阶段：状态 / 授权 / 文章 / 重试 ---------- */
+.nav-actions {
+  width: 64rpx;
+  display: flex;
+  justify-content: flex-end;
+}
+.nav-clear {
+  font-size: 24rpx;
+  color: #5b7ba6;
+  line-height: 64rpx;
+}
+.nav-state {
+  margin-left: 10rpx;
+  font-size: 20rpx;
+  color: #7c97be;
+}
+.nav-state.state-thinking,
+.nav-state.state-listening {
+  color: #c96c14;
+}
+.nav-state.state-error {
+  color: #d9534f;
+}
+
+.consent-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  padding: 14rpx 28rpx;
+  background: #fff7e9;
+  border-bottom: 1rpx solid #fbe3be;
+}
+.consent-text {
+  flex: 1;
+  font-size: 22rpx;
+  line-height: 1.5;
+  color: #a9722a;
+}
+.consent-btn {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+  padding: 8rpx 22rpx;
+  border-radius: 999rpx;
+  background: #f0921f;
+  color: #ffffff;
+  font-size: 22rpx;
+}
+.consent-btn.revoke {
+  background: #f3f7fd;
+  color: #5b7ba6;
+}
+
+.load-more {
+  align-self: center;
+  margin-bottom: 8rpx;
+  padding: 8rpx 24rpx;
+  border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 22rpx;
+  color: #5b7ba6;
+}
+
+.msg-articles {
+  margin-top: 14rpx;
+}
+.msg-article {
+  margin-top: 10rpx;
+  padding: 14rpx 18rpx;
+  border-radius: 16rpx;
+  background: #f5f9ff;
+  border: 1rpx solid #dce8fb;
+}
+.msg-article-title {
+  display: block;
+  font-size: 25rpx;
+  line-height: 1.4;
+  color: #2b5db8;
+}
+.msg-article-sum {
+  display: block;
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  line-height: 1.4;
+  color: #7c97be;
+}
+
+.retry-bar {
+  display: flex;
+  align-items: center;
+  margin-bottom: 14rpx;
+  padding: 10rpx 18rpx;
+  border-radius: 14rpx;
+  background: #fef1f0;
+}
+.retry-text {
+  flex: 1;
+  font-size: 22rpx;
+  color: #c4564f;
+}
+.retry-btn {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+  padding: 8rpx 24rpx;
+  border-radius: 999rpx;
+  background: #f26161;
+  color: #ffffff;
+  font-size: 22rpx;
+}
