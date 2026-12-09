@@ -168,6 +168,38 @@ async function ensureSchema() {
   }
 }
 
+function swapCoverExt(fileId) {
+  const raw = String(fileId || '')
+  if (/\.webp$/i.test(raw)) return raw.replace(/\.webp$/i, '.jpg')
+  if (/\.jpg$/i.test(raw)) return raw.replace(/\.jpg$/i, '.webp')
+  return ''
+}
+
+// 服务端把文章的 cloud:// 封面换成临时 HTTPS 链接（不受前端存储权限限制，且自动兼容 .jpg / .webp）
+async function resolveArticleCovers(articles) {
+  const list = Array.isArray(articles) ? articles : []
+  if (!list.length) return list
+
+  const fileIds = []
+  list.forEach((item) => {
+    const cover = item && item.cover
+    if (!cover || !/^cloud:\/\//.test(cover)) return
+    fileIds.push(cover)
+    const alt = swapCoverExt(cover)
+    if (alt) fileIds.push(alt)
+  })
+  if (!fileIds.length) return list
+
+  const urlMap = await fetchFileUrls(fileIds)
+  return list.map((item) => {
+    if (!item || !item.cover || !/^cloud:\/\//.test(item.cover)) return item
+    const alt = swapCoverExt(item.cover)
+    const resolved = urlMap[item.cover] || (alt && urlMap[alt]) || ''
+    if (!resolved) return item
+    return Object.assign({}, item, { cover: resolved })
+  })
+}
+
 async function getList(event) {
   await seedIfEmpty()
   await ensureSchema()
@@ -178,14 +210,17 @@ async function getList(event) {
     .orderBy('readCount', 'desc')
     .limit(50)
     .get()
-  return res.data
+  return await resolveArticleCovers(res.data || [])
 }
 
 async function getDetail(event) {
   if (!event.id) return null
   await seedIfEmpty()
   await ensureSchema()
-  return await fetchDoc(event.id)
+  const doc = await fetchDoc(event.id)
+  if (!doc) return null
+  const list = await resolveArticleCovers([doc])
+  return list[0]
 }
 
 async function addRead(event) {
@@ -193,7 +228,10 @@ async function addRead(event) {
   await seedIfEmpty()
   try {
     await db.collection(COLLECTION).doc(event.id).update({ data: { readCount: _.inc(1) } })
-    return await fetchDoc(event.id)
+    const doc = await fetchDoc(event.id)
+    if (!doc) return null
+    const list = await resolveArticleCovers([doc])
+    return list[0]
   } catch (e) {
     return null
   }
@@ -251,17 +289,23 @@ async function ensurePostCollections() {
 }
 
 // 批量把云存储 fileID 换成可直接访问的临时链接，跨设备才能看到图片/视频
+// 批量把云存储 fileID 换成可直接访问的临时链接，跨设备才能看到图片/视频
 async function fetchFileUrls(fileList) {
   const urlMap = {}
-  const list = (fileList || []).filter((id) => !!id)
-  if (!list.length) return urlMap
-  try {
-    const res = await cloud.getTempFileURL({ fileList: list.slice(0, 50) })
-    ;(res.fileList || []).forEach((item) => {
-      if (item && item.fileID && item.tempFileURL) urlMap[item.fileID] = item.tempFileURL
-    })
-  } catch (e) {
-    // 取不到链接时返回空路径，前端会退回纯文字卡片
+  const unique = []
+  ;(fileList || []).forEach((id) => {
+    if (id && unique.indexOf(id) < 0) unique.push(id)
+  })
+  if (!unique.length) return urlMap
+  for (let i = 0; i < unique.length; i += 50) {
+    try {
+      const res = await cloud.getTempFileURL({ fileList: unique.slice(i, i + 50) })
+      ;(res.fileList || []).forEach((item) => {
+        if (item && item.fileID && item.tempFileURL) urlMap[item.fileID] = item.tempFileURL
+      })
+    } catch (e) {
+      // 单批失败不影响其他批次
+    }
   }
   return urlMap
 }

@@ -10,34 +10,47 @@ Page({
   },
 
   onLoad(options) {
-    const sys = wx.getSystemInfoSync()
-    this.setData({ statusBarHeight: sys.statusBarHeight || 20 })
+    const winInfo = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()
     const categoryId = options.category || 'all'
     const category = data.getCategory(categoryId)
+    this._cloudLoaded = !api.isCloudReady()
+    this._cloudList = null
+
     this.setData({
+      statusBarHeight: winInfo.statusBarHeight || 20,
       categoryId: categoryId,
       categoryName: category ? category.name : '全部科普'
     })
-    // 先用本地内容渲染，再拉云端覆盖（云端失败时保留本地）
-    this.refresh(categoryId)
-    this.loadFromCloud(categoryId)
     wx.setNavigationBarTitle({ title: category ? category.name : '科普列表' })
+
+    // 云开发可用时等云端返回再渲染，避免先闪出本地旧示例文章
+    if (api.isCloudReady()) {
+      this.loadFromCloud(categoryId)
+    } else {
+      this.refresh(categoryId)
+    }
   },
 
   onShow() {
-    this.refresh(this.data.categoryId)
+    if (this._cloudLoaded) {
+      this.refresh(this.data.categoryId)
+    }
   },
 
-  // 云端优先：拿到数据后覆盖本地结果
+  // 云端优先：拿到数据后直接展示，仅在云端失败或无数据时回落本地
   loadFromCloud(categoryId) {
     api.listArticles({ category: categoryId || 'all' }).then((list) => {
-      if (!list || !list.length) return
-      this._cloudList = list
+      this._cloudLoaded = true
+      this._cloudList = (list && list.length) ? list : null
+      this.refresh(this.data.categoryId)
+    }).catch(() => {
+      this._cloudLoaded = true
       this.refresh(this.data.categoryId)
     })
   },
 
   refresh(categoryId) {
+    if (api.isCloudReady() && !this._cloudLoaded) return
     const collected = data.getCollectedIds()
     const source = this._cloudList || data.getArticlesByCategory(categoryId)
     const filtered = (categoryId && categoryId !== 'all')
