@@ -1,0 +1,95 @@
+.set-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  box-sizing: border-box;
+  /* 与「儿童档案」「我的收藏」统一：同一套天空渐变 */
+  background: linear-gradient(180deg, #8EC6F7 0%, #B5DAFA 42%, #E8F4FF 100%);
+}
+
+/* 顶部导航：透明融入渐变，标题行用全局的 .xt-subnav-row */
+.set-nav {
+  flex-shrink: 0;
+  padding-left: 32rpx;
+  padding-right: 32rpx;
+}
+
+.set-scroll {
+  flex: 1;
+  height: 0;
+}
+
+/* 分组：标题 + 白色圆角卡片 */
+.set-group {
+  margin: 24rpx 32rpx 0;
+}
+
+.set-group-title {
+  margin: 0 0 12rpx 8rpx;
+  font-size: 24rpx;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.set-group-body {
+  background: #FFFFFF;
+  border-radius: 24rpx;
+  border: 1rpx solid #EDF2F9;
+  box-shadow: 0 2rpx 10rpx rgba(30, 93, 184, 0.03);
+  overflow: hidden;
+}
+
+/* 行 */
+.set-cell {
+  display: flex;
+  align-items: center;
+  min-height: 104rpx;
+  padding: 0 28rpx;
+  border-bottom: 1rpx solid #F0F4F9;
+}
+
+.set-cell:last-child {
+  border-bottom: none;
+}
+
+.set-cell-hover {
+  background: #F4F8FF;
+}
+
+.set-cell-label {
+  flex: 1;
+  font-size: 30rpx;
+  color: var(--xt-ink);
+}
+
+.set-cell-note {
+  margin-right: 8rpx;
+  font-size: 24rpx;
+  color: var(--xt-ink-3);
+}
+
+/* 退出登录：和卡片同款，红字提示风险操作 */
+.set-logout {
+  margin: 24rpx 32rpx 0;
+  height: 104rpx;
+  line-height: 104rpx;
+  background: #FFFFFF;
+  border-radius: 24rpx;
+  border: 1rpx solid #EDF2F9;
+  box-shadow: 0 2rpx 10rpx rgba(30, 93, 184, 0.03);
+  color: var(--xt-danger);
+  font-size: 30rpx;
+  font-weight: 600;
+  text-align: center;
+}
+
+.set-logout-hover {
+  background: #FEF1F0;
+}
+
+.set-footer {
+  margin-top: 32rpx;
+  padding-bottom: calc(32rpx + env(safe-area-inset-bottom));
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.8);
+  text-align: center;
+}

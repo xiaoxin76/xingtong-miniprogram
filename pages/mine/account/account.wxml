@@ -1,7 +1,9 @@
-<view class="xt-page account-page">
-  <view class="sub-header" style="padding-top:{{statusBarHeight}}px;">
-    <view class="sub-back" bindtap="onBack">‹ 返回</view>
-    <view class="sub-title">账号中心</view>
+<view class="xt-page xt-subpage account-page">
+  <view class="ac-header" style="padding-top:{{statusBarHeight}}px;">
+    <view class="xt-subnav-row">
+      <view class="xt-subnav-back" bindtap="onBack">‹ 返回</view>
+      <view class="xt-subnav-title">账号中心</view>
+    </view>
   </view>
 
   <view class="ac-tabs">
@@ -13,28 +15,42 @@
   <!-- ===== 登录 ===== -->
   <view wx:if="{{mode === 'login'}}" class="ac-panel">
 
-    <!-- 已用微信登录：编辑头像昵称 -->
+    <!-- 已用微信登录：资料在首次登录时已确认，这里只展示 + 修改入口 -->
     <block wx:if="{{isWechatAccount}}">
       <view class="ac-profile-head">
         <view class="ac-profile-title">已用微信登录</view>
-        <view class="ac-profile-sub">头像和昵称随时可以修改</view>
+        <view class="ac-profile-sub">{{editingProfile ? '修改后点下方按钮保存' : '头像和昵称已在首次登录时确认'}}</view>
       </view>
 
-      <button class="ac-avatar-wrap" open-type="chooseAvatar" bind:chooseavatar="onChooseAvatar">
-        <image class="ac-avatar" src="{{avatar || currentAccount.avatar || defaultAvatar}}" mode="aspectFill" />
-        <view class="ac-avatar-tip">＋ 从相册或微信头像选择</view>
-      </button>
+      <block wx:if="{{editingProfile}}">
+        <button class="ac-avatar-wrap" open-type="chooseAvatar" bind:chooseavatar="onChooseAvatar">
+          <image class="ac-avatar" src="{{avatar || currentAccount.avatar || defaultAvatar}}" mode="aspectFill" />
+          <view class="ac-avatar-tip">＋ 从相册或微信头像选择</view>
+        </button>
 
-      <input
-        class="ac-input"
-        type="nickname"
-        value="{{nickname}}"
-        placeholder="昵称，可用键盘上方「使用微信昵称」"
-        bindinput="onNicknameInput"
-        bindblur="onNicknameInput"
-      />
+        <input
+          class="ac-input"
+          type="nickname"
+          value="{{nickname}}"
+          placeholder="昵称，可用键盘上方「使用微信昵称」"
+          bindinput="onNicknameInput"
+          bindblur="onNicknameInput"
+        />
 
-      <view class="ac-primary {{saving ? 'is-disabled' : ''}}" bindtap="onSaveProfile">{{saving ? '保存中…' : '保存资料'}}</view>
+        <view class="ac-primary {{saving ? 'is-disabled' : ''}}" bindtap="onSaveProfile">{{saving ? '保存中…' : '保存资料'}}</view>
+
+        <view class="ac-links ac-links--center">
+          <text class="ac-link-btn" bindtap="onCancelEditProfile">取消修改</text>
+        </view>
+      </block>
+
+      <block wx:else>
+        <view class="ac-profile-view">
+          <image class="ac-profile-avatar" src="{{currentAccount.avatar || defaultAvatar}}" mode="aspectFill" />
+          <view class="ac-profile-name">{{currentAccount.nickname}}</view>
+        </view>
+        <view class="ac-primary" bindtap="onEditProfile">修改头像昵称</view>
+      </block>
 
       <view class="ac-links ac-links--center">
         <text class="ac-link-btn" data-mode="switch" bindtap="onModeTap">切换账号 / 退出</text>

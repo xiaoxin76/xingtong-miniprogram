@@ -193,6 +193,37 @@
   font-size: 24rpx;
 }
 
+/* 评论：点击即可回复某个家长 */
+.comment-reply {
+  margin-left: auto;
+  padding: 4rpx 0 4rpx 16rpx;
+  color: #1E5DB8;
+  font-size: 21rpx;
+}
+.comment-reply-to {
+  color: #1E5DB8;
+}
+
+/* 底部输入框上方的「正在回复」提示 */
+.post-reply-tip {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: calc(100rpx + env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12rpx 28rpx;
+  background: #F2F7FF;
+  border-top: 1rpx solid #E3EDFA;
+  font-size: 22rpx;
+  color: #2E6CD4;
+  z-index: 21;
+}
+.post-reply-cancel {
+  color: #94A6BA;
+}
+
 /* 底部操作栏 */
 .post-bar {
   position: fixed;

@@ -22,6 +22,8 @@ Page({
     currentId: '',
     currentAccount: null,
     isWechatAccount: false,
+    // 微信资料默认只读展示，点「修改头像昵称」才展开编辑
+    editingProfile: false,
 
     // 微信登录
     openid: '',
@@ -30,9 +32,14 @@ Page({
     saving: false
   },
 
-  onLoad() {
+  onLoad(options) {
     const sys = wx.getSystemInfoSync()
-    this.setData({ statusBarHeight: sys.statusBarHeight || 20 })
+    const opt = options || {}
+    this.setData({
+      statusBarHeight: sys.statusBarHeight || 20,
+      // 从设置页「账号与安全」进来时直接定位到切换账号
+      mode: opt.mode === 'switch' || opt.mode === 'register' ? opt.mode : 'login'
+    })
     this.silentLogin()
   },
 
@@ -111,6 +118,19 @@ Page({
   },
 
   // 头像：从相册 / 相机 / 微信头像选择，得到临时路径，保存时再上传
+  onEditProfile() {
+    const current = accountApi.getCurrentAccount()
+    this.setData({
+      editingProfile: true,
+      nickname: current ? (current.nickname || '') : '',
+      avatar: current ? (current.avatar || '') : ''
+    })
+  },
+
+  onCancelEditProfile() {
+    this.setData({ editingProfile: false, nickname: '', avatar: '' })
+  },
+
   onChooseAvatar(e) {
     const temp = e && e.detail && e.detail.avatarUrl
     if (!temp) return
@@ -158,7 +178,7 @@ Page({
         avatar: fileId
       })
       this.refreshAccounts()
-      this.setData({ saving: false, avatar: fileId })
+      this.setData({ saving: false, avatar: fileId, editingProfile: false })
       wx.showToast({ title: '已保存', icon: 'success' })
     }).catch(() => {
       wx.hideLoading()
@@ -299,6 +319,10 @@ Page({
     wxAuth.clearLogin()
     this.refreshAccounts()
     wx.showToast({ title: '已退出登录', icon: 'none' })
+    // 退出后回到登录页，未登录不能再回到业务页面
+    setTimeout(function () {
+      wx.reLaunch({ url: '/pages/login/login' })
+    }, 400)
   },
 
   onBack() {

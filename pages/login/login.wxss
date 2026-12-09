@@ -1,0 +1,187 @@
+.login-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, #DCEBFF 0%, #EDF5FF 46%, #F7FBFF 100%);
+}
+
+.login-top {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-left: 60rpx;
+  padding-right: 60rpx;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.brand-img {
+  width: 320rpx;
+  height: 320rpx;
+  filter: drop-shadow(0 16rpx 32rpx rgba(43, 93, 184, 0.18));
+}
+
+.brand-name {
+  margin-top: 24rpx;
+  font-size: 52rpx;
+  font-weight: 700;
+  letter-spacing: 8rpx;
+  color: #1C355E;
+}
+
+.brand-sub {
+  margin-top: 16rpx;
+  font-size: 26rpx;
+  line-height: 1.6;
+  color: #5E7BA6;
+  text-align: center;
+}
+
+.login-panel {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 56rpx calc(56rpx + env(safe-area-inset-bottom));
+}
+
+.btn-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 96rpx;
+  padding: 0;
+  /* 不用 line-height 撑高，改用 flex 居中，避免文字在按钮里偏下/偏右 */
+  line-height: 1;
+  border-radius: 999rpx;
+  background: linear-gradient(135deg, #2E6CD4 0%, #4B86E8 100%);
+  color: #FFFFFF;
+  font-size: 30rpx;
+  font-weight: 600;
+  text-align: center;
+  box-shadow: 0 12rpx 28rpx rgba(46, 108, 212, 0.28);
+}
+
+.btn-primary::after {
+  border: none;
+}
+
+.btn-primary-hover {
+  opacity: 0.88;
+}
+
+.btn-primary[disabled] {
+  background: #A9C1E6;
+  color: #FFFFFF;
+  box-shadow: none;
+}
+
+.btn-primary.is-disabled {
+  opacity: 0.7;
+}
+
+/* 未勾选协议时的按钮状态 */
+.btn-primary.is-muted {
+  background: #A9C1E6;
+  box-shadow: none;
+}
+
+.policy {
+  margin-top: 28rpx;
+  font-size: 20rpx;
+  line-height: 1.6;
+  color: #9AAEC6;
+  text-align: center;
+}
+
+/* 用户协议勾选 */
+.agree-row {
+  display: flex;
+  align-items: flex-start;
+  margin-top: 28rpx;
+  padding: 0 8rpx;
+}
+
+.agree-box {
+  flex-shrink: 0;
+  width: 34rpx;
+  height: 34rpx;
+  margin-right: 12rpx;
+  margin-top: 2rpx;
+  border-radius: 8rpx;
+  border: 2rpx solid #B8CAE2;
+  color: #FFFFFF;
+  font-size: 22rpx;
+  line-height: 30rpx;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.agree-box.is-on {
+  background: #2E6CD4;
+  border-color: #2E6CD4;
+}
+
+.agree-text {
+  flex: 1;
+  font-size: 22rpx;
+  line-height: 1.6;
+  color: #7C97BE;
+}
+
+.agree-link {
+  color: #2E6CD4;
+}
+
+/* ---------- 第二步：完善资料 ---------- */
+.panel-title {
+  margin-bottom: 40rpx;
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #1C355E;
+  text-align: center;
+}
+
+.avatar-btn {
+  width: 168rpx;
+  height: 168rpx;
+  padding: 0;
+  margin: 0 auto 40rpx;
+  border-radius: 50%;
+  background: transparent;
+  line-height: 1;
+}
+
+.avatar-btn::after {
+  border: none;
+}
+
+.avatar-img {
+  width: 168rpx;
+  height: 168rpx;
+  border-radius: 50%;
+  background: #EAF2FF;
+  box-shadow: 0 10rpx 24rpx rgba(43, 93, 184, 0.16);
+}
+
+.nick-input {
+  height: 88rpx;
+  padding: 0 28rpx;
+  margin-bottom: 32rpx;
+  border-radius: 999rpx;
+  background: #F3F7FD;
+  font-size: 28rpx;
+  color: #1F3559;
+  text-align: center;
+}
+
+.nick-ph {
+  color: #A8B6C8;
+}
+
+

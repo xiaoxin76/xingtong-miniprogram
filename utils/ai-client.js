@@ -67,16 +67,19 @@ function sanitizeStats(stats) {
   }
 }
 
-// 记录明细只传客观字段，备注（note）永远不发送
+// 记录明细：带上时间与家长填写的观察描述（截断 60 字），模型才能针对记录内容回答
 function sanitizeRecords(records) {
   if (!Array.isArray(records)) return []
-  return records.slice(0, 5).map((item) => ({
+  return records.slice(0, 20).map((item) => ({
     category: safeText(item.category, 20),
     indicatorName: safeText(item.indicatorName, 20),
     scene: safeText(item.scene, 10),
     date: safeText(item.date, 10),
+    time: safeText(item.time, 5),
     count: Number(item.count) || 0,
-    status: safeText(item.status, 20)
+    duration: Number(item.duration) || 0,
+    status: safeText(item.status, 20),
+    note: safeText(item.note, 60)
   }))
 }
 
@@ -170,13 +173,16 @@ function fallbackNative(options) {
     scene: opts.scene,
     childName: '孩子',
     ageText: opts.ageText || '',
-    summary: opts.summary || '暂无可用记录。'
+    summary: opts.summary || '暂无可用记录。',
+    records: opts.records || []
   })
   const history = (opts.history || []).slice(-MAX_HISTORY)
+  const quote = safeText(opts.quote, 200)
+  const user = quote ? '（家长引用了这段话：' + quote + '）\n' + opts.question : opts.question
   return assistantAI.streamChat({
     system: system,
     history: history,
-    user: opts.question,
+    user: user,
     onChunk: opts.onDelta
   }).then((answer) => ({
     ok: true,
@@ -204,6 +210,7 @@ function fallbackNative(options) {
  * @param {Object} options.stats 第二阶段统计
  * @param {Array} options.records 记录明细（不含备注）
  * @param {Array} options.retrieval 站内科普检索结果
+ * @param {string} options.quote 家长长按引用的原话（只作本轮上下文，不参与问题分类）
  * @param {Function} options.onDelta 逐字回调
  * @param {string} options.task 'chat' | 'draft'
  * @param {string} options.userPrompt draft 任务的原始描述
@@ -247,6 +254,8 @@ async function chat(options) {
     stats: consent ? sanitizeStats(opts.stats) : null,
     records: consent ? sanitizeRecords(opts.records) : [],
     retrieval: retrieval,
+    // 家长长按引用的原话，只作为本轮上下文，不参与问题分类
+    quote: safeText(opts.quote, 200),
     userPrompt: task === 'draft' ? safeText(opts.userPrompt, 1200) : ''
   }
 

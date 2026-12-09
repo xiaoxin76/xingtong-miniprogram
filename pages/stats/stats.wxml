@@ -65,32 +65,30 @@
       <text class="section-title">行为类别</text>
       <text class="section-more">{{summary.activeModules}}/4 已记录</text>
     </view>
-    <view class="mod-grid">
+    <view class="mod-list">
       <view
-        class="mod-card {{currentCat === item.id ? 'is-active' : ''}}"
+        class="mod-row {{currentCat === item.id ? 'is-active' : ''}}"
         wx:for="{{modules}}"
         wx:key="id"
         data-id="{{item.id}}"
         bindtap="switchCategory"
       >
-        <view class="mod-top">
-          <view class="mod-icon">
-            <t-icon name="{{item.icon}}" size="34rpx" color="#1E5DB8" />
+        <view class="mod-row-head">
+          <text class="mod-row-name">{{item.name}}</text>
+          <view class="mod-row-num">
+            <text class="mod-row-count">{{item.total}}</text>
+            <text class="mod-row-unit">次</text>
           </view>
-          <text class="mod-id">{{item.id}}</text>
         </view>
-        <text class="mod-name">{{item.name}}</text>
-        <text class="mod-desc">{{item.desc}}</text>
-        <view class="mod-foot">
-          <text class="mod-count">{{item.total}} 次</text>
-          <text class="mod-pct">{{item.percent}}%</text>
+        <view class="mod-row-delta-wrap">
+          <text wx:if="{{item.deltaText}}" class="mod-row-delta {{item.deltaTrend}}">{{item.deltaText}}</text>
         </view>
-        <view class="mod-track">
-          <view class="mod-fill" style="width: {{item.percent}}%; background: {{item.color}};"></view>
+        <view class="mod-bar">
+          <view class="mod-bar-fill" style="width: {{item.barPercent}}%; background: {{item.color}};"></view>
         </view>
       </view>
     </view>
-    <view class="mod-hint">点击类别查看对应趋势，再点一次恢复全部类别</view>
+    <view class="mod-hint">条形越长，表示这段时间记录得越多；点一下只看这一类的趋势，再点一次看全部</view>
 
     <!-- 行为趋势 -->
     <view class="card">
@@ -127,30 +125,7 @@
       <view wx:else class="empty-line">当前周期暂无场景记录</view>
     </view>
 
-    <!-- 最近记录 -->
-    <view class="card">
-      <view class="card-head">
-        <text class="card-title">最近记录</text>
-        <text class="card-link" bindtap="onHistory">查看全部 ›</text>
-      </view>
-      <view wx:if="{{recentRecords.length}}">
-        <view
-          class="recent-item"
-          wx:for="{{recentRecords}}"
-          wx:key="id"
-          data-id="{{item.id}}"
-          bindtap="onRecordTap"
-        >
-          <view class="recent-dot" style="background: {{item.moduleColor}};"></view>
-          <view class="recent-main">
-            <text class="recent-name">{{item.indicatorName}}</text>
-            <text class="recent-meta">{{item.timeText}} · {{item.moduleLabel}}{{item.observationResultLabel ? ' · ' + item.observationResultLabel : ''}}</text>
-          </view>
-          <t-icon name="chevron-right" size="30rpx" color="#C0CDDC" />
-        </view>
-      </view>
-      <view wx:else class="empty-recent">还没有记录，开始记录孩子的第一次小发现吧。</view>
-    </view>
+    <!-- 最近记录已移除：与「行为记录」页的列表完全重复，详情统一到记录页查看 -->
 
     <!-- 本期小结 -->
     <view class="card">

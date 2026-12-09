@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "星瞳小助手统一模型网关（鉴权 / 限流 / 上下文 / 重试 / 用量）",
   "main": "index.js",
+  "scripts": {
+    "test": "node test/prompt.test.js"
+  },
   "dependencies": {
     "wx-server-sdk": "~2.6.3"
   }

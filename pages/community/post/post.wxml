@@ -48,27 +48,48 @@
   <view class="post-comments-head">评论 {{post.replies.length}}</view>
 
   <view class="post-comments">
-    <view class="comment" wx:for="{{post.replies}}" wx:key="id">
+    <view
+      class="comment"
+      wx:for="{{post.replies}}"
+      wx:key="id"
+      data-id="{{item.id}}"
+      data-name="{{item.name}}"
+      data-mine="{{item.mine}}"
+      bindtap="onReplyComment"
+      bindlongpress="onCommentLongPress"
+    >
       <view class="comment-avatar">{{item.initials}}</view>
       <view class="comment-main">
         <view class="comment-top">
           <text class="comment-name">{{item.name}}</text>
           <text class="comment-time">{{item.time}}</text>
+          <text
+            class="comment-reply"
+            data-id="{{item.id}}"
+            data-name="{{item.name}}"
+            catchtap="onReplyComment"
+          >回复</text>
         </view>
-        <text class="comment-text">{{item.content}}</text>
+        <text class="comment-text"><text wx:if="{{item.replyToName}}" class="comment-reply-to">回复 @{{item.replyToName}}：</text>{{item.content}}</text>
       </view>
     </view>
     <view wx:if="{{!post.replies.length}}" class="comment-empty">还没有评论，来说两句吧</view>
+  </view>
+
+  <view wx:if="{{replyTo}}" class="post-reply-tip">
+    <text class="post-reply-text">正在回复 @{{replyTo.name}}</text>
+    <text class="post-reply-cancel" bindtap="onCancelReply">取消</text>
   </view>
 
   <view class="post-bar">
     <input
       class="post-bar-input"
       value="{{commentDraft}}"
-      placeholder="说点什么…"
+      placeholder="{{replyTo ? '回复 @' + replyTo.name : '说点什么…'}}"
       placeholder-class="post-bar-ph"
       confirm-type="send"
       cursor-spacing="20"
+      focus="{{inputFocus}}"
       bindinput="onCommentInput"
       bindconfirm="onCommentSubmit"
     />

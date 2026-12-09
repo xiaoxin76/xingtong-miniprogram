@@ -1,5 +1,6 @@
 // app.js
 const mock = require('./utils/mock.js')
+const authGuard = require('./utils/auth-guard.js')
 
 const pad = (n) => (n < 10 ? '0' + n : '' + n)
 const dateKey = (d) => {
@@ -9,6 +10,11 @@ const dateKey = (d) => {
 
 // 行为记录本地缓存：只做本机持久化，不改变记录结构
 const RECORD_STORAGE_KEY = 'xingTongBehaviorRecords'
+// 一次性清理标记：清掉早期版本的示例记录，之后只保留用户自己填写的真实记录
+const RECORDS_RESET_FLAG = 'xingTongRecordsResetV1'
+// 儿童档案本地缓存：档案存在这台手机上，重启后不会丢，也不会再回填示例档案
+const CHILDREN_STORAGE_KEY = 'xingTongChildren'
+const CURRENT_CHILD_KEY = 'xingTongCurrentChild'
 
 App({
   globalData: {
@@ -17,31 +23,76 @@ App({
     cloudReady: false,
     // 部署 cloudfunctions/behavior 后置为 true，助手会额外合并云端只读记录
     recordCloudEnabled: false,
+    // 云开发环境 ID：账号下只有一个环境时可留空；有多个环境时必须填，
+    // 否则 wx.cloud 可能连到默认环境，而云函数部署在另一个环境里
+    cloudEnvId: '',
     // AI 网关开关：置为 false 时前端直接回落到云开发原生模型
     ai: {
       proxyEnabled: true,
       cloudFunction: 'ai-chat'
     },
-    currentChildId: mock.children[0].id,
-    children: mock.children.slice(),
+    // 儿童档案与当前档案：由用户在「儿童档案」页真实建立，启动时从本机缓存恢复
+    currentChildId: '',
+    children: [],
     dimensions: mock.dimensions.slice(),
     indicators: mock.indicators.slice(),
-    records: mock.records.slice(),
-    tasks: mock.tasks.slice()
+    // 行为记录只来自用户自己填写的内容，不再预置示例数据
+    records: [],
+    // 观察任务也只来自用户自己创建，避免挂在示例档案上
+    tasks: []
   },
 
   onLaunch() {
+    // 清掉历史遗留的示例记录（只执行一次，之后不会影响你新填的真实记录）
+    this.clearDemoRecords()
+
     // 先把本机缓存恢复出来，保证未联网时也能看到上一次的记录
     this.restoreRecords()
+    // 儿童档案同样从本机缓存恢复：没有档案时先让家长去建立，不再预置示例档案
+    this.restoreChildren()
 
     // 云开发：初始化成功后，科普圈会走云函数读取真实数据；失败则自动回落到本地内容
     if (wx.cloud) {
       try {
-        wx.cloud.init({ traceUser: true })
+        const envId = this.globalData.cloudEnvId
+        wx.cloud.init(envId ? { env: envId, traceUser: true } : { traceUser: true })
         this.globalData.cloudReady = true
       } catch (e) {
         this.globalData.cloudReady = false
       }
+    }
+  },
+
+  onShow() {
+    this.guardRoute()
+  },
+
+  // 兜底拦截：小程序码 / 场景值可能直接落到二级页，这里再校验一次登录态
+  guardRoute(retry) {
+    const attempt = typeof retry === 'number' ? retry : 0
+    setTimeout(() => {
+      const pages = getCurrentPages()
+      const current = pages[pages.length - 1]
+      if (!current) {
+        if (attempt < 3) this.guardRoute(attempt + 1)
+        return
+      }
+      if ('/' + current.route === authGuard.LOGIN_PAGE) return
+      if (authGuard.canEnter()) return
+      wx.reLaunch({ url: authGuard.LOGIN_PAGE })
+    }, attempt === 0 ? 0 : 200)
+  },
+
+  // 一次性清理：删除本机缓存里的示例行为记录
+  clearDemoRecords() {
+    try {
+      if (wx.getStorageSync(RECORDS_RESET_FLAG) === 'done') return
+      wx.removeStorageSync(RECORD_STORAGE_KEY)
+      this.globalData.records = []
+      this.invalidateRecordCache()
+      wx.setStorageSync(RECORDS_RESET_FLAG, 'done')
+    } catch (e) {
+      // 清理失败不影响启动，下一次启动会重试
     }
   },
 
@@ -67,6 +118,41 @@ App({
     }
   },
 
+  // 读取本机缓存的儿童档案 + 当前选中的档案
+  restoreChildren() {
+    let list = []
+    try {
+      const stored = wx.getStorageSync(CHILDREN_STORAGE_KEY)
+      if (Array.isArray(stored)) {
+        list = stored.filter((item) => item && item.id && item.nickname)
+      }
+    } catch (e) {
+      list = []
+    }
+    this.globalData.children = list
+
+    let current = ''
+    try {
+      current = wx.getStorageSync(CURRENT_CHILD_KEY) || ''
+    } catch (e) {
+      current = ''
+    }
+    if (!list.some((item) => item.id === current)) {
+      current = list.length ? list[0].id : ''
+    }
+    this.globalData.currentChildId = current
+  },
+
+  // 档案增删改后写回本机缓存
+  persistChildren() {
+    try {
+      wx.setStorageSync(CHILDREN_STORAGE_KEY, this.globalData.children)
+      wx.setStorageSync(CURRENT_CHILD_KEY, this.globalData.currentChildId || '')
+    } catch (e) {
+      // 存储失败不影响本次使用
+    }
+  },
+
   isMock() {
     return this.globalData.mockMode || !this.globalData.cloudReady
   },
@@ -79,6 +165,7 @@ App({
   switchChild(id) {
     if (this.globalData.children.some((c) => c.id === id)) {
       this.globalData.currentChildId = id
+      this.persistChildren()
       return true
     }
     return false
@@ -315,6 +402,11 @@ App({
       createdAt: new Date().toISOString()
     })
     this.globalData.children.unshift(item)
+    // 第一个档案自动设为当前档案，之后所有记录/统计都按它隔离
+    if (!this.globalData.currentChildId) {
+      this.globalData.currentChildId = item.id
+    }
+    this.persistChildren()
     return item
   },
 
@@ -322,6 +414,7 @@ App({
     const idx = this.globalData.children.findIndex((c) => c.id === id)
     if (idx < 0) return null
     this.globalData.children[idx] = Object.assign({}, this.globalData.children[idx], patch)
+    this.persistChildren()
     return this.globalData.children[idx]
   },
 
@@ -337,6 +430,7 @@ App({
     if (this.globalData.currentChildId === id) {
       this.globalData.currentChildId = children.length ? children[0].id : ''
     }
+    this.persistChildren()
     return true
   },
 

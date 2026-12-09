@@ -1,6 +1,8 @@
-<view class="xt-page xt-page--plain">
-  <view style="padding-top:{{statusBarHeight}}px;">
-    <t-navbar title="活动视图" left-arrow bind:go-back="onBack" />
+<view class="xt-page xt-page--plain xt-subpage">
+  <!-- 组件内部已让开状态栏，外层不要再加 statusBarHeight -->
+  <view class="xt-nav-glass">
+    <!-- 默认 fixed 会脱离文档流压住下面的内容，改为普通流式布局 -->
+    <t-navbar title="活动视图" left-arrow fixed="{{false}}" safe-area-inset-top="{{false}}" bind:go-back="onBack" />
   </view>
 
   <view class="act-head">

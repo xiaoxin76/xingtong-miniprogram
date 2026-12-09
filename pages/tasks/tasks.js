@@ -77,6 +77,18 @@ Page({
   },
 
   onAdd() {
+    // 观察任务归属到当前儿童档案，没有档案时先建立
+    if (!app.getCurrentChild()) {
+      wx.showModal({
+        title: '先建立儿童档案',
+        content: '观察任务会归属到具体的儿童档案，建立后各页面只显示这个孩子的数据。',
+        confirmText: '去建立',
+        success: (res) => {
+          if (res.confirm) wx.navigateTo({ url: '/pages/children/children' })
+        }
+      })
+      return
+    }
     this.setData({
       showForm: true,
       editingId: '',

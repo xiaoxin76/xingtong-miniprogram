@@ -1,0 +1,6 @@
+{
+  "navigationStyle": "custom",
+  "usingComponents": {
+    "t-icon": "/components/ti/ti"
+  }
+}

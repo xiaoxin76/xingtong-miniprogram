@@ -1,4 +1,7 @@
-.trend-head { background: #EAF2FF; padding: 20rpx 32rpx 28rpx; border-radius: 0 0 40rpx 40rpx; }
+/* 背景渐变见 app.wxss 的 .xt-subpage，透明导航见 .xt-nav-glass */
+.trend-head { padding: 20rpx 32rpx 28rpx; }
+.trend-head .xt-title { color: #FFFFFF; text-shadow: 0 4rpx 12rpx rgba(30, 93, 184, 0.28); }
+.trend-head .xt-muted { color: rgba(255, 255, 255, 0.85); }
 .range-row { margin-top: 20rpx; }
 .range-row .xt-chip { font-size: 24rpx; }
 .trend-body { padding: 28rpx 32rpx 0; }

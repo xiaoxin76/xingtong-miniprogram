@@ -211,88 +211,89 @@
   color: #94A6BA;
 }
 
-.mod-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20rpx;
+/* 行为类别：两两并排，每格 = 名称 + 次数 + 与上期对比 + 条形 */
+.mod-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16rpx;
 }
-.mod-card {
-  width: calc(50% - 10rpx);
-  height: 284rpx;
-  padding: 22rpx;
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  border-radius: 28rpx;
+.mod-row {
+  padding: 20rpx;
+  border-radius: 22rpx;
   background: #FFFFFF;
   box-shadow: 0 8rpx 22rpx rgba(43, 108, 176, 0.08);
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
 }
-.mod-card.is-active {
+.mod-row.is-active {
   box-shadow: 0 0 0 2rpx #86B8FF, 0 8rpx 22rpx rgba(30, 93, 184, 0.12);
 }
-.mod-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.mod-icon {
-  width: 56rpx;
-  height: 56rpx;
-  border-radius: 16rpx;
-  background: #EAF2FF;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.mod-id {
-  font-size: 22rpx;
-  color: #B4C2D4;
-  letter-spacing: 1rpx;
-}
-.mod-name {
-  margin-top: 14rpx;
-  font-size: 27rpx;
-  font-weight: 600;
-  color: #1F2D3D;
-  line-height: 1.35;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.mod-desc {
-  flex: 1;
-  margin-top: 6rpx;
-  font-size: 22rpx;
-  line-height: 1.45;
-  color: #94A6BA;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  overflow: hidden;
-}
-.mod-foot {
+/* 名称与次数同一行：名称左、次数右，省出竖向空间 */
+.mod-row-head {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-top: 8rpx;
+  gap: 8rpx;
+  min-height: 60rpx;
 }
-.mod-count {
-  font-size: 22rpx;
-  color: #5B6B7F;
-}
-.mod-pct {
-  font-size: 22rpx;
+.mod-row-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 24rpx;
   font-weight: 600;
-  color: #1E5DB8;
+  color: #1F2D3D;
+  line-height: 1.4;
 }
-.mod-track {
-  height: 8rpx;
-  margin-top: 10rpx;
+.mod-row-num {
+  flex-shrink: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 4rpx;
+}
+.mod-row-count {
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1E5DB8;
+  line-height: 1;
+}
+.mod-row-unit {
+  font-size: 20rpx;
+  color: #94A6BA;
+}
+/* 固定高度占位：没有对比数据时也不让条形错位 */
+.mod-row-delta-wrap {
+  min-height: 34rpx;
+  margin-top: 8rpx;
+  display: flex;
+  align-items: flex-start;
+}
+.mod-row-delta {
+  padding: 2rpx 8rpx;
+  border-radius: 999rpx;
+  font-size: 18rpx;
+  line-height: 1.5;
+}
+.mod-row-delta.up {
+  color: #12995F;
+  background: #E8F8F0;
+}
+.mod-row-delta.down {
+  color: #C9772A;
+  background: #FFF4E5;
+}
+.mod-row-delta.flat {
+  color: #8A97A8;
+  background: #F2F5F9;
+}
+.mod-bar {
+  height: 10rpx;
+  margin-top: 14rpx;
   border-radius: 999rpx;
   background: #EFF5FD;
   overflow: hidden;
 }
-.mod-fill {
+.mod-bar-fill {
   height: 100%;
   border-radius: 999rpx;
 }
@@ -409,54 +410,6 @@
   text-align: right;
   font-size: 22rpx;
   color: #94A6BA;
-}
-
-/* 最近记录 */
-.recent-item {
-  display: flex;
-  align-items: center;
-  padding: 20rpx 0;
-  border-bottom: 1rpx solid #F0F4F9;
-}
-.recent-item:last-child {
-  border-bottom: none;
-  padding-bottom: 6rpx;
-}
-.recent-dot {
-  width: 14rpx;
-  height: 14rpx;
-  margin-right: 14rpx;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.recent-main {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-.recent-name {
-  font-size: 26rpx;
-  font-weight: 500;
-  color: #1F2D3D;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.recent-meta {
-  margin-top: 6rpx;
-  font-size: 22rpx;
-  color: #94A6BA;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-.empty-recent {
-  padding: 36rpx 0;
-  text-align: center;
-  font-size: 23rpx;
-  color: #A8B6C8;
-  line-height: 1.6;
 }
 
 /* 本期小结 */

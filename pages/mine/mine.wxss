@@ -1,4 +1,9 @@
-.mine-top { background: #EAF2FF; padding: 20rpx 32rpx 40rpx; border-radius: 0 0 48rpx 48rpx; }
+.mine-top {
+  /* 与首页 / 星瞳科普同一套天空渐变 */
+  background: linear-gradient(180deg, #8EC6F7 0%, #B5DAFA 42%, #E8F4FF 100%);
+  padding: 20rpx 32rpx 40rpx;
+  border-radius: 0 0 48rpx 48rpx;
+}
 .mine-title { font-size: 40rpx; font-weight: 700; }
 .mine-hero {
   position: relative; overflow: hidden;
@@ -37,9 +42,6 @@
 .mine-sub.is-login { background: rgba(255, 255, 255, 0.12); }
 
 .mine-body { position: relative; z-index: 3; padding: 24rpx 32rpx 0; margin-top: -16rpx; }
-.stat-card { display: flex; margin-bottom: 24rpx; }
-.stat { flex: 1; display: flex; flex-direction: column; align-items: center; }
-.stat-line { width: 1rpx; height: 56rpx; background: #E6EEF9; }
 
 .menu-card { padding: 24rpx 24rpx 8rpx; margin-bottom: 24rpx; }
 .menu-title { margin-bottom: 8rpx; }
@@ -65,6 +67,7 @@
 }
 .menu-label { font-size: 30rpx; font-weight: 500; }
 .menu-item.simple .menu-label { flex: 1; }
+.menu-item-hover { background: #EAF2FF; }
 
 .mine-footer {
   display: flex; flex-direction: column; align-items: center;
@@ -74,3 +77,43 @@
   font-size: 24rpx; color: #94A6BA;
 }
 .mine-footer .xt-muted { margin-top: 8rpx; font-size: 20rpx; text-align: center; }
+
+/* 当前档案卡片 */
+.child-card {
+  display: flex;
+  align-items: center;
+  gap: 18rpx;
+  padding: 24rpx;
+  margin-bottom: 24rpx;
+}
+.child-avatar {
+  width: 76rpx;
+  height: 76rpx;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #EAF2FF;
+}
+.child-avatar--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32rpx;
+  color: #7B93B0;
+}
+.child-copy {
+  flex: 1;
+  min-width: 0;
+}
+.child-copy .menu-label {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1F2D3D;
+}
+.child-copy .xt-muted {
+  margin-top: 6rpx;
+  font-size: 21rpx;
+  color: #94A6BA;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}

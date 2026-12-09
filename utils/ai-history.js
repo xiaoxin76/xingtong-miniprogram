@@ -1,6 +1,6 @@
 // 星瞳小助手 · 对话历史（仅本机，按账号隔离）
 //
-// 只保存展示所需的字段：id / role / content / scene / articleIds / at。
+// 只保存展示所需的字段：id / role / content / scene / articleIds / quote / at。
 // 不保存完整 system prompt、不保存记录明细，最多 60 条，支持分页与清空。
 
 const account = require('./account.js')
@@ -40,6 +40,10 @@ function normalize(message) {
     content: String(item.content || '').slice(0, 2000),
     scene: String(item.scene || '').slice(0, 20),
     articleIds: Array.isArray(item.articleIds) ? item.articleIds.slice(0, 3).map((id) => String(id).slice(0, 64)) : [],
+    // 本轮引用的原话（只做展示回看）
+    quote: item.quote && item.quote.text
+      ? { text: String(item.quote.text).slice(0, 120), role: item.quote.role === 'ai' ? 'ai' : 'user' }
+      : null,
     at: item.at || new Date().toISOString()
   }
 }

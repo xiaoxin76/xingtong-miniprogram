@@ -1,5 +1,5 @@
 <view class="records-page">
-  <!-- 顶部：与「星瞳科普」一致的标题样式 -->
+  <!-- 顶部：标题区与「星瞳科普」「数据分析」保持一致 -->
   <view class="rec-header" style="padding-top:{{statusBarHeight}}px;">
     <view class="rec-head-inner">
       <image class="rec-star" src="/assets/assistant/ip-star-bubble.png" mode="aspectFit" />
@@ -144,139 +144,227 @@
       </view>
     </view>
 
-    <!-- 快速记录 -->
+    <!-- 快速记录：AI 自然语言识别 -->
     <view wx:if="{{segmentValue === 1}}">
-      <view class="xt-card quick-card">
-        <view class="xt-between quick-head">
-          <view>
-            <view class="xt-title">快捷计数</view>
-            <view class="xt-muted">按当前维度直接增减次数</view>
-          </view>
-          <text class="xt-section-more" bindtap="onQuickSave">保存所选</text>
-        </view>
-        <view class="quick-row" wx:for="{{quickItems}}" wx:key="id">
-          <view class="quick-name">{{item.name}}</view>
-          <view class="quick-count">{{item.count}} <text>次</text></view>
-          <t-stepper
-            value="{{item.count}}"
-            min="{{0}}"
-            max="{{99}}"
-            data-index="{{index}}"
-            bind:change="onQuickChange"
-          />
-        </view>
-        <view wx:if="{{!quickItems.length}}" class="xt-muted quick-empty">该维度暂无预设行为</view>
+      <view class="ai-hero">
+        <text class="ai-hero-title">记录孩子的一个小发现</text>
+        <text class="ai-hero-sub">用自己的话说说刚刚发生了什么，AI 会帮你判断属于哪一类</text>
       </view>
 
-      <view class="xt-card xt-card-pad form-card">
-        <view class="form-section">
-          <view class="section-label"><text class="step">1</text>行为维度 <text class="required">*</text></view>
-          <scroll-view scroll-x class="dim-scroll">
-            <view class="dim-list">
-              <view
-                class="dim-chip {{form.dimensionId === item.id ? 'is-active' : ''}}"
-                wx:for="{{dimensions}}"
-                wx:key="id"
-                data-id="{{item.id}}"
-                bindtap="onDimensionTap"
-              >
-                <view class="dim-dot" style="background:{{item.color}}"></view>
-                <text>{{item.name}}</text>
+      <!-- 1. 自然语言输入 -->
+      <view class="ai-input-card">
+        <textarea
+          class="ai-textarea"
+          value="{{aiText}}"
+          placeholder="描述一下刚刚发生的事情，例如：孩子玩玩具时一直把小汽车排成一排，我拿走一辆，他又放回了原来的位置……"
+          placeholder-class="ai-placeholder"
+          maxlength="600"
+          auto-height
+          cursor-spacing="24"
+          bindinput="onAiInput"
+        />
+        <view class="ai-input-foot">
+          <text class="ai-counter">{{aiText.length}}/600</text>
+          <view class="ai-btn {{aiRecognizing || !aiText ? 'is-disabled' : ''}}" bindtap="onRecognize">
+            {{aiRecognizing ? 'AI 识别中…' : 'AI识别并记录'}}
+          </view>
+        </view>
+      </view>
+      <view class="ai-error" wx:if="{{aiError}}">{{aiError}}</view>
+
+      <!-- 2. AI 识别结果 -->
+      <view class="ai-result" wx:if="{{aiResults.length}}">
+        <view class="ai-result-head">
+          <text class="ai-result-title">识别结果</text>
+          <text class="ai-source">{{aiSource === 'llm' ? '大模型识别' : '本地规则识别'}}</text>
+        </view>
+
+        <view
+          class="ai-item {{item.selected ? '' : 'is-off'}}"
+          wx:for="{{aiResults}}"
+          wx:key="behaviorId"
+          wx:for-index="index"
+        >
+          <view class="ai-item-top">
+            <view class="ai-check {{item.selected ? 'is-on' : ''}}" data-index="{{index}}" catchtap="onResultToggle"></view>
+            <view class="ai-item-main">
+              <view class="ai-item-line">
+                <text class="ai-dim" style="color:{{item.dimensionColor}};">{{item.dimensionId}} {{item.dimensionName}}</text>
+                <text class="ai-status">{{item.statusLabel}}</text>
+              </view>
+              <text class="ai-behavior">{{item.behaviorName || '未匹配到具体行为'}}</text>
+            </view>
+          </view>
+
+          <view class="ai-item-row" wx:if="{{item.extractedBehavior}}">
+            <text class="ai-item-label">提取表现</text>
+            <text class="ai-item-text">{{item.extractedBehavior}}</text>
+          </view>
+          <view class="ai-item-row" wx:if="{{item.evidence}}">
+            <text class="ai-item-label">识别依据</text>
+            <text class="ai-item-text">{{item.evidence}}</text>
+          </view>
+          <view class="ai-item-foot">
+            <text class="ai-conf">置信度 {{item.confidence}}% · {{item.confidenceLabel}}</text>
+            <text class="ai-modify" data-index="{{index}}" catchtap="onCorrectTap">修改</text>
+          </view>
+        </view>
+
+        <!-- 3. 家长确认 -->
+        <view class="ai-confirm">
+          <view class="ai-field">
+            <text class="ai-field-label">观察时间</text>
+            <view class="date-cell">
+              <t-icon name="time" size="30rpx" color="#1E5DB8" />
+              <view class="date-line">
+                <picker class="date-part" mode="date" value="{{datePart}}" bindchange="onDateChange">
+                  <text class="date-text">{{datePart}}</text>
+                </picker>
+                <picker class="time-part" mode="time" value="{{timePart}}" bindchange="onTimeChange">
+                  <text class="date-text">{{timePart}}</text>
+                </picker>
               </view>
             </view>
-          </scroll-view>
+          </view>
+          <view class="ai-field">
+            <text class="ai-field-label">发生场景</text>
+            <view class="qr-chips">
+              <view
+                class="xt-chip {{aiScene === item ? 'is-active' : ''}}"
+                wx:for="{{scenes}}"
+                wx:key="*this"
+                data-value="{{item}}"
+                bindtap="onAiSceneTap"
+              >{{item}}</view>
+            </view>
+          </view>
+          <view class="ai-actions">
+            <view class="ai-ghost" bindtap="onAiReset">重新描述</view>
+            <view class="ai-primary" bindtap="onConfirmSave">{{editingId ? '确认并更新' : (aiResults.length > 1 ? '确认并保存 ' + aiResults.length + ' 条' : '确认并保存')}}</view>
+          </view>
+          <text class="ai-disclaimer">记录次数只代表家长的观察次数，不做任何判断。</text>
+        </view>
+      </view>
+
+      <!-- 无法明确判断：引导补充描述 -->
+      <view class="ai-need" wx:elif="{{aiNeedMore}}">
+        <text class="ai-need-title">还不能确定具体行为</text>
+        <text class="ai-need-text">{{aiMissing}}</text>
+        <text class="ai-need-hint">补充一句细节再试一次就可以，系统不会强行归类。</text>
+      </view>
+
+      <!-- 最近记录（简化） -->
+      <view class="rec-card">
+        <view class="rec-card-head">
+          <text class="rec-card-title">最近记录</text>
+          <view class="rec-head-actions">
+            <text class="rec-card-more" bindtap="onFilterOpen">筛选</text>
+            <text class="rec-card-more" bindtap="onHistory">查看全部 ›</text>
+          </view>
         </view>
 
-        <view class="form-section">
-          <view class="section-label"><text class="step">2</text>具体行为 <text class="required">*</text></view>
-          <view class="indicator-list">
+        <view wx:if="{{recentRecords.length}}">
+          <view
+            class="qn-row"
+            wx:for="{{recentRecords}}"
+            wx:key="id"
+            data-id="{{item.id}}"
+            bindtap="onRecordTap"
+          >
+            <view class="qn-main">
+              <text class="qn-summary">{{item.summaryText}}</text>
+              <view class="qn-meta">
+                <view class="qn-dot" style="background:{{item.moduleColor}};"></view>
+                <text class="qn-meta-text">{{item.moduleLabel}}</text>
+                <text class="qn-meta-text">· {{item.behaviorLabel}}</text>
+              </view>
+              <view class="qn-meta">
+                <text class="qn-meta-text">{{item.timeText}}</text>
+                <text class="qn-status" style="color:{{item.statusColor}};">{{item.statusLabel}}</text>
+              </view>
+            </view>
+            <t-icon name="chevron-right" size="24rpx" color="#C0CDDC" />
+          </view>
+        </view>
+        <view wx:else class="qr-recent-empty">还没有记录，描述一次孩子的表现试试。</view>
+      </view>
+
+      <!-- 版本水印：用于确认模拟器是否加载了最新代码 -->
+      <text class="ai-version">快速记录 · {{quickUiVersion}}</text>
+    </view>
+
+    <!-- 最近记录筛选（收进弹层） -->
+    <view class="sheet-mask" wx:if="{{filterVisible}}" bindtap="onFilterClose">
+      <view class="sheet" catchtap="noop">
+        <view class="sheet-head">
+          <text class="sheet-title">筛选最近记录</text>
+          <text class="sheet-close" bindtap="onFilterClose">完成</text>
+        </view>
+        <view class="sheet-section">
+          <text class="sheet-label">行为维度</text>
+          <view class="qr-chips">
+            <view class="xt-chip {{filterDimension === '' ? 'is-active' : ''}}" data-id="" bindtap="onFilterDimension">全部</view>
             <view
-              class="xt-chip indicator-chip {{form.indicatorId === item.id ? 'is-active' : ''}}"
-              wx:for="{{indicators}}"
+              class="xt-chip {{filterDimension === item.id ? 'is-active' : ''}}"
+              wx:for="{{filterDimensions}}"
               wx:key="id"
               data-id="{{item.id}}"
-              bindtap="onIndicatorTap"
-            >{{item.name}}</view>
-          </view>
-          <t-input
-            value="{{form.indicatorName}}"
-            placeholder="或手动填写行为名称"
-            borderless
-            bind:change="onCustomName"
-          />
-        </view>
-
-        <view class="form-section">
-          <view class="section-label"><text class="step">3</text>发生时间</view>
-          <view class="date-cell" bindtap="onDateOpen">
-            <t-icon name="time" size="32rpx" color="#1E5DB8" />
-            <text class="date-value">{{form.occurredAt}}</text>
-            <t-icon name="chevron-right" size="32rpx" color="#94A6BA" />
+              bindtap="onFilterDimension"
+            >{{item.id}} {{item.name}}</view>
           </view>
         </view>
-
-        <view class="form-section">
-          <view class="section-label"><text class="step">4</text>次数与时长</view>
-          <view class="dual-field">
-            <view class="dual">
-              <text class="dual-label">发生次数</text>
-              <t-stepper value="{{form.count}}" min="{{1}}" max="{{99}}" theme="card" bind:change="onCountChange" />
-            </view>
-            <view class="dual">
-              <text class="dual-label">持续时间（分钟）</text>
-              <t-input value="{{form.duration}}" type="number" placeholder="0" borderless align="right" bind:change="onDurationChange" />
-            </view>
-          </view>
-        </view>
-
-        <view class="form-section">
-          <view class="section-label"><text class="step">5</text>观察场景</view>
-          <view class="xt-row xt-gap">
+        <view class="sheet-section">
+          <text class="sheet-label">时间范围</text>
+          <view class="qr-chips">
             <view
-              class="xt-chip {{form.scene === item ? 'is-active' : ''}}"
-              wx:for="{{scenes}}"
-              wx:key="*this"
-              data-value="{{item}}"
-              bindtap="onSceneTap"
-            >{{item}}</view>
-          </view>
-        </view>
-
-        <view class="form-section">
-          <view class="section-label"><text class="step">6</text>观察来源</view>
-          <view class="xt-row xt-gap">
-            <view
-              class="xt-chip {{form.sourceType === item.value ? 'is-active' : ''}}"
-              wx:for="{{sourceTypes}}"
+              class="xt-chip {{filterRange === item.value ? 'is-active' : ''}}"
+              wx:for="{{filterRanges}}"
               wx:key="value"
               data-value="{{item.value}}"
-              bindtap="onSourceTypeTap"
+              bindtap="onFilterRange"
             >{{item.label}}</view>
           </view>
         </view>
-
-        <view class="form-section">
-          <view class="section-label"><text class="step">7</text>备注</view>
-          <t-textarea
-            value="{{form.note}}"
-            placeholder="记录当时的情境、孩子说的话或你的观察…"
-            maxlength="200"
-            indicator
-            autosize="{{textareaAutosize}}"
-            bind:change="onNoteChange"
-          />
-        </view>
-
-        <view class="source-row">
-          <t-icon name="check-circle" size="30rpx" color="#3FB58C" />
-          <text>数据来源：{{form.sourceType}}</text>
+        <view class="sheet-foot">
+          <view class="ai-ghost" bindtap="onFilterReset">重置筛选</view>
         </view>
       </view>
+    </view>
 
-      <view class="save-area">
-        <t-button theme="primary" block class="xt-btn-save" bindtap="onSave">
-          {{editingId ? '更新记录' : '保存记录'}}
-        </t-button>
+    <!-- 修改识别结果（只用现有指标字典） -->
+    <view class="sheet-mask" wx:if="{{correctVisible}}" bindtap="onCorrectClose">
+      <view class="sheet sheet--tall" catchtap="noop">
+        <view class="sheet-head">
+          <text class="sheet-title">选择具体行为</text>
+          <text class="sheet-close" bindtap="onCorrectClose">关闭</text>
+        </view>
+        <scroll-view class="correct-dims" scroll-x>
+          <view class="qr-chips">
+            <view
+              class="xt-chip {{correctDim === item.id ? 'is-active' : ''}}"
+              wx:for="{{correctCatalog}}"
+              wx:key="id"
+              data-id="{{item.id}}"
+              bindtap="onCorrectDim"
+            >{{item.id}} {{item.short}}</view>
+          </view>
+        </scroll-view>
+        <scroll-view class="correct-list" scroll-y>
+          <block wx:for="{{correctCatalog}}" wx:key="id" wx:for-item="group">
+            <block wx:if="{{group.id === correctDim}}">
+              <view
+                class="correct-item"
+                wx:for="{{group.items}}"
+                wx:key="id"
+                data-id="{{item.id}}"
+                bindtap="onCorrectPick"
+              >
+                <text class="correct-name">{{item.name}}</text>
+                <text class="correct-code">{{item.id}}</text>
+              </view>
+            </block>
+          </block>
+        </scroll-view>
       </view>
     </view>
   </view>
@@ -323,20 +411,10 @@
     </view>
   </view>
 
-  <t-date-time-picker
-    visible="{{showDate}}"
-    mode="dateTime"
-    format="YYYY-MM-DD HH:mm"
-    value="{{form.occurredAt}}"
-    title="选择发生时间"
-    bind:confirm="onDateConfirm"
-    bind:cancel="onDateCancel"
-  />
-
   <star-assistant
     scene="records"
     category="{{activeCategory}}"
-    floatHidden="{{detailVisible || showDate}}"
+    floatHidden="{{detailVisible}}"
     bind:recordsaved="refresh"
   />
 </view>

@@ -1,4 +1,5 @@
 const app = getApp()
+const authGuard = require('../../utils/auth-guard.js')
 
 const pad = (n) => (n < 10 ? '0' + n : '' + n)
 const nowLocal = () => {
@@ -7,6 +8,10 @@ const nowLocal = () => {
 }
 
 const observationConfig = require('../../utils/observation-config.js')
+const behaviorRecognize = require('../../utils/behavior-recognize.js')
+
+// 界面版本标识：用于确认模拟器加载的是不是最新代码
+const QUICK_UI_VERSION = 'AI识别版 v3'
 
 const OBSERVATION_RESULTS = observationConfig.STATUSES
 
@@ -50,10 +55,18 @@ function firstLine(text) {
   return String(text || '').split('\n')[0].trim()
 }
 
+// 'YYYY-MM-DD HH:mm' 拆成日期 / 时间两段，供原生 picker 绑定
+function splitDateTime(value) {
+  const parts = String(value || '').split(' ')
+  return { date: parts[0] || '', time: parts[1] || '' }
+}
+
 Page({
   data: {
     statusBarHeight: 20,
-    segmentValue: 0,
+    // 快速记录为默认入口：家长描述，AI 识别
+    segmentValue: 1,
+    quickUiVersion: QUICK_UI_VERSION,
     categories: CATEGORIES,
     activeCategory: '',
     activeCategoryName: '',
@@ -68,11 +81,11 @@ Page({
       { value: '视频回看', label: '视频回看' }
     ],
     promptMethods: ['无提示', '自然提示', '明确提示', '示范后'],
-    dimensions: [],
-    indicators: [],
     scenes: ['家庭', '幼儿园', '医院', '户外', '其他'],
     textareaAutosize: { minHeight: 80, maxHeight: 160 },
-    showDate: false,
+    datePart: '',
+    timePart: '',
+    // 编辑既有记录时的记录 id（仅用于更新这条记录，不改变其行为编码与来源）
     editingId: '',
     form: {
       dimensionId: '01',
@@ -86,17 +99,51 @@ Page({
       note: ''
     },
     recentRecords: [],
-    quickItems: [],
+    // 快速记录 · AI 自然语言识别
+    aiText: '',
+    aiRecognizing: false,
+    aiSource: '',
+    aiEngine: '',
+    aiResults: [],
+    aiNeedMore: false,
+    aiMissing: '',
+    aiExtracted: null,
+    aiModel: null,
+    aiError: '',
+    aiScene: '家庭',
+    // 修改识别结果弹层
+    correctVisible: false,
+    correctIndex: -1,
+    correctDim: '01',
+    correctCatalog: behaviorRecognize.getCatalog(),
+    // 最近记录筛选（收进弹层，不占页面）
+    filterVisible: false,
+    filterDimension: '',
+    filterRange: 0,
+    filterDimensions: behaviorRecognize.MODULES.map((m) => ({ id: m.id, name: m.name })),
+    filterRanges: [
+      { value: 0, label: '全部时间' },
+      { value: 1, label: '今天' },
+      { value: 7, label: '近 7 天' },
+      { value: 30, label: '近 30 天' }
+    ],
     detailVisible: false,
     detailRecord: null
   },
 
   onLoad() {
+    console.log('[星瞳] 行为记录页界面版本：', QUICK_UI_VERSION)
     const sys = wx.getSystemInfoSync()
-    this.setData({ statusBarHeight: sys.statusBarHeight || 20 })
+    const dt = splitDateTime(this.data.form.occurredAt)
+    this.setData({
+      statusBarHeight: sys.statusBarHeight || 20,
+      datePart: dt.date,
+      timePart: dt.time
+    })
   },
 
   onShow() {
+    if (!authGuard.guard()) return
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       const tabBar = this.getTabBar()
       tabBar.setData({ selected: 1 })
@@ -111,41 +158,101 @@ Page({
   },
 
   refresh() {
-    const dimIndicators = app.globalData.indicators.filter((i) => i.dimensionId === this.data.form.dimensionId)
-    const prevCounts = {}
-    this.data.quickItems.forEach((q) => { prevCounts[q.id] = q.count })
-    const quickItems = dimIndicators.slice(0, 4).map((i) => ({
-      id: i.id,
-      name: i.name,
-      count: prevCounts[i.id] || 0
-    }))
-    const dimMap = {}
-    app.globalData.dimensions.forEach((d) => { dimMap[d.id] = d })
-    const recentRecords = app.getRecords().slice(0, 3).map((r) => {
-      const dim = dimMap[r.dimensionId]
-      const mid = moduleIdOf(r)
-      const cat = mid ? CATEGORIES.filter((c) => c.id === mid)[0] : null
-      const desc = firstLine(r.note) || r.observationResultLabel || r.scene || '日常观察'
+    const records = app.getRecords()
+    const list = this.applyFilters(records).slice(0, 5).map((r) => {
+      const dimId = r.dimensionId || ''
+      const dimName = behaviorRecognize.dimensionName(dimId)
+      const dimColor = behaviorRecognize.dimensionColor(dimId)
+      const summary = firstLine(r.rawDescription || r.note || '') || r.displayQuestion || r.indicatorName || '未填写描述'
+      const status = r.confirmStatus || 'confirmed'
       return Object.assign({}, r, {
         timeText: app.formatTime(r.occurredAt),
-        moduleLabel: cat ? cat.id + ' ' + cat.name : (dim ? dim.name : '未分类'),
-        moduleColor: (cat && cat.color) || (dim && dim.color) || '#94A6BA',
-        descText: desc
+        moduleLabel: dimName ? dimId + ' ' + dimName : '未分类',
+        moduleColor: dimColor,
+        summaryText: summary,
+        behaviorLabel: r.indicatorName || '未匹配行为',
+        statusLabel: status === 'corrected' ? '已修改' : (status === 'pending' ? '待确认' : '已确认'),
+        statusColor: status === 'corrected' ? '#1E5DB8' : (status === 'pending' ? '#E6A23C' : '#3FB58C'),
+        // 分类记录列表仍在用这两个字段
+        quickLabel: r.displayQuestion || r.indicatorName || '未命名行为',
+        descText: firstLine(r.note) || r.observationResultLabel || r.scene || '日常观察'
       })
     })
-    this.setData({
-      dimensions: app.globalData.dimensions,
-      indicators: dimIndicators,
-      quickItems,
-      recentRecords
+    this.setData({ recentRecords: list })
+  },
+
+  // 维度 / 时间范围筛选（默认全部）
+  applyFilters(records) {
+    const dimensionId = this.data.filterDimension
+    const range = Number(this.data.filterRange) || 0
+    let list = records
+    if (dimensionId) list = list.filter((r) => r.dimensionId === dimensionId)
+    if (range > 0) {
+      const from = new Date()
+      from.setHours(0, 0, 0, 0)
+      if (range > 1) from.setDate(from.getDate() - (range - 1))
+      const limit = from.getTime()
+      list = list.filter((r) => {
+        const raw = String(r.occurredAt || '')
+        let time = new Date(raw).getTime()
+        if (isNaN(time)) time = new Date(raw.replace(/-/g, '/')).getTime()
+        return !isNaN(time) && time >= limit
+      })
+    }
+    return list
+  },
+
+  // 没有儿童档案时记录无处归属，先引导家长建立档案
+  requireChild() {
+    if (app.getCurrentChild()) return true
+    wx.showModal({
+      title: '先建立儿童档案',
+      content: '行为记录会归属到具体的儿童档案，建立后各页面只显示这个孩子的数据。',
+      confirmText: '去建立',
+      success: (res) => {
+        if (res.confirm) wx.navigateTo({ url: '/pages/children/children' })
+      }
     })
+    return false
   },
 
   onTabTap(e) {
     const value = Number(e.currentTarget.dataset.value) || 0
     if (value === this.data.segmentValue) return
-    this.setData({ segmentValue: value })
+    if (!this.requireChild()) return
+    const payload = { segmentValue: value }
+    // 分类记录始终按「现在」记录，不沿用快速记录里改过的时间
+    if (value === 0) {
+      const occurredAt = nowLocal()
+      const dt = splitDateTime(occurredAt)
+      payload.datePart = dt.date
+      payload.timePart = dt.time
+      payload['form.occurredAt'] = occurredAt
+    }
+    this.setData(payload)
     wx.pageScrollTo({ scrollTop: 0, duration: 200 })
+  },
+
+  /* ---------------- 最近记录筛选弹层 ---------------- */
+
+  onFilterOpen() {
+    this.setData({ filterVisible: true })
+  },
+
+  onFilterClose() {
+    this.setData({ filterVisible: false })
+  },
+
+  onFilterDimension(e) {
+    this.setData({ filterDimension: e.currentTarget.dataset.id || '' }, () => this.refresh())
+  },
+
+  onFilterRange(e) {
+    this.setData({ filterRange: Number(e.currentTarget.dataset.value) || 0 }, () => this.refresh())
+  },
+
+  onFilterReset() {
+    this.setData({ filterDimension: '', filterRange: 0 }, () => this.refresh())
   },
 
   noop() {},
@@ -185,6 +292,7 @@ Page({
   },
 
   onCategoryTap(e) {
+    if (!this.requireChild()) return
     const id = e.currentTarget.dataset.id
     const category = CATEGORIES.find((c) => c.id === id)
     const source = observationConfig.INDICATORS.filter((i) => i.moduleId === id)
@@ -324,166 +432,309 @@ Page({
     wx.showToast({ title: `已保存 ${questions.length} 题`, icon: 'success' })
   },
 
-  onDimensionTap(e) {
-    const dimensionId = e.currentTarget.dataset.id
-    const dim = app.getDimension(dimensionId)
-    const form = Object.assign({}, this.data.form, {
-      dimensionId,
-      indicatorId: '',
-      indicatorName: dim ? '' : this.data.form.indicatorName
-    })
+  /* ---------------- 快速记录：AI 自然语言识别 ---------------- */
+
+  onAiInput(e) {
+    this.setData({ aiText: e.detail.value, aiError: '' })
+  },
+
+  onAiSceneTap(e) {
+    this.setData({ aiScene: e.currentTarget.dataset.value })
+  },
+
+  // 重新描述：清空上一轮识别结果
+  onAiReset() {
     this.setData({
-      form,
-      indicators: app.globalData.indicators.filter((i) => i.dimensionId === dimensionId)
-    })
-    this.refresh()
-  },
-
-  onIndicatorTap(e) {
-    const id = e.currentTarget.dataset.id
-    const indicator = app.getIndicator(id)
-    this.setData({
-      'form.indicatorId': id,
-      'form.indicatorName': indicator ? indicator.name : ''
+      aiResults: [],
+      aiNeedMore: false,
+      aiMissing: '',
+      aiExtracted: null,
+      aiModel: null,
+      aiError: '',
+      aiSource: '',
+      editingId: ''
     })
   },
 
-  onCustomName(e) {
-    this.setData({ 'form.indicatorName': e.detail.value, 'form.indicatorId': '' })
-  },
-
-  onCountChange(e) {
-    this.setData({ 'form.count': e.detail.value })
-  },
-
-  onDurationChange(e) {
-    this.setData({ 'form.duration': e.detail.value })
-  },
-
-  onSceneTap(e) {
-    this.setData({ 'form.scene': e.currentTarget.dataset.value })
-  },
-
-  onNoteChange(e) {
-    this.setData({ 'form.note': e.detail.value })
-  },
-
-  onDateOpen() {
-    this.setData({ showDate: true })
-  },
-
-  onDateConfirm(e) {
-    const value = e.detail.value
-    this.setData({ 'form.occurredAt': value, showDate: false })
-  },
-
-  onDateCancel() {
-    this.setData({ showDate: false })
-  },
-
-  onQuickChange(e) {
-    const index = e.currentTarget.dataset.index
-    const items = this.data.quickItems.slice()
-    if (!items[index]) return
-    items[index] = Object.assign({}, items[index], { count: Number(e.detail.value) || 0 })
-    this.setData({ quickItems: items })
-  },
-
-  onQuickSave() {
-    const chosen = this.data.quickItems.filter((q) => q.count > 0)
-    if (!chosen.length) {
-      wx.showToast({ title: '请先设置次数', icon: 'none' })
+  onRecognize() {
+    const text = String(this.data.aiText || '').trim()
+    if (!text) {
+      wx.showToast({ title: '先描述一下刚刚发生的事情', icon: 'none' })
       return
     }
-    const occurredAt = new Date(this.data.form.occurredAt.replace(/-/g, '/')).toISOString()
-    chosen.forEach((q) => {
-      app.addRecord({
-        indicatorId: q.id,
-        indicatorName: q.name,
-        dimensionId: this.data.form.dimensionId,
-        occurredAt,
-        count: q.count,
-        duration: 0,
-        scene: this.data.form.scene,
-        note: '快捷计数',
-        source: this.data.form.sourceType,
-        sourceType: this.data.form.sourceType
+    if (text.length < 6) {
+      wx.showToast({ title: '再多说一点细节', icon: 'none' })
+      return
+    }
+    if (this.data.aiRecognizing) return
+    this.setData({
+      aiRecognizing: true,
+      aiError: '',
+      aiResults: [],
+      aiNeedMore: false,
+      aiMissing: ''
+    })
+    behaviorRecognize.recognize(text).then((res) => {
+      const occurredAt = nowLocal()
+      const dt = splitDateTime(occurredAt)
+      const scene = (res.extracted && res.extracted.scene) || behaviorRecognize.detectScene(text) || '家庭'
+      this.setData({
+        aiRecognizing: false,
+        aiSource: res.source,
+        aiEngine: res.engine || '',
+        aiResults: res.results || [],
+        aiNeedMore: !!res.needMore,
+        aiMissing: res.missing || '',
+        aiExtracted: res.extracted || null,
+        aiModel: res.model || null,
+        aiScene: scene,
+        datePart: dt.date,
+        timePart: dt.time,
+        'form.occurredAt': occurredAt
       })
+      if (res.needMore) wx.showToast({ title: '需要再补充一点描述', icon: 'none' })
+    }).catch(() => {
+      this.setData({ aiRecognizing: false, aiError: '识别没有成功，请稍后再试' })
     })
-    this.setData({
-      quickItems: this.data.quickItems.map((q) => Object.assign({}, q, { count: 0 }))
-    })
-    this.refresh()
-    wx.showToast({ title: `已保存 ${chosen.length} 条`, icon: 'success' })
   },
 
-  onSave() {
-    const form = this.data.form
-    if (!form.indicatorName.trim()) {
-      wx.showToast({ title: '请选择或填写行为名称', icon: 'none' })
+  // 多条结果时允许家长取消其中某一条
+  onResultToggle(e) {
+    const index = Number(e.currentTarget.dataset.index)
+    const results = this.data.aiResults.slice()
+    if (!results[index]) return
+    results[index] = Object.assign({}, results[index], { selected: !results[index].selected })
+    this.setData({ aiResults: results })
+  },
+
+  /* -------- 修改识别结果 -------- */
+
+  onCorrectTap(e) {
+    const index = Number(e.currentTarget.dataset.index)
+    const result = this.data.aiResults[index]
+    if (!result) return
+    this.setData({
+      correctVisible: true,
+      correctIndex: index,
+      correctDim: result.dimensionId || '01'
+    })
+  },
+
+  onCorrectClose() {
+    this.setData({ correctVisible: false, correctIndex: -1 })
+  },
+
+  onCorrectDim(e) {
+    this.setData({ correctDim: e.currentTarget.dataset.id || '01' })
+  },
+
+  onCorrectPick(e) {
+    const id = e.currentTarget.dataset.id
+    const item = behaviorRecognize.getIndicator(id)
+    const index = this.data.correctIndex
+    const results = this.data.aiResults.slice()
+    if (!item || !results[index]) return
+    results[index] = Object.assign({}, results[index], {
+      dimensionId: item.moduleId,
+      dimensionName: behaviorRecognize.dimensionName(item.moduleId),
+      dimensionShort: behaviorRecognize.dimensionShort(item.moduleId),
+      dimensionColor: behaviorRecognize.dimensionColor(item.moduleId),
+      behaviorId: item.id,
+      behaviorName: item.title,
+      status: 'matched',
+      statusLabel: '家长已修改',
+      corrected: true,
+      selected: true,
+      confidenceLabel: '家长确认'
+    })
+    this.setData({
+      aiResults: results,
+      correctVisible: false,
+      correctIndex: -1
+    })
+  },
+
+  /* -------- 确认并保存 -------- */
+
+  onConfirmSave() {
+    const text = String(this.data.aiText || '').trim()
+    const selected = this.data.aiResults.filter((r) => r.selected)
+    if (!selected.length) {
+      wx.showToast({
+        title: this.data.aiResults.length ? '请至少保留一条结果' : '先补充一点描述再保存',
+        icon: 'none'
+      })
       return
     }
-    const payload = {
-      indicatorId: form.indicatorId,
-      indicatorName: form.indicatorName.trim(),
-      dimensionId: form.dimensionId,
-      occurredAt: new Date(form.occurredAt.replace(/-/g, '/')).toISOString(),
-      count: Number(form.count) || 1,
-      duration: Number(form.duration) || 0,
-      scene: form.scene,
-      note: form.note.trim(),
-      source: form.sourceType,
-      sourceType: form.sourceType
+    const missing = selected.filter((r) => !r.behaviorId)
+    if (missing.length) {
+      wx.showToast({ title: '有一条还没对应具体行为，点“修改”选一下', icon: 'none' })
+      return
     }
-    const wasEditing = !!this.data.editingId
-    if (wasEditing) app.updateRecord(this.data.editingId, payload)
-    else app.addRecord(payload)
-    this.resetForm()
-    this.refresh()
-    wx.showToast({ title: wasEditing ? '已更新' : '记录已保存', icon: 'success' })
-  },
+    const time = new Date(String(this.data.form.occurredAt).replace(/-/g, '/'))
+    if (isNaN(time.getTime())) {
+      wx.showToast({ title: '时间格式不对，请重新选择', icon: 'none' })
+      return
+    }
+    const occurredAt = time.toISOString()
+    const aiResultJson = JSON.stringify({
+      source: this.data.aiSource,
+      engine: this.data.aiEngine,
+      extracted: this.data.aiExtracted,
+      model: this.data.aiModel,
+      results: this.data.aiResults
+    })
+    const isEdit = !!this.data.editingId
+    const scene = this.data.aiScene || '家庭'
 
-  resetForm() {
+    if (isEdit) {
+      const r = selected[0]
+      app.updateRecord(this.data.editingId, {
+        rawDescription: text,
+        dimensionId: r.dimensionId,
+        moduleId: r.dimensionId,
+        categoryId: r.dimensionId,
+        categoryName: r.dimensionName,
+        behaviorId: r.behaviorId,
+        indicatorId: r.behaviorId,
+        indicatorName: r.behaviorName,
+        extractedBehavior: r.extractedBehavior || (this.data.aiExtracted && this.data.aiExtracted.performance) || '',
+        occurredAt: occurredAt,
+        // 与需求文档字段名对齐，和 occurredAt 同值，统计沿用 occurredAt
+        observationTime: occurredAt,
+        scene: scene,
+        confidence: r.confidence,
+        aiResult: aiResultJson,
+        aiSource: this.data.aiSource,
+        confirmStatus: r.corrected ? 'corrected' : 'confirmed',
+        correctedBehaviorId: r.corrected ? r.behaviorId : '',
+        note: r.extractedBehavior || firstLine(text)
+      })
+    } else {
+      selected.forEach((r) => {
+        app.addRecord({
+          rawDescription: text,
+          dimensionId: r.dimensionId,
+          moduleId: r.dimensionId,
+          categoryId: r.dimensionId,
+          categoryName: r.dimensionName,
+          behaviorId: r.behaviorId,
+          indicatorId: r.behaviorId,
+          indicatorName: r.behaviorName,
+          extractedBehavior: r.extractedBehavior || (this.data.aiExtracted && this.data.aiExtracted.performance) || '',
+          occurredAt: occurredAt,
+          observationTime: occurredAt,
+          scene: scene,
+          confidence: r.confidence,
+          aiResult: aiResultJson,
+          aiSource: this.data.aiSource,
+          confirmStatus: r.corrected ? 'corrected' : 'confirmed',
+          correctedBehaviorId: r.corrected ? r.behaviorId : '',
+          originalBehaviorId: r.originalBehaviorId || '',
+          recordStatus: 'OBSERVED',
+          observationResult: 'OBSERVED',
+          observationResultLabel: r.behaviorName,
+          displayQuestion: firstLine(text).slice(0, 40),
+          count: 1,
+          duration: 0,
+          note: r.extractedBehavior || firstLine(text),
+          source: '日常',
+          sourceType: '日常',
+          entryMode: 'quick',
+          captureMethod: 'ai_text'
+        })
+      })
+    }
+
     this.setData({
-      editingId: '',
-      form: {
-        dimensionId: this.data.form.dimensionId,
-        indicatorId: '',
-        indicatorName: '',
-        occurredAt: nowLocal(),
-        count: 1,
-        duration: 5,
-        scene: '家庭',
-        sourceType: this.data.form.sourceType,
-        note: ''
-      }
+      aiText: '',
+      aiResults: [],
+      aiNeedMore: false,
+      aiMissing: '',
+      aiExtracted: null,
+      aiModel: null,
+      aiSource: '',
+      editingId: ''
+    })
+    this.refresh()
+    wx.showToast({
+      title: isEdit ? '已更新' : (selected.length > 1 ? '已保存 ' + selected.length + ' 条' : '已保存'),
+      icon: 'success'
     })
   },
 
-  onEdit(e) {
-    this.loadRecordForEdit(e.currentTarget.dataset.id)
+  // 发生时间改用原生 picker（日期 / 时间各一个），不依赖 tdesign 组件，
+  // 避免真机上组件加载失败导致整行点不动
+  onDateChange(e) {
+    const date = e.detail.value
+    const time = this.data.timePart || '00:00'
+    this.setData({
+      datePart: date,
+      'form.occurredAt': date + ' ' + time
+    })
   },
 
+  onTimeChange(e) {
+    const time = e.detail.value
+    const date = this.data.datePart || splitDateTime(nowLocal()).date
+    this.setData({
+      timePart: time,
+      'form.occurredAt': date + ' ' + time
+    })
+  },
+
+  formatOccurredAt(value) {
+    const d = new Date(String(value).replace(/-/g, '/'))
+    const date = isNaN(d.getTime()) ? new Date() : d
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+  },
+
+  // 编辑既有记录：把原始描述放回输入框，识别结果按原记录回填，确认后走更新
   loadRecordForEdit(id) {
     const record = app.globalData.records.find((r) => r.id === id)
     if (!record) return
-    const d = new Date(record.occurredAt)
+    const text = record.rawDescription || record.note || record.displayQuestion || record.indicatorName || ''
+    const behaviorId = record.behaviorId || record.indicatorId || ''
+    const indicator = behaviorId ? behaviorRecognize.getIndicator(behaviorId) : null
+    const dimensionId = record.dimensionId || (indicator ? indicator.moduleId : '')
+    const occurredAt = this.formatOccurredAt(record.occurredAt)
+    const dt = splitDateTime(occurredAt)
+    const results = indicator && dimensionId ? [{
+      dimensionId: dimensionId,
+      dimensionName: behaviorRecognize.dimensionName(dimensionId),
+      dimensionShort: behaviorRecognize.dimensionShort(dimensionId),
+      dimensionColor: behaviorRecognize.dimensionColor(dimensionId),
+      behaviorId: indicator.id,
+      behaviorName: indicator.title,
+      status: 'matched',
+      statusLabel: record.confirmStatus === 'corrected' ? '家长已修改' : '原有记录',
+      confidence: Number(record.confidence) || 80,
+      confidenceLabel: record.confidenceLabel || '已确认',
+      evidence: '来自已有记录',
+      extractedBehavior: record.extractedBehavior || record.note || '',
+      source: record.aiSource || 'record',
+      selected: true,
+      corrected: record.confirmStatus === 'corrected',
+      originalBehaviorId: record.originalBehaviorId || indicator.id,
+      originalDimensionId: dimensionId
+    }] : []
     this.setData({
       segmentValue: 1,
       detailVisible: false,
       editingId: record.id,
-      form: {
-        dimensionId: record.dimensionId,
-        indicatorId: record.indicatorId || '',
-        indicatorName: record.indicatorName,
-        occurredAt: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`,
-        count: record.count,
-        duration: record.duration,
-        scene: record.scene,
-        sourceType: record.sourceType || '日常',
-        note: record.note || ''
-      },
-      indicators: app.globalData.indicators.filter((i) => i.dimensionId === record.dimensionId)
+      aiText: text,
+      aiResults: results,
+      aiNeedMore: false,
+      aiMissing: '',
+      aiExtracted: null,
+      aiModel: null,
+      aiSource: record.aiSource || '',
+      aiScene: record.scene || '家庭',
+      correctVisible: false,
+      correctIndex: -1,
+      datePart: dt.date,
+      timePart: dt.time,
+      'form.occurredAt': occurredAt
     })
     wx.pageScrollTo({ scrollTop: 0, duration: 300 })
   },

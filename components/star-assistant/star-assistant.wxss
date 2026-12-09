@@ -148,13 +148,8 @@
   display: flex;
   align-items: flex-end;
   box-sizing: border-box;
-  /* 自定义 tabBar 固定在屏幕底部，这里整块让出它的高度，面板才会停在 tabBar 上方 */
-  padding-bottom: calc(96rpx + env(safe-area-inset-bottom));
+  /* 底部让出 tabBar 的高度由 JS 按真实胶囊/安全区数据计算后内联写入 */
   animation: maskIn 0.24s ease-out both;
-}
-/* 键盘弹出时 tabBar 已被键盘盖住，不再预留 */
-.panel-mask.kb-open {
-  padding-bottom: 0;
 }
 /* 关闭：遮罩淡出 + 面板下滑，动画结束后再销毁节点 */
 .panel-mask.is-closing {
@@ -170,13 +165,34 @@
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
-  padding: 26rpx 24rpx 0;
+  padding: 0 24rpx 0;
   background: #FFFFFF;
   border-radius: 0;
   box-shadow: none;
   transition: height 0.2s ease, bottom 0.2s ease;
   animation: panelUp 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
   will-change: transform;
+}
+
+/* 顶部条：面板整体已下移到胶囊下方，左侧「收起」、右侧「清空」 */
+.panel-topbar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  padding: 8rpx 2rpx 12rpx;
+}
+.panel-collapse {
+  padding: 8rpx 20rpx;
+  border-radius: 999rpx;
+  background: #F4F8FF;
+  color: #1E5DB8;
+  font-size: 22rpx;
+  line-height: 1.5;
+}
+.panel-collapse:active {
+  background: #EAF2FF;
 }
 /* 展开态铺满整个可视区域（键盘弹出时改由内联高度控制） */
 .panel.is-full {
@@ -187,7 +203,7 @@
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  padding-bottom: 20rpx;
+  padding: 4rpx 0 20rpx;
   border-bottom: 1rpx solid #F0F4F9;
 }
 .panel-avatar {
@@ -308,18 +324,7 @@
   font-size: 22rpx;
   color: #94A6BA;
 }
-.panel-close {
-  width: 52rpx;
-  height: 52rpx;
-  margin-left: 12rpx;
-  border-radius: 50%;
-  background: #F4F8FF;
-  color: #94A6BA;
-  font-size: 34rpx;
-  line-height: 48rpx;
-  text-align: center;
-  flex-shrink: 0;
-}
+/* 关闭入口统一收进顶部条（.panel-collapse），头部不再放「×」，避免与胶囊重叠 */
 
 .panel-msgs {
   flex: 1;
@@ -634,10 +639,11 @@
   color: #F26161;
 }
 .panel-clear {
-  margin-left: 8rpx;
+  margin-left: auto;
+  padding: 8rpx 4rpx;
   font-size: 21rpx;
   color: #94A6BA;
-  line-height: 48rpx;
+  line-height: 1.5;
 }
 
 .consent-bar {
@@ -810,4 +816,125 @@
 @keyframes maskOut {
   from { opacity: 1; }
   to { opacity: 0; }
+}
+
+/* ---------- 长按复制 / 引用 ---------- */
+.msg-quote {
+  max-width: 100%;
+  margin-bottom: 8rpx;
+  padding: 10rpx 16rpx;
+  box-sizing: border-box;
+  border-left: 4rpx solid #BFD7F5;
+  border-radius: 8rpx;
+  background: #EDF4FF;
+}
+
+.msg-quote-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 22rpx;
+  line-height: 1.5;
+  color: #6B7F99;
+}
+
+.quote-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  margin: 0 24rpx 8rpx;
+  padding: 12rpx 16rpx;
+  border-left: 4rpx solid #7FB2EA;
+  border-radius: 14rpx;
+  background: #F2F7FF;
+}
+
+.quote-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.quote-from {
+  font-size: 22rpx;
+  color: #4C7FC4;
+}
+
+.quote-content {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+  font-size: 22rpx;
+  line-height: 1.5;
+  color: #6B7F99;
+}
+
+.quote-close {
+  width: 48rpx;
+  height: 48rpx;
+  margin-left: 8rpx;
+  line-height: 44rpx;
+  text-align: center;
+  font-size: 30rpx;
+  color: #94A6BA;
+}
+
+/* ---------- 长按气泡旁弹出的浮动菜单 ---------- */
+/* 根容器是 pointer-events: none，这层只负责点掉菜单，不改动页面其它区域 */
+.msg-menu-mask {
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1260;
+  pointer-events: auto;
+}
+
+.msg-menu {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  width: 250rpx;
+  height: 96rpx;
+  overflow: hidden;
+  border-radius: 18rpx;
+  background: rgba(44, 54, 68, 0.96);
+  box-shadow: 0 10rpx 28rpx rgba(16, 32, 52, 0.28);
+  animation: menuIn 0.14s ease-out both;
+  transform-origin: center;
+}
+
+.msg-menu-item {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26rpx;
+  line-height: 1;
+  letter-spacing: 2rpx;
+  color: #FFFFFF;
+}
+
+.msg-menu-item.is-tap {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.msg-menu-line {
+  width: 1rpx;
+  height: 40rpx;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+@keyframes menuIn {
+  from {
+    opacity: 0;
+    transform: scale(0.86);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
 }

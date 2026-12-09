@@ -16,6 +16,22 @@ const ASSETS = {
 // 兼容旧调用名（部分页面历史上引用 CLOUD_FILES）
 const CLOUD_FILES = ASSETS
 
+// 儿童档案默认头像：沿用首页三张插画，家长也可以自己上传替换
+const CHILD_AVATARS = [
+  { key: 'run', image: '/assets/cards/sticker-record.jpg' },
+  { key: 'focus', image: '/assets/cards/sticker-task.jpg' },
+  { key: 'chart', image: '/assets/cards/sticker-stats.jpg' }
+]
+
+function getChildAvatar(child) {
+  if (child && child.avatarUrl) return child.avatarUrl
+  const key = child && child.avatarKey
+  for (let i = 0; i < CHILD_AVATARS.length; i++) {
+    if (CHILD_AVATARS[i].key === key) return CHILD_AVATARS[i].image
+  }
+  return CHILD_AVATARS[0].image
+}
+
 function getAsset(key) {
   return ASSETS[key] || ''
 }
@@ -32,5 +48,7 @@ function getAssetMap() {
 module.exports = {
   CLOUD_FILES: CLOUD_FILES,
   getAsset: getAsset,
-  getAssetMap: getAssetMap
+  getAssetMap: getAssetMap,
+  CHILD_AVATARS: CHILD_AVATARS,
+  getChildAvatar: getChildAvatar
 }

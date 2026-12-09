@@ -11,27 +11,21 @@
       </view>
       <view class="mine-hero-copy">
         <view class="mine-name">{{displayName}}</view>
-        <view class="mine-sub {{isLoggedIn ? 'is-login' : ''}}">{{isLoggedIn ? '监护人已授权 · 点击切换账号 →' : '未登录 · 点击登录 / 注册 →'}}</view>
+        <view class="mine-sub {{isLoggedIn ? 'is-login' : ''}}">{{isLoggedIn ? '点击编辑个人资料 →' : '未登录 · 点击登录 →'}}</view>
       </view>
     </view>
   </view>
 
   <view class="mine-body">
-    <view class="xt-card xt-card-pad stat-card">
-      <view class="stat">
-        <text class="xt-num xt-num--sm">{{childCount}}</text>
-        <text class="xt-muted">儿童档案</text>
+    <!-- 当前档案：记录、统计、观察任务都按这个孩子隔离 -->
+    <view class="xt-card child-card" bindtap="onChildTap">
+      <image wx:if="{{currentChild}}" class="child-avatar" src="{{currentChild.avatarImage}}" mode="aspectFill" />
+      <view wx:else class="child-avatar child-avatar--empty">＋</view>
+      <view class="child-copy">
+        <view class="menu-label">{{currentChild ? currentChild.nickname : '还没有儿童档案'}}</view>
+        <view class="xt-muted">{{currentChild ? (currentChild.ageText || '未填写生日') + ' · 各页面只显示这个孩子的数据' : '先建立档案，再开始记录观察'}}</view>
       </view>
-      <view class="stat-line"></view>
-      <view class="stat">
-        <text class="xt-num xt-num--sm">{{recordCount}}</text>
-        <text class="xt-muted">行为记录</text>
-      </view>
-      <view class="stat-line"></view>
-      <view class="stat">
-        <text class="xt-num xt-num--sm">{{taskCount}}</text>
-        <text class="xt-muted">观察任务</text>
-      </view>
+      <t-icon name="chevron-right" size="32rpx" color="#B8C6D6" />
     </view>
 
     <view class="xt-card menu-card">
@@ -73,16 +67,9 @@
     </view>
 
     <view class="xt-card menu-card">
-      <view class="menu-title xt-title">服务与支持</view>
-      <view
-        class="menu-item simple"
-        wx:for="{{supportMenus}}"
-        wx:key="id"
-        data-id="{{item.id}}"
-        bindtap="onSupportTap"
-      >
-        <view class="menu-icon"><t-icon name="{{item.icon}}" size="34rpx" color="#5B6B7F" /></view>
-        <view class="menu-label">{{item.label}}</view>
+      <view class="menu-item simple" hover-class="menu-item-hover" bindtap="onSettingsTap">
+        <view class="menu-icon"><t-icon name="setting" size="34rpx" color="#5B6B7F" /></view>
+        <view class="menu-label">设置</view>
         <t-icon name="chevron-right" size="32rpx" color="#B8C6D6" />
       </view>
     </view>

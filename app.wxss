@@ -51,6 +51,47 @@ view, text, scroll-view, button, input, picker, textarea {
 }
 .xt-page--plain { padding-bottom: 80rpx; }
 
+/* ---------- 二级页面（从「我的」进入）：统一天空渐变 ---------- */
+.xt-subpage {
+  min-height: 100vh;
+  box-sizing: border-box;
+  background: linear-gradient(180deg, #8EC6F7 0%, #B5DAFA 42%, #E8F4FF 100%);
+}
+/* t-navbar 融入渐变：透明底 + 白色标题。
+   组件内部会用内联样式把状态栏高度写进 --td-navbar-padding-top，
+   外层不要再加 statusBarHeight，否则会叠成两倍高度、标题被压到胶囊下面。 */
+.xt-nav-glass {
+  --td-navbar-background: transparent;
+  --td-navbar-color: #FFFFFF;
+}
+/* 自定义标题行：高度与胶囊所在导航带一致（88rpx ≈ 44px），状态栏高度由外层 padding-top 让位 */
+.xt-subnav-row {
+  position: relative;
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.xt-subnav-back {
+  position: absolute;
+  left: -16rpx;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 16rpx;
+  color: #FFFFFF;
+  font-size: 28rpx;
+  z-index: 2;
+}
+.xt-subnav-title {
+  color: #FFFFFF;
+  font-size: 34rpx;
+  font-weight: 700;
+  letter-spacing: 1rpx;
+  text-shadow: 0 4rpx 12rpx rgba(30, 93, 184, 0.28);
+}
+
 /* 卡片 */
 .xt-card {
   background: #FFFFFF;

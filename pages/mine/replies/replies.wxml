@@ -1,7 +1,9 @@
-<view class="xt-page rep-page">
-  <view class="sub-header" style="padding-top:{{statusBarHeight}}px;">
-    <view class="sub-back" bindtap="onBack">‹ 返回</view>
-    <view class="sub-title">回复我的</view>
+<view class="xt-page xt-subpage rep-page">
+  <view class="rep-header" style="padding-top:{{statusBarHeight}}px;">
+    <view class="xt-subnav-row">
+      <view class="xt-subnav-back" bindtap="onBack">‹ 返回</view>
+      <view class="xt-subnav-title">回复我的</view>
+    </view>
   </view>
 
   <view class="rep-tip">其他家长对你的分享或提问的回复</view>

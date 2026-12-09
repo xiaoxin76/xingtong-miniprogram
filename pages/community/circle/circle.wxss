@@ -361,3 +361,34 @@
   margin-top: 10rpx;
   font-size: 20rpx;
 }
+
+/* 云端不可用提示条 */
+.circle-sync-tip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  /* 顶部留出空隙，避免文字被右上角微信胶囊按钮挡住 */
+  margin: 16rpx 24rpx 12rpx;
+  padding: 14rpx 20rpx;
+  border-radius: 14rpx;
+  background: #FFF6E5;
+  border: 1rpx solid #F3DFB8;
+}
+.circle-sync-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 21rpx;
+  line-height: 1.5;
+  color: #B97509;
+}
+.circle-sync-actions {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-left: 16rpx;
+}
+.circle-sync-retry {
+  font-size: 21rpx;
+  color: #1E5DB8;
+}

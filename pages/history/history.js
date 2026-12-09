@@ -12,19 +12,8 @@ Page({
     isMock: true,
     dimensions: [],
     scenes: ['全部', '家庭', '幼儿园', '医院', '户外', '其他'],
-    sources: [
-      { value: '', label: '全部来源' },
-      { value: '日常', label: '日常观察' },
-      { value: '回忆', label: '家长回忆' },
-      { value: '结构化', label: '结构化互动' },
-      { value: '视频回看', label: '视频回看' }
-    ],
-    ranges: [
-      { value: 7, label: '近 7 天' },
-      { value: 30, label: '近 30 天' },
-      { value: 0, label: '全部' }
-    ],
-    filters: { dimensionId: '', scene: '', source: '', days: 0, keyword: '' },
+    // 只按维度与场景筛选
+    filters: { dimensionId: '', scene: '', keyword: '' },
     total: 0,
     groups: []
   },
@@ -53,10 +42,8 @@ Page({
       if (!map[key]) map[key] = []
       const dim = dimMap[r.dimensionId]
       map[key].push(Object.assign({}, r, {
-        time: `${pad(new Date(r.occurredAt).getHours())}:${pad(new Date(r.occurredAt).getMinutes())}`,
         dimensionName: dim ? dim.name : '未分类',
-        dimensionColor: dim ? dim.color : '#94A6BA',
-        sourceText: r.source === '回忆' ? '家长回忆' : (r.source === '结构化' ? '结构化互动' : (r.source === '视频回看' ? '视频回看' : '日常观察'))
+        dimensionColor: dim ? dim.color : '#94A6BA'
       }))
     })
     const groups = Object.keys(map).sort((a, b) => b.localeCompare(a)).map((date) => ({
@@ -86,16 +73,6 @@ Page({
   onSceneTap(e) {
     const value = e.currentTarget.dataset.value
     this.setData({ 'filters.scene': value === '全部' ? '' : value })
-    this.applyFilters()
-  },
-
-  onSourceTap(e) {
-    this.setData({ 'filters.source': e.currentTarget.dataset.value })
-    this.applyFilters()
-  },
-
-  onRangeTap(e) {
-    this.setData({ 'filters.days': Number(e.currentTarget.dataset.value) })
     this.applyFilters()
   },
 

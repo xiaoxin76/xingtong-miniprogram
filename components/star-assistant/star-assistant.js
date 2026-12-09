@@ -50,7 +50,7 @@ const ACTION_COMMUNITY = { label: '进入科普圈', url: '/pages/community/comm
 
 const PRIVACY_TEXT = '1. 只读取当前登录账号下已授权儿童的行为记录；\n' +
   '2. 不同儿童的数据分开统计，不会混用；\n' +
-  '3. 原始视频与照片不会上传给第三方 AI 服务；\n' +
+  '3. 只发送行为名称、场景、次数与你填写的观察描述，原始视频与照片不会上传；\n' +
   '4. 记录归你所有，可随时查看、修改或删除；\n' +
   '5. 星瞳只做日常观察记录与统计，不做疾病诊断或风险评估。'
 
@@ -115,6 +115,16 @@ function parseTime(value) {
   return new Date(String(value).replace(/-/g, '/')).getTime()
 }
 
+// 家长在问题里点明时间范围时，按问题取数，保证引用的是同一口径
+function detectRange(text) {
+  const raw = String(text || '')
+  if (/今年|最近一年|最近1年/.test(raw)) return 'year'
+  if (/这个月|本月|最近一个月|最近30天|30天/.test(raw)) return 'month'
+  if (/这周|本周|最近一周|最近7天|7天|一周/.test(raw)) return 'week'
+  if (/今天|今日|当天/.test(raw)) return 'day'
+  return ''
+}
+
 Component({
   properties: {
     scene: {
@@ -169,6 +179,12 @@ Component({
     closing: false,
     panelHeight: 480,
     panelTop: 30,
+    // 顶部安全区：头部整体避开微信胶囊按钮
+    statusBarHeight: 20,
+    navBarHeight: 44,
+    capsuleRight: 100,
+    // 底部原生 tabBar 占用的高度（px），面板停在它上面
+    tabBarReserve: 50,
     messages: [],
     quickQuestions: [],
     aiReady: false,
@@ -187,17 +203,46 @@ Component({
     inputVal: '',
     sending: false,
     scrollIntoId: '',
-    kbHeight: 0
+    kbHeight: 0,
+    // 正在引用的消息（长按气泡选择「引用」后出现，发送后清空）
+    quote: null,
+    // 长按气泡弹出的浮动菜单：{ index, left, top }
+    msgMenu: null
   },
 
   lifetimes: {
     attached() {
       const winInfo = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()
       this._winHeight = winInfo.windowHeight || 667
-      // 展开后直接铺满整个可视区域，避免半屏遮挡内容影响阅读
-      this._panelBase = Math.round(this._winHeight)
+      const winWidth = winInfo.windowWidth || 375
+      const statusBar = winInfo.statusBarHeight || 20
+      // 微信胶囊按钮的位置：面板头部必须整体让开，否则「×」会和「… / ⊙」叠在一起
+      let capsule = null
+      try {
+        capsule = wx.getMenuButtonBoundingClientRect ? wx.getMenuButtonBoundingClientRect() : null
+      } catch (e) {
+        capsule = null
+      }
+      const capsuleBottom = (capsule && capsule.bottom) || statusBar + 44
+      const capsuleLeft = (capsule && capsule.left) || winWidth - 96
+      // 原生 tabBar 高度约 50px + 底部安全区。
+      // 只有在 windowHeight 把 tabBar 区域也算进来时才需要预留，否则会多出一段空白
+      const screenHeight = winInfo.screenHeight || this._winHeight
+      const safeBottom = winInfo.safeArea && winInfo.screenHeight
+        ? Math.max(0, Math.round(winInfo.screenHeight - winInfo.safeArea.bottom))
+        : 0
+      const tabBarOverlaps = screenHeight - this._winHeight < 60
+      const tabBarReserve = tabBarOverlaps ? 50 + safeBottom : 0
+      this._tabBarReserve = tabBarReserve
+      // 展开后铺满 tabBar 以上区域：用「可视高度 - tabBar 预留」作为基准，
+      // 高度不再超出可视区，头部才不会被顶到屏幕外与胶囊重叠
+      this._panelBase = Math.max(320, Math.round(this._winHeight - tabBarReserve))
       this.setData({
-        panelTop: (winInfo.statusBarHeight || 20) + 10,
+        statusBarHeight: statusBar,
+        navBarHeight: Math.round(capsuleBottom - statusBar + 8),
+        capsuleRight: Math.round(Math.max(0, winWidth - capsuleLeft + 8)),
+        tabBarReserve: tabBarReserve,
+        panelTop: Math.round(capsuleBottom + 8),
         panelHeight: this._panelBase,
         aiReady: assistantAI.isAvailable() || aiClient.isProxyEnabled(),
         aiConsentGranted: aiConsent.isGranted()
@@ -285,6 +330,7 @@ Component({
           messages: [welcomeMsg],
           quickQuestions: quick,
           tipText: cfg.tip,
+          quote: null,
           scrollIntoId: 'assistant-bottom'
         })
         this.refreshPanel()
@@ -320,30 +366,27 @@ Component({
     },
 
     onFigureTap() {
-      // 先让面板入场，避免读记录 + 大量 setData 卡在点击的那一帧
-      this.setData({
-        panelVisible: true,
-        closing: false,
-        tipVisible: false,
-        tapBounce: true,
-        inputVal: '',
-        kbHeight: 0,
-        aiConsentGranted: aiConsent.isGranted(),
-        panelHeight: this._panelBase || 480
-      })
-      this.refreshPanel()
-      this.ensureHistory()
-      this.setAIState('idle')
-      this.triggerEvent('panelchange', { visible: true })
-      // 动画基本结束后再同步一次最新记录，保证展示与记录一致又不抢首帧
-      if (this._refreshTimer) clearTimeout(this._refreshTimer)
-      this._refreshTimer = setTimeout(() => {
-        if (this.data.panelVisible) this.loadData()
-      }, 300)
+      // 统一进入完整对话页：和「AI 观察助手」入口是同一个页面，不再弹底部面板
+      if (this.data.panelVisible) return
+      this.setData({ tipVisible: false, tapBounce: true })
       if (this._bounceTimer) clearTimeout(this._bounceTimer)
       this._bounceTimer = setTimeout(() => {
         this.setData({ tapBounce: false })
-      }, 360)
+      }, 260)
+
+      // 连点只跳一次，避免叠出多个对话页
+      if (this._navigating) return
+      const pages = typeof getCurrentPages === 'function' ? getCurrentPages() : []
+      const route = pages.length ? pages[pages.length - 1].route : ''
+      if (route === 'pages/ai-chat/ai-chat') return
+      this._navigating = true
+      setTimeout(() => {
+        this._navigating = false
+      }, 800)
+      wx.navigateTo({
+        url: '/pages/ai-chat/ai-chat',
+        fail: () => wx.redirectTo({ url: '/pages/ai-chat/ai-chat' })
+      })
     },
 
     onClosePanel() {
@@ -356,6 +399,8 @@ Component({
           panelVisible: false,
           closing: false,
           inputVal: '',
+          quote: null,
+          msgMenu: null,
           kbHeight: 0,
           panelHeight: this._panelBase || 480
         })
@@ -366,9 +411,11 @@ Component({
     onKeyboardHeight(e) {
       const height = (e && e.detail && e.detail.height) || 0
       const base = this._panelBase || 480
+      const full = this._winHeight || 667
       this.setData({
         kbHeight: height,
-        panelHeight: height > 0 ? Math.max(260, base - height) : base
+        // 键盘弹出时面板贴着键盘上沿，高度按整个可视区计算，顶部才不会出现空隙
+        panelHeight: height > 0 ? Math.max(260, Math.round(full - height)) : base
       })
       this.scrollToBottom()
     },
@@ -475,6 +522,7 @@ Component({
           id: item.id,
           role: item.role,
           content: item.content,
+          quote: item.quote || null,
           articles: [],
           fromHistory: true
         })))
@@ -533,7 +581,8 @@ Component({
             aiState: 'idle',
             stateText: '',
             retryQuestion: '',
-            aiErrorText: ''
+            aiErrorText: '',
+            quote: null
           }, () => this.scrollToBottom())
         }
       })
@@ -554,6 +603,91 @@ Component({
       })
     },
 
+    // 长按气泡：贴着这条消息弹出「复制 / 引用」，不再从屏幕底部弹 actionSheet
+    onMsgLongPress(e) {
+      const index = Number(e.currentTarget.dataset.index)
+      const msg = this.data.messages[index]
+      if (!msg || !msg.content) return
+      const touch = (e.touches && e.touches[0]) || (e.changedTouches && e.changedTouches[0]) || null
+      // 触摸点优先（菜单贴着手指/文字出现）；取不到时回落到消息节点的位置
+      if (touch && touch.clientX) {
+        this.openMsgMenu(index, touch.clientX, touch.clientY)
+        return
+      }
+      this.createSelectorQuery()
+        .selectAll('.msg')
+        .boundingClientRect((rects) => {
+          const rect = rects && rects[index]
+          if (!rect) {
+            this.openMsgMenu(index, 0, 0)
+            return
+          }
+          const anchorY = msg.role === 'user' ? rect.bottom : rect.top
+          this.openMsgMenu(index, msg.role === 'user' ? rect.right : rect.left, anchorY)
+        })
+        .exec()
+    },
+
+    // 把菜单放到气泡外侧：上方放得下就放上方，否则放下方，并夹在屏幕内
+    openMsgMenu(index, anchorX, anchorY) {
+      const winW = this._winWidth || 375
+      const winH = this._winHeight || 667
+      const px = (rpx) => rpx * winW / 750
+      const menuW = px(250)
+      const menuH = px(96)
+      const gap = px(14)
+      const edge = px(16)
+      // 上边界避开「收起 / 清空」那一行，菜单不会被顶栏盖住
+      const safeTop = Math.max((this.data.statusBarHeight || 20) + px(8), (this.data.panelTop || 0) + px(8))
+      const msg = this.data.messages[index] || {}
+
+      // 拿不到坐标时按气泡自身位置兜底：家长消息靠右，星瞳消息靠左
+      const x = anchorX || (msg.role === 'user' ? winW - px(40) : px(40))
+      const y = anchorY || Math.round(winH / 2)
+
+      let left = Math.min(Math.max(edge, x - menuW / 2), Math.max(edge, winW - menuW - edge))
+      let top = y - menuH - gap
+      if (top < safeTop) top = y + gap
+      top = Math.min(Math.max(safeTop, top), winH - menuH - px(16))
+      this.setData({
+        msgMenu: { index: index, left: Math.round(left), top: Math.round(top) }
+      })
+    },
+
+    onCloseMsgMenu() {
+      if (!this.data.msgMenu) return
+      this.setData({ msgMenu: null })
+    },
+
+    onMsgMenuTap(e) {
+      const act = e.currentTarget.dataset.act
+      const menu = this.data.msgMenu
+      const msg = menu ? this.data.messages[menu.index] : null
+      this.setData({ msgMenu: null })
+      if (!msg) return
+      if (act === 'copy') {
+        wx.setClipboardData({
+          data: String(msg.content || ''),
+          success: () => wx.showToast({ title: '已复制', icon: 'none' })
+        })
+        return
+      }
+      if (act === 'quote') {
+        this.setData({
+          quote: {
+            id: msg.id,
+            role: msg.role,
+            roleText: msg.role === 'ai' ? '星瞳小助手' : '我',
+            text: String(msg.content || '').slice(0, 120)
+          }
+        })
+      }
+    },
+
+    onCancelQuote() {
+      this.setData({ quote: null })
+    },
+
     onSend() {
       this.sendText(this.data.inputVal, false)
     },
@@ -569,22 +703,32 @@ Component({
     },
 
     // 组装本轮可发送的数据：未授权时不附带任何记录
-    buildAskContext(scene) {
-      const range = this.rangeForScene(scene)
+    buildAskContext(scene, question) {
+      // 问题里点了时间范围就以问题为准（今天 / 7 天 / 30 天 / 1 年）
+      const range = detectRange(question) || this.rangeForScene(scene)
       const bundle = this.getStatsBundle(range)
       const consent = aiConsent.isGranted()
       const child = bundle.child
-      const records = consent ? bundle.records.slice(0, 5).map((record) => {
+      // 只把最近 20 条记录交给模型，带上时间与家长填写的观察描述，模型才能针对内容回答
+      const MAX_DETAIL_RECORDS = 20
+      const detail = consent ? bundle.records.slice()
+        .sort((a, b) => parseTime(b.occurredAt) - parseTime(a.occurredAt))
+        .slice(0, MAX_DETAIL_RECORDS) : []
+      const records = detail.map((record) => {
         const mod = behaviorStats.getModule(record.dimensionId)
+        const time = new Date(parseTime(record.occurredAt))
         return {
           category: mod ? mod.name : '未分类',
           indicatorName: record.indicatorName,
           scene: record.scene || '',
           date: behaviorData.toDateKey(record.occurredAt),
+          time: isNaN(time.getTime()) ? '' : pad(time.getHours()) + ':' + pad(time.getMinutes()),
           count: record.count,
-          status: record.status === 'OBSERVED' ? '已观察到' : '未观察到'
+          duration: record.duration || 0,
+          status: record.status === 'OBSERVED' ? '已观察到' : '未观察到',
+          note: String(record.note || '').slice(0, 60)
         }
-      }) : []
+      })
       return {
         consent: consent,
         childId: child ? child.id : '',
@@ -602,10 +746,18 @@ Component({
       const question = String(text || '').trim()
       if (!question) return
 
-      const ask = this.buildAskContext(scene)
+      const ask = this.buildAskContext(scene, question)
       const history = aiHistory.forModel(6)
       const aiIndex = this.data.messages.length + 1
-      const userMsg = { id: 'u_' + Date.now(), role: 'user', content: question }
+      // 引用：把被引用的那句话原样带到这一轮，气泡里也保留一份，方便回看
+      const quote = this.data.quote
+      const quoted = quote ? String(quote.text || '').slice(0, 120) : ''
+      const userMsg = {
+        id: 'u_' + Date.now(),
+        role: 'user',
+        content: question,
+        quote: quoted ? { text: quoted, role: quote.role } : null
+      }
       const aiMsg = { id: 'a_' + Date.now(), role: 'ai', content: '', streaming: true }
 
       this.setData({
@@ -613,6 +765,7 @@ Component({
         sending: true,
         retryQuestion: '',
         aiErrorText: '',
+        quote: null,
         messages: this.data.messages.concat([userMsg, aiMsg])
       }, () => this.scrollToBottom())
       this.setAIState('thinking')
@@ -634,6 +787,8 @@ Component({
         ageText: ask.ageText,
         stats: ask.stats,
         records: ask.records,
+        range: ask.range,
+        quote: quoted,
         retrieval: articles,
         summary: ask.summary,
         onDelta: (partial) => {
@@ -646,7 +801,7 @@ Component({
       if (res.ok) {
         // V2：不再机械追加免责声明，安全提示由提示词按场景决定
         const finalText = res.answer
-        aiHistory.append({ id: userMsg.id, role: 'user', content: question, scene: scene })
+        aiHistory.append({ id: userMsg.id, role: 'user', content: question, scene: scene, quote: userMsg.quote })
         aiHistory.append({
           id: aiMsg.id,
           role: 'ai',

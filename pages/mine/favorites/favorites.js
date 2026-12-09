@@ -4,6 +4,9 @@ const api = require('../../../utils/community-api.js')
 Page({
   data: {
     statusBarHeight: 20,
+    // 搜索关键词与全量数据：articles 只放过滤后的结果用于渲染
+    keyword: '',
+    total: 0,
     articles: []
   },
 
@@ -32,8 +35,31 @@ Page({
   },
 
   render(list) {
-    const articles = list.map((item) => Object.assign({}, item, { collected: true }))
-    this.setData({ articles: articles })
+    // 全量结果缓存一份，搜索时只做本地过滤，不再请求云端
+    this.allArticles = list.map((item) => Object.assign({}, item, { collected: true }))
+    this.applyFilter()
+  },
+
+  applyFilter() {
+    const all = this.allArticles || []
+    const kw = (this.data.keyword || '').trim().toLowerCase()
+    const articles = kw
+      ? all.filter((item) => {
+          const text = [item.title, item.summary, item.tag].filter(Boolean).join(' ').toLowerCase()
+          return text.indexOf(kw) > -1
+        })
+      : all
+    this.setData({ articles, total: all.length })
+  },
+
+  onKeywordInput(e) {
+    this.setData({ keyword: e.detail.value || '' })
+    this.applyFilter()
+  },
+
+  onClearKeyword() {
+    this.setData({ keyword: '' })
+    this.applyFilter()
   },
 
   onArticleTap(e) {

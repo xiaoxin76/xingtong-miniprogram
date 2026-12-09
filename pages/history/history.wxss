@@ -1,22 +1,28 @@
+/* 背景渐变见 app.wxss 的 .xt-subpage，透明导航见 .xt-nav-glass */
 .hist-head { padding: 20rpx 32rpx 24rpx; }
-.filter-card { margin: 0 32rpx 24rpx; }
+.hist-head .xt-title { color: #FFFFFF; text-shadow: 0 4rpx 12rpx rgba(30, 93, 184, 0.28); }
+.hist-head .xt-muted { color: rgba(255, 255, 255, 0.85); }
+.filter-card { margin: 0 32rpx 24rpx; overflow: hidden; }
 .filter-row { display: flex; align-items: flex-start; margin-top: 18rpx; }
 .filter-label {
   width: 64rpx; flex-shrink: 0;
   font-size: 24rpx; color: #94A6BA; line-height: 60rpx;
 }
-.filter-scroll { flex: 1; white-space: nowrap; }
+/* min-width/width 0：让横向滚动的 scroll-view 只占剩余宽度，不把内容撑出白色卡片 */
+.filter-scroll { flex: 1; width: 0; min-width: 0; white-space: nowrap; overflow: hidden; }
 .filter-chips { display: inline-flex; }
 .filter-chips .xt-chip { margin-right: 12rpx; font-size: 22rpx; padding: 12rpx 18rpx; }
 .xt-chip.small { font-size: 22rpx; padding: 12rpx 18rpx; }
+/* 场景按钮排不下时换行，不会顶出卡片右边框 */
+.filter-scene { flex-wrap: wrap; }
 
 .groups { padding: 0 32rpx; }
 .date-title {
   display: flex; align-items: center;
-  padding: 16rpx 8rpx; font-size: 26rpx; font-weight: 600; color: #1F2D3D;
+  padding: 16rpx 8rpx; font-size: 26rpx; font-weight: 600; color: #FFFFFF;
 }
 .date-title t-icon { margin-right: 10rpx; }
-.date-title .xt-muted { margin-left: auto; font-weight: 400; }
+.date-title .xt-muted { margin-left: auto; font-weight: 400; color: rgba(255, 255, 255, 0.75); }
 .hist-item { padding: 24rpx; margin-bottom: 16rpx; }
 .hist-dot { width: 14rpx; height: 14rpx; border-radius: 50%; margin-right: 14rpx; }
 .hist-name { font-size: 30rpx; font-weight: 500; }
@@ -31,7 +37,13 @@
   border-radius: 12rpx; background: #F4F8FF;
   font-size: 24rpx; color: #5B6B7F;
 }
-.hist-foot { margin-top: 16rpx; padding-top: 16rpx; border-top: 1rpx solid #E6EEF9; }
+.hist-foot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid #E6EEF9;
+}
 .hist-action { margin-left: 28rpx; font-size: 24rpx; color: #1E5DB8; }
 .hist-action.danger { color: #F26161; }
 .empty-card { padding: 60rpx 32rpx; text-align: center; }

@@ -1,7 +1,9 @@
-<view class="xt-page cmt-page">
-  <view class="sub-header" style="padding-top:{{statusBarHeight}}px;">
-    <view class="sub-back" bindtap="onBack">‹ 返回</view>
-    <view class="sub-title">我的评论</view>
+<view class="xt-page xt-subpage cmt-page">
+  <view class="cmt-header" style="padding-top:{{statusBarHeight}}px;">
+    <view class="xt-subnav-row">
+      <view class="xt-subnav-back" bindtap="onBack">‹ 返回</view>
+      <view class="xt-subnav-title">我的评论</view>
+    </view>
   </view>
 
   <view class="cmt-section-title">我的分享 / 提问</view>
@@ -13,7 +15,8 @@
     <view class="cmt-content">{{item.content}}</view>
     <view class="cmt-foot">{{item.likes}} 赞 · {{item.comments}} 条回复</view>
   </view>
-  <view wx:if="{{!posts.length}}" class="cmt-empty">还没有发布过分享或提问</view>
+  <view wx:if="{{loading && !posts.length}}" class="cmt-empty">正在同步云端内容…</view>
+  <view wx:elif="{{!posts.length}}" class="cmt-empty">还没有发布过分享或提问</view>
 
   <view class="cmt-section-title">我回复了谁</view>
   <view class="cmt-item" wx:for="{{comments}}" wx:key="id">
@@ -23,7 +26,8 @@
     </view>
     <view class="cmt-content">{{item.content}}</view>
   </view>
-  <view wx:if="{{!comments.length}}" class="cmt-empty">还没有回复过其他家长</view>
+  <view wx:if="{{loading && !comments.length}}" class="cmt-empty">正在同步云端内容…</view>
+  <view wx:elif="{{!comments.length}}" class="cmt-empty">还没有回复过其他家长</view>
 
   <view class="cmt-go" bindtap="onGoCircleTap">去家长交流看看 →</view>
 </view>

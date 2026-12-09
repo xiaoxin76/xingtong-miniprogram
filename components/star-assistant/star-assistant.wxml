@@ -27,8 +27,14 @@
     <view
       class="panel {{kbHeight > 0 ? '' : 'is-full'}}"
       catchtap="noop"
-      style="bottom: {{kbHeight}}px; height: {{panelHeight}}px; padding-top: {{kbHeight > 0 ? 26 : panelTop}}px;"
+      style="bottom: {{kbHeight}}px; height: {{panelHeight}}px; padding-top: {{panelTop}}px; padding-bottom: {{kbHeight > 0 ? 0 : tabBarReserve}}px;"
     >
+      <!-- 顶部条：整块下移到胶囊按钮下方，左边「收起」、右边「清空」，都不与胶囊同高 -->
+      <view class="panel-topbar">
+        <view class="panel-collapse" bindtap="onClosePanel">⌄ 收起</view>
+        <text class="panel-clear" bindtap="onClearChat">清空</text>
+      </view>
+
       <view class="panel-head">
         <view class="panel-avatar">
           <image class="panel-avatar-img" src="{{avatarSrc}}" mode="aspectFit" />
@@ -41,8 +47,6 @@
           </view>
           <text class="panel-sub">陪你记录，陪你发现成长</text>
         </view>
-        <text class="panel-clear" bindtap="onClearChat">清空</text>
-        <view class="panel-close" bindtap="onClosePanel">×</view>
       </view>
 
       <!-- 第三阶段：AI 授权提示（未授权时不发送任何记录） -->
@@ -61,11 +65,17 @@
           wx:for="{{messages}}"
           wx:key="id"
           class="msg msg-{{item.role}}"
+          data-index="{{index}}"
+          catchlongpress="onMsgLongPress"
         >
           <view wx:if="{{item.role === 'ai'}}" class="msg-avatar">
             <image class="msg-avatar-img" src="{{avatarSrc}}" mode="aspectFit" />
           </view>
           <view class="msg-content">
+            <!-- 引用：把这轮引用的原话显示在气泡上方 -->
+            <view wx:if="{{item.quote}}" class="msg-quote">
+              <text class="msg-quote-text">{{item.quote.text}}</text>
+            </view>
             <text class="msg-bubble">{{item.content}}</text>
             <view
               wx:if="{{item.action}}"
@@ -143,6 +153,15 @@
         <view class="retry-btn" bindtap="onRetryAI">重试</view>
       </view>
 
+      <!-- 引用条：长按气泡选「引用」后出现，可取消 -->
+      <view wx:if="{{quote}}" class="quote-bar">
+        <view class="quote-main">
+          <text class="quote-from">引用{{quote.roleText}}：</text>
+          <text class="quote-content">{{quote.text}}</text>
+        </view>
+        <view class="quote-close" bindtap="onCancelQuote">×</view>
+      </view>
+
       <view class="panel-input">
         <input
           class="input"
@@ -161,6 +180,36 @@
         >{{sending ? '…' : '发送'}}</view>
       </view>
       <view class="panel-safe"></view>
+    </view>
+  </view>
+
+  <!-- 长按气泡：贴在气泡旁弹出的小菜单 -->
+  <view
+    wx:if="{{msgMenu}}"
+    class="msg-menu-mask"
+    bindtap="onCloseMsgMenu"
+    catchtouchmove="noop"
+  >
+    <view
+      class="msg-menu"
+      style="left: {{msgMenu.left}}px; top: {{msgMenu.top}}px;"
+      catchtap="noop"
+    >
+      <view
+        class="msg-menu-item"
+        hover-class="is-tap"
+        hover-stay-time="80"
+        data-act="copy"
+        bindtap="onMsgMenuTap"
+      >复制</view>
+      <view class="msg-menu-line"></view>
+      <view
+        class="msg-menu-item"
+        hover-class="is-tap"
+        hover-stay-time="80"
+        data-act="quote"
+        bindtap="onMsgMenuTap"
+      >引用</view>
     </view>
   </view>
 </view>

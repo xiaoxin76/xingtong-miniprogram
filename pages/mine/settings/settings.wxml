@@ -1,0 +1,67 @@
+<view class="set-page">
+  <view class="set-nav" style="padding-top: {{statusBarHeight}}px;">
+    <view class="xt-subnav-row">
+      <view class="xt-subnav-back" bindtap="onBack">‹ 返回</view>
+      <text class="xt-subnav-title">设置</text>
+    </view>
+  </view>
+
+  <scroll-view scroll-y class="set-scroll">
+    <view class="set-group">
+      <view class="set-group-title">账号</view>
+      <view class="set-group-body">
+        <view class="set-cell" hover-class="set-cell-hover" bindtap="onProfile">
+          <text class="set-cell-label">个人资料</text>
+          <t-icon name="chevron-right" size="28rpx" color="#B8C6D6" />
+        </view>
+        <view class="set-cell" hover-class="set-cell-hover" bindtap="onSwitchAccount">
+          <text class="set-cell-label">账号与安全</text>
+          <t-icon name="chevron-right" size="28rpx" color="#B8C6D6" />
+        </view>
+      </view>
+    </view>
+
+    <view class="set-group">
+      <view class="set-group-title">AI 与隐私</view>
+      <view class="set-group-body">
+        <view class="set-cell" hover-class="set-cell-hover" bindtap="onAiConsent">
+          <text class="set-cell-label">AI 数据授权</text>
+          <text class="set-cell-note">{{aiConsentText}}</text>
+          <t-icon name="chevron-right" size="28rpx" color="#B8C6D6" />
+        </view>
+        <view class="set-cell" hover-class="set-cell-hover" bindtap="onAiHistory">
+          <text class="set-cell-label">AI 对话历史</text>
+          <text class="set-cell-note">{{aiHistoryText}}</text>
+          <t-icon name="chevron-right" size="28rpx" color="#B8C6D6" />
+        </view>
+        <view class="set-cell" hover-class="set-cell-hover" bindtap="onPrivacy">
+          <text class="set-cell-label">隐私与数据授权</text>
+          <t-icon name="chevron-right" size="28rpx" color="#B8C6D6" />
+        </view>
+      </view>
+    </view>
+
+    <view class="set-group">
+      <view class="set-group-title">通用</view>
+      <view class="set-group-body">
+        <view class="set-cell" hover-class="set-cell-hover" bindtap="onStorage">
+          <text class="set-cell-label">存储空间</text>
+          <text class="set-cell-note">{{storageText}}</text>
+          <t-icon name="chevron-right" size="28rpx" color="#B8C6D6" />
+        </view>
+        <view class="set-cell" hover-class="set-cell-hover" bindtap="onFeedback">
+          <text class="set-cell-label">意见反馈</text>
+          <t-icon name="chevron-right" size="28rpx" color="#B8C6D6" />
+        </view>
+        <view class="set-cell" hover-class="set-cell-hover" bindtap="onAbout">
+          <text class="set-cell-label">关于星瞳</text>
+          <t-icon name="chevron-right" size="28rpx" color="#B8C6D6" />
+        </view>
+      </view>
+    </view>
+
+    <view class="set-logout" hover-class="set-logout-hover" bindtap="onLogout">退出登录</view>
+
+    <view class="set-footer">星瞳 · 公益普惠 · 永久免费</view>
+  </scroll-view>
+</view>

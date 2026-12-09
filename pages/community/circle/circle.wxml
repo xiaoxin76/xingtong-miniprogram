@@ -4,6 +4,15 @@
     <view class="nav-title">家长交流</view>
   </view>
 
+  <!-- 云端不可用时的明确提示：避免以为动态已经同步给别人 -->
+  <view wx:if="{{syncState === 'local'}}" class="circle-sync-tip">
+    <text class="circle-sync-text">{{syncHint}}</text>
+    <view class="circle-sync-actions">
+      <text class="circle-sync-retry" bindtap="onDiagnose">诊断</text>
+      <text class="circle-sync-retry" bindtap="refresh">重试</text>
+    </view>
+  </view>
+
   <!-- 双列瀑布流 -->
   <view class="feed">
     <view class="feed-col">
@@ -67,7 +76,8 @@
     </view>
   </view>
 
-  <view wx:if="{{!noteCount}}" class="feed-empty">还没有动态，点右下角发布第一条吧</view>
+  <view wx:if="{{!noteCount && loading}}" class="feed-empty">正在加载动态…</view>
+  <view wx:elif="{{!noteCount}}" class="feed-empty">还没有动态，点右下角发布第一条吧</view>
 
   <view class="circle-note">请勿发布孩子的真实姓名、园所等信息。</view>
 

@@ -1,10 +1,8 @@
-.cmt-page { padding: 24rpx 32rpx 40rpx; }
+/* 背景渐变见 app.wxss 的 .xt-subpage，标题行见 .xt-subnav-row */
+.cmt-page { padding: 0 32rpx 40rpx; }
 
-.sub-header { position: relative; height: 96rpx; display: flex; align-items: center; justify-content: center; }
-.sub-back { position: absolute; left: 0; padding: 10rpx 16rpx; color: #1E5DB8; font-size: 28rpx; z-index: 2; }
-.sub-title { color: #1C2B3A; font-size: 32rpx; font-weight: 700; }
-
-.cmt-section-title { margin: 20rpx 4rpx 14rpx; color: #1C2B3A; font-size: 28rpx; font-weight: 700; }
+/* 蓝底上的小标题用白色，卡片里的文字保持深色 */
+.cmt-section-title { margin: 20rpx 4rpx 14rpx; color: #FFFFFF; font-size: 28rpx; font-weight: 700; }
 
 .cmt-item {
   margin-bottom: 16rpx;
@@ -19,5 +17,9 @@
 .cmt-content { margin-top: 14rpx; color: #334155; font-size: 27rpx; line-height: 1.7; }
 .cmt-foot { margin-top: 12rpx; color: #93A5BC; font-size: 20rpx; }
 
-.cmt-empty { padding: 36rpx 0; text-align: center; color: #A8B6C8; font-size: 24rpx; }
-.cmt-go { margin-top: 28rpx; padding: 24rpx; border-radius: 999rpx; background: #EAF2FF; color: #1E5DB8; font-size: 26rpx; text-align: center; }
+.cmt-empty { padding: 36rpx 0; text-align: center; color: rgba(255, 255, 255, 0.85); font-size: 24rpx; }
+.cmt-go {
+  margin-top: 28rpx; padding: 24rpx; border-radius: 999rpx;
+  background: rgba(255, 255, 255, 0.92); color: #1E5DB8;
+  font-size: 26rpx; text-align: center;
+}

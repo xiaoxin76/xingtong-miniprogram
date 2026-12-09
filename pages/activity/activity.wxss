@@ -1,4 +1,7 @@
-.act-head { background: #F0F6FF; padding: 20rpx 32rpx 24rpx; }
+/* 背景渐变见 app.wxss 的 .xt-subpage，透明导航见 .xt-nav-glass */
+.act-head { padding: 20rpx 32rpx 24rpx; }
+.act-head .xt-title { color: #FFFFFF; text-shadow: 0 4rpx 12rpx rgba(30, 93, 184, 0.28); }
+.act-head .xt-muted { color: rgba(255, 255, 255, 0.85); }
 .act-body { padding: 24rpx 32rpx 0; }
 
 .calendar-card { padding: 24rpx; }

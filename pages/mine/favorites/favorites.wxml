@@ -1,23 +1,46 @@
-<view class="xt-page fav-page">
-  <view class="sub-header" style="padding-top:{{statusBarHeight}}px;">
-    <view class="sub-back" bindtap="onBack">‹ 返回</view>
-    <view class="sub-title">我的收藏</view>
-  </view>
+<view class="xt-page xt-subpage fav-page">
+  <!-- 顶部：状态栏高度只用 padding-top 让位，标题行由 .xt-subnav-row 保持 88rpx 固定高度 -->
+  <view class="fav-header" style="padding-top:{{statusBarHeight}}px;">
+    <view class="xt-subnav-row">
+      <view class="xt-subnav-back" bindtap="onBack">‹ 返回</view>
+      <view class="xt-subnav-title">我的收藏</view>
+    </view>
 
-  <view class="fav-tip">共收藏 {{articles.length}} 篇科普内容</view>
-
-  <view class="fav-item" wx:for="{{articles}}" wx:key="id" data-id="{{item.id}}" bindtap="onArticleTap">
-    <image class="fav-cover" src="{{item.cover}}" mode="{{item.coverMode || 'aspectFill'}}" webp="true" />
-    <view class="fav-main">
-      <view class="fav-tag">{{item.tag}}</view>
-      <view class="fav-title">{{item.title}}</view>
-      <view class="fav-summary">{{item.summary}}</view>
-      <view class="fav-foot">
-        <text>{{item.readCount}} 家长已读</text>
-        <text class="fav-remove" data-id="{{item.id}}" catchtap="onRemoveTap">取消收藏</text>
-      </view>
+    <!-- 搜索：按标题 / 摘要 / 分类本地过滤，输入即筛选 -->
+    <view class="fav-search">
+      <t-icon name="search" size="30rpx" color="#8FA3B8" />
+      <input
+        class="fav-search-input"
+        value="{{keyword}}"
+        placeholder="搜索标题、摘要或分类"
+        placeholder-class="fav-search-ph"
+        confirm-type="search"
+        bindinput="onKeywordInput"
+      />
+      <view wx:if="{{keyword}}" class="fav-search-clear" catchtap="onClearKeyword">✕</view>
     </view>
   </view>
 
-  <view wx:if="{{!articles.length}}" class="fav-empty">还没有收藏，去科普圈看看吧</view>
+  <view class="fav-tip">
+    {{keyword ? '找到 ' + articles.length + ' 篇相关收藏' : '共收藏 ' + total + ' 篇科普内容'}}
+  </view>
+
+  <view class="fav-list">
+    <view class="fav-item" wx:for="{{articles}}" wx:key="id" data-id="{{item.id}}" bindtap="onArticleTap">
+      <image class="fav-cover" src="{{item.cover}}" mode="{{item.coverMode || 'aspectFill'}}" webp="true" />
+      <view class="fav-main">
+        <view class="fav-tag">{{item.tag}}</view>
+        <view class="fav-title">{{item.title}}</view>
+        <view class="fav-summary">{{item.summary}}</view>
+        <view class="fav-foot">
+          <text>{{item.readCount}} 家长已读</text>
+          <text class="fav-remove" data-id="{{item.id}}" catchtap="onRemoveTap">取消收藏</text>
+        </view>
+      </view>
+    </view>
+
+    <view wx:if="{{!articles.length}}" class="fav-empty">
+      {{keyword ? '没有找到相关收藏，换个关键词试试' : '还没有收藏，去科普圈看看吧'}}
+    </view>
+  </view>
 </view>

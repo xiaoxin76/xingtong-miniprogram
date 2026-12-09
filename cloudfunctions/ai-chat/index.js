@@ -3,7 +3,7 @@
 // 职责：
 // 1) OPENID 鉴权、儿童归属校验（服务端模式）；
 // 2) 频率与日额度限制（集合 ai_usage，只存计数）；
-// 3) 上下文白名单校验与截断（不接收备注、姓名、媒体、openid）；
+// 3) 上下文白名单校验与截断（不接收姓名、媒体、openid；观察描述截断 60 字）；
 // 4) 组装系统提示词 + 站内科普资料，调用模型适配层；
 // 5) 超时重试、结构化错误码、用量统计。
 //
@@ -13,6 +13,7 @@ const cloud = require('wx-server-sdk')
 const providers = require('./providers')
 const prompt = require('./prompt')
 const modes = require('./modes')
+const context = require('./context')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
@@ -29,7 +30,7 @@ const LIMITS = {
   promptChars: Number(process.env.AI_MAX_INPUT_CHARS) || 6000,
   minute: Number(process.env.AI_MINUTE_LIMIT) || 6,
   day: Number(process.env.AI_DAILY_LIMIT) || 60,
-  records: 5,
+  records: 20,
   articles: 3
 }
 
@@ -177,7 +178,7 @@ function sanitizeStats(raw) {
   }
 }
 
-// 只接收行为名称/类别/场景/日期/次数/状态，不接收备注与任何身份字段
+// 只接收行为名称/类别/场景/日期时间/次数/家长填写的观察描述，不接收任何身份字段
 function sanitizeRecords(raw) {
   if (!Array.isArray(raw)) return []
   return raw.slice(0, LIMITS.records).map((item) => ({
@@ -185,8 +186,11 @@ function sanitizeRecords(raw) {
     indicatorName: safeText(item.indicatorName, 20),
     scene: safeText(item.scene, 10),
     date: safeText(item.date, 10),
+    time: safeText(item.time, 5),
     count: clampInt(item.count, 1000),
-    status: safeText(item.status, 20)
+    duration: clampInt(item.duration, 600),
+    status: safeText(item.status, 20),
+    note: safeText(item.note, 60)
   }))
 }
 
@@ -208,51 +212,9 @@ function sanitizeHistory(raw) {
   })).filter((item) => !!item.content)
 }
 
-/* ---------------- 上下文文本 ---------------- */
+/* ---------------- 上下文文本（实现见 context.js，纯函数便于测试） ---------------- */
 
-function buildContextText(options) {
-  const opts = options || {}
-  const lines = []
-  if (opts.contextFailed) {
-    lines.push('本轮无法确认记录归属，未提供任何记录数据。禁止描述任何具体记录。')
-    return lines.join('\n')
-  }
-  if (opts.contextStripped) {
-    lines.push('家长未授权使用行为记录，本轮没有记录数据。禁止描述任何具体记录。')
-    return lines.join('\n')
-  }
-  const stats = opts.stats
-  if (!stats) {
-    lines.push('当前没有可用的记录概况。')
-  } else if (!stats.total) {
-    lines.push('所选时间范围内没有行为记录。不得编造记录。')
-  } else {
-    const cats = stats.byCategory
-      .filter((item) => item.count > 0)
-      .map((item) => item.name + ' ' + item.count + ' 条')
-      .join('，')
-    lines.push('时间范围：' + (stats.range || '最近 7 天'))
-    lines.push('记录条数：' + stats.total + ' 条' + (stats.totalCount !== stats.total ? '（合计 ' + stats.totalCount + ' 次行为）' : ''))
-    if (cats) lines.push('类别分布：' + cats)
-    lines.push('观察到：' + stats.observedCount + '/' + stats.total + ' = ' + stats.observedRate + '%')
-    lines.push('覆盖天数：' + stats.activeDays + ' 天')
-    if (stats.lastRecordText) lines.push('最近一次记录：' + stats.lastRecordText)
-    if (!stats.sampleEnough) lines.push('样本较少：可以做客观说明，但不得做趋势推断。')
-  }
-  if (opts.records && opts.records.length) {
-    lines.push('最近记录明细（仅客观事实）：')
-    opts.records.forEach((item, index) => {
-      lines.push(
-        (index + 1) + '. ' + (item.date || '近期') + '｜' +
-        (item.category || '未分类') + '｜' + (item.indicatorName || '未命名行为') +
-        (item.scene ? '｜' + item.scene : '') +
-        (item.count ? '｜' + item.count + ' 次' : '') +
-        (item.status ? '｜' + item.status : '')
-      )
-    })
-  }
-  return lines.join('\n')
-}
+const buildContextText = context.buildContextText
 
 /* ---------------- 服务端上下文（可选，云模式） ---------------- */
 
@@ -400,6 +362,7 @@ async function handleChat(openid, event) {
     scene: safeText(event.scene, 20),
     mode: modeInfo.mode,
     medical: modeInfo.medical,
+    crisis: modeInfo.crisis === true,
     hasData: !!(stats && stats.total),
     ageText: consent ? safeText(event.ageText, 20) : '',
     consent: consent,
@@ -414,13 +377,13 @@ async function handleChat(openid, event) {
     contextFailed: contextFailed
   })
   const history = sanitizeHistory(event.history)
+  // 家长长按引用的原话：只拼进本轮用户消息，不参与上面的问题分类
+  const quote = safeText(event.quote, 200).trim()
 
-  const userContent = [
-    '家长问题：' + question,
-    '',
-    '【可用资料】',
-    contextText
-  ].join('\n')
+  const userLines = ['家长问题：' + question]
+  if (quote) userLines.push('', '家长引用的原话：「' + quote + '」')
+  userLines.push('', '【可用资料】', contextText)
+  const userContent = userLines.join('\n')
 
   const messages = [{ role: 'system', content: system }]
     .concat(history)

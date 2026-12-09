@@ -1,0 +1,53 @@
+<view class="login-page">
+  <view class="login-top" style="padding-top: {{statusBarHeight}}px;">
+    <view class="brand">
+      <image class="brand-img" src="{{logo}}" mode="aspectFit" />
+      <view class="brand-name">星瞳</view>
+      <view class="brand-sub">陪你把每天的观察，变成看得见的成长</view>
+    </view>
+  </view>
+
+  <!-- 第一步：微信一键登录 -->
+  <view wx:if="{{step === 'login'}}" class="login-panel">
+    <button
+      class="btn-primary {{agreed ? '' : 'is-muted'}}"
+      hover-class="btn-primary-hover"
+      disabled="{{loading}}"
+      bindtap="onWechatLogin"
+     style="position: relative; left: -1rpx; top: 0rpx">{{loading ? '登录中…' : '微信一键登录'}}</button>
+
+    <view class="agree-row" bindtap="onToggleAgree">
+      <view class="agree-box {{agreed ? 'is-on' : ''}}">{{agreed ? '✓' : ''}}</view>
+      <view class="agree-text">
+        我已阅读并同意
+        <text class="agree-link" catchtap="onOpenTerms">《用户协议》</text>
+        和
+        <text class="agree-link" catchtap="onOpenPrivacy">《隐私政策》</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 第二步：微信不再返回昵称头像，需要用户自己确认一次后才能进入首页 -->
+  <view wx:else class="login-panel">
+    <view class="panel-title">确认头像和昵称</view>
+
+    <button class="avatar-btn" open-type="chooseAvatar" bind:chooseavatar="onChooseAvatar">
+      <image class="avatar-img" src="{{avatar || defaultAvatar}}" mode="aspectFill" />
+    </button>
+
+    <input
+      class="nick-input"
+      type="nickname"
+      value="{{nickname}}"
+      placeholder="点击填写，可用键盘上方「使用微信昵称」"
+      placeholder-class="nick-ph"
+      bindinput="onNicknameInput"
+      bindblur="onNicknameInput"
+    />
+
+    <view class="btn-primary {{saving ? 'is-disabled' : ''}}" bindtap="onSubmitProfile">
+      {{saving ? '保存中…' : '完成，进入星瞳'}}
+    </view>
+    <view class="policy">确认后，这个头像和昵称会显示在「我的」里</view>
+  </view>
+</view>

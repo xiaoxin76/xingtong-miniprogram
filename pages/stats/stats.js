@@ -1,5 +1,6 @@
 const app = getApp()
 const behaviorStats = require('../../utils/behavior-stats.js')
+const authGuard = require('../../utils/auth-guard.js')
 
 const MODULES = [
   {
@@ -115,7 +116,6 @@ Page({
     },
     modules: [],
     scenes: [],
-    recentRecords: [],
     chartVisible: true,
     chartImage: '',
     trendSparse: false,
@@ -130,6 +130,7 @@ Page({
   },
 
   onShow() {
+    if (!authGuard.guard()) return
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       const tabBar = this.getTabBar()
       tabBar.setData({ selected: 3 })
@@ -198,9 +199,16 @@ Page({
     const allRecords = app.getRecords(childId) || []
     const records = allRecords.filter((r) => toDateKey(r.occurredAt) >= startKey)
     let prevCount = 0
+    // 上一周期的分类计数：用来给每类算「比上期多了/少了多少次」
+    const prevByModule = { '01': 0, '02': 0, '03': 0, '04': 0 }
     for (let i = 0; i < allRecords.length; i++) {
-      const key = toDateKey(allRecords[i].occurredAt)
-      if (key >= prevStartKey && key < startKey) prevCount += 1
+      const record = allRecords[i]
+      const key = toDateKey(record.occurredAt)
+      if (key >= prevStartKey && key < startKey) {
+        prevCount += 1
+        const mid = resolveModuleId(record)
+        prevByModule[mid] = (prevByModule[mid] || 0) + 1
+      }
     }
 
     // 1. 按四大模块聚合统计
@@ -245,10 +253,36 @@ Page({
       const item = modMap[m.id]
       if (item.total > 0) activeModules += 1
       item.percent = totalRecords > 0 ? Math.round((item.total / totalRecords) * 100) : 0
+
+      // 家长视角的对比文案：直接说「比上期多/少几次」，不说百分比
+      const prev = prevByModule[m.id] || 0
+      const delta = item.total - prev
+      item.prevTotal = prev
+      item.delta = delta
+      item.deltaTrend = delta > 0 ? 'up' : (delta < 0 ? 'down' : 'flat')
+      if (prev === 0 && item.total === 0) {
+        item.deltaText = ''
+      } else if (delta > 0) {
+        item.deltaText = '比上期多 ' + delta + ' 次'
+      } else if (delta < 0) {
+        item.deltaText = '比上期少 ' + Math.abs(delta) + ' 次'
+      } else {
+        item.deltaText = '与上期一样'
+      }
+
       if (!topModule || item.total > topModule.total) {
         topModule = item
       }
       return item
+    })
+
+    // 条形长度按「本期记录最多的一类」归一，家长一眼能比出多少
+    let maxTotal = 0
+    modules.forEach((item) => {
+      if (item.total > maxTotal) maxTotal = item.total
+    })
+    modules.forEach((item) => {
+      item.barPercent = maxTotal > 0 ? Math.round((item.total / maxTotal) * 100) : 0
     })
 
     // 2. 场景统计（复用团队 app.js 方法）
@@ -290,23 +324,9 @@ Page({
     const sampleNote = statsModel.sampleEnough ? '' : statsModel.sampleNote
     const insight = insightLines.join('\n')
 
-    // 5. 最近记录：复用记录页字段，点击进入明细列表
-    const dimMap = {}
-    const dims = (app.globalData && app.globalData.dimensions) || []
-    for (let i = 0; i < dims.length; i++) dimMap[dims[i].id] = dims[i]
-    const modById = {}
-    for (let i = 0; i < MODULES.length; i++) modById[MODULES[i].id] = MODULES[i]
-    const recentRecords = allRecords.slice(0, 3).map((r) => {
-      const mod = modById[resolveModuleId(r)]
-      const dim = dimMap[r.dimensionId]
-      return Object.assign({}, r, {
-        timeText: app.formatTime(r.occurredAt),
-        moduleLabel: mod ? (mod.id + ' ' + mod.name) : (dim ? dim.name : '未分类'),
-        moduleColor: mod ? mod.color : (dim ? dim.color : '#94A6BA')
-      })
-    })
+    // 最近记录板块已删除：与「行为记录」页重复，明细统一在记录页查看
 
-    // 6. 缓存记录：当前周期用于卡片统计，全量用于趋势图跨周期对比
+    // 5. 缓存记录：当前周期用于卡片统计，全量用于趋势图跨周期对比
     this._currentRecords = records
     this._chartRecords = allRecords
 
@@ -330,7 +350,6 @@ Page({
       },
       modules,
       scenes,
-      recentRecords,
       insight,
       insightLines,
       sampleNote
@@ -572,15 +591,6 @@ Page({
 
   onTrend() {
     wx.navigateTo({ url: '/pages/trend/trend' })
-  },
-
-  onHistory() {
-    wx.navigateTo({ url: '/pages/history/history' })
-  },
-
-  // 当前没有单条记录详情页，统一进入明细列表查看
-  onRecordTap() {
-    wx.navigateTo({ url: '/pages/history/history' })
   },
 
   onOpenAI() {

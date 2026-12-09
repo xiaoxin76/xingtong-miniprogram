@@ -615,17 +615,24 @@ function buildSceneContent(scene, options) {
 }
 
 // 供助手系统提示使用的纯文本概况（只含汇总数字，不含身份信息）
+// 严格区分：已观察到 / 未观察到 / 未记录（类别没有记录 = 未记录，不是未观察到）
 function buildPromptSummary(stats) {
-  if (!stats || !stats.total) return '当前儿童在所选时间范围内还没有行为记录。'
-  const cats = stats.byCategory
-    .filter((item) => item.count > 0)
-    .map((item) => item.name + ' ' + item.count + ' 条')
-    .join('，')
+  if (!stats || !stats.total) {
+    const label = stats && stats.rangeLabel ? stats.rangeLabel : '所选时间范围'
+    return label + '内没有任何记录（未记录）。未记录只表示暂时无法判断，不代表这些行为不存在。'
+  }
+  const covered = stats.byCategory.filter((item) => item.count > 0)
+  const empty = stats.byCategory.filter((item) => !item.count)
+  const cats = covered.map((item) => item.name + ' ' + item.count + ' 条').join('，')
+  const unobserved = Math.max(0, stats.total - stats.observedCount)
   let text = '所选时间范围：' + stats.rangeLabel + '；记录 ' + stats.total + ' 条'
   if (stats.totalCount !== stats.total) text += '（合计 ' + stats.totalCount + ' 次行为）'
-  text += '；类别分布：' + cats + '；观察到占比 ' + stats.observedCount + '/' +
-    stats.total + '；最近一次记录：' + (stats.lastRecordText || '无')
-  if (!stats.sampleEnough) text += '；样本较少，不要做趋势推断'
+  text += '；类别分布：' + (cats || '四类都还没有记录')
+  if (empty.length) text += '；未记录类别：' + empty.map((item) => item.name).join('、')
+  text += '；已观察到 ' + stats.observedCount + ' 条，未观察到 ' + unobserved + ' 条'
+  text += '；覆盖 ' + stats.activeDays + ' 天'
+  text += '；最近一次记录：' + (stats.lastRecordText || '无')
+  if (!stats.sampleEnough) text += '；样本较少，只能作为日常观察参考，不要做趋势推断'
   return text + '。'
 }
 

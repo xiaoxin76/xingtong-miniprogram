@@ -1,21 +1,29 @@
-<view class="xt-page xt-page--plain">
-  <view style="padding-top:{{statusBarHeight}}px;">
-    <t-navbar title="儿童档案" left-arrow bind:go-back="onBack" />
+<view class="xt-page xt-page--plain xt-subpage children-page">
+  <view class="xt-nav-glass">
+    <!-- t-navbar 默认 fixed，会脱离文档流压住下面的内容；这里改为普通流式布局。
+         注意：组件内部已用 --td-navbar-padding-top 让开状态栏，外层不要再加 statusBarHeight，
+         否则高度叠加，箭头和标题会比右上角胶囊低一整条状态栏。 -->
+    <t-navbar
+      title="儿童档案"
+      left-arrow
+      fixed="{{false}}"
+      safe-area-inset-top="{{false}}"
+      bind:go-back="onBack"
+    />
   </view>
 
   <view class="children-head">
-    <view>
+    <view class="children-head-copy">
       <view class="xt-title xt-title-lg">成长档案</view>
       <view class="xt-muted">一个账号可管理多个儿童，数据相互隔离</view>
     </view>
-    <t-button theme="primary" size="small" icon="add" bindtap="onAdd">新增</t-button>
   </view>
 
   <view class="children-list">
     <view class="xt-card child-item" wx:for="{{children}}" wx:key="id">
       <view class="xt-between">
         <view class="xt-row">
-          <view class="xt-avatar item-avatar" style="background:{{item.avatarColor}}">{{item.avatarText}}</view>
+          <image class="item-avatar" src="{{item.avatarImage}}" mode="aspectFill" />
           <view class="item-info">
             <view class="xt-row">
               <text class="item-name">{{item.nickname}}</text>
@@ -42,6 +50,11 @@
     <view wx:if="{{!children.length}}" class="xt-card empty-card">
       <t-empty icon="user" description="还没有儿童档案" />
       <t-button theme="primary" bindtap="onAdd">添加第一个档案</t-button>
+    </view>
+
+    <!-- 有档案后才出现「新增」：放在档案列表下方，方便继续添加第二个孩子 -->
+    <view wx:if="{{children.length}}" class="children-add">
+      <t-button theme="primary" block icon="add" bindtap="onAdd">新增</t-button>
     </view>
   </view>
 
@@ -74,38 +87,44 @@
 
       <view class="form-field">
         <view class="field-label">出生日期（可选）</view>
-        <view class="date-cell" bindtap="onDateOpen">
-          <text>{{form.birthday || '请选择出生日期'}}</text>
-          <t-icon name="chevron-right" size="32rpx" color="#94A6BA" />
-        </view>
+        <!-- 用微信原生日期选择器：不依赖弹层层级，点一下就能选 -->
+        <picker
+          mode="date"
+          value="{{form.birthday}}"
+          start="{{birthStart}}"
+          end="{{today}}"
+          bindchange="onBirthdayChange"
+        >
+          <view class="date-cell">
+            <text class="{{form.birthday ? '' : 'date-ph'}}">{{form.birthday || '请选择出生日期'}}</text>
+            <t-icon name="chevron-right" size="32rpx" color="#94A6BA" />
+          </view>
+        </picker>
       </view>
 
       <view class="form-field">
         <view class="field-label">头像</view>
         <view class="xt-row avatar-options">
           <view
-            class="xt-avatar avatar-option {{form.avatarColor === item.color ? 'is-active' : ''}}"
+            class="avatar-option {{form.avatarKey === item.key && !form.avatarUrl ? 'is-active' : ''}}"
             wx:for="{{avatars}}"
-            wx:key="color"
-            style="background:{{item.color}}"
-            data-color="{{item.color}}"
-            data-text="{{item.text}}"
+            wx:key="key"
+            data-key="{{item.key}}"
             bindtap="onAvatarTap"
-          >{{item.text}}</view>
+          >
+            <image class="avatar-option-img" src="{{item.image}}" mode="aspectFill" />
+          </view>
+          <!-- 自己上传：选完会存成本地文件，重启后仍在 -->
+          <view class="avatar-option avatar-upload {{form.avatarUrl ? 'is-active' : ''}}" bindtap="onUploadAvatar">
+            <image wx:if="{{form.avatarUrl}}" class="avatar-option-img" src="{{form.avatarUrl}}" mode="aspectFill" />
+            <text wx:else class="avatar-upload-plus">＋</text>
+          </view>
         </view>
+        <view class="avatar-tip">可选默认头像，或点「＋」从相册 / 相机上传一张</view>
       </view>
 
       <t-button theme="primary" block class="xt-btn-save" bindtap="onSave">保存档案</t-button>
     </view>
   </view>
 
-  <t-date-time-picker
-    visible="{{showDate}}"
-    mode="date"
-    format="YYYY-MM-DD"
-    value="{{form.birthday}}"
-    title="选择出生日期"
-    bind:confirm="onDateConfirm"
-    bind:cancel="onDateCancel"
-  />
 </view>

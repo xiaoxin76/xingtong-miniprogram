@@ -1,5 +1,6 @@
 const app = getApp()
 const assets = require('../../utils/assets.js')
+const authGuard = require('../../utils/auth-guard.js')
 
 Page({
   data: {
@@ -14,6 +15,7 @@ Page({
   },
 
   onShow() {
+    if (!authGuard.guard()) return
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       const tabBar = this.getTabBar()
       tabBar.setData({ selected: 0 })

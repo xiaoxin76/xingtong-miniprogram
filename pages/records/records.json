@@ -2,7 +2,6 @@
   "navigationStyle": "custom",
   "usingComponents": {
     "t-button": "tdesign-miniprogram/button/button",
-    "t-date-time-picker": "tdesign-miniprogram/date-time-picker/date-time-picker",
     "t-icon": "/components/ti/ti",
     "t-input": "tdesign-miniprogram/input/input",
     "t-segmented": "tdesign-miniprogram/segmented/segmented",

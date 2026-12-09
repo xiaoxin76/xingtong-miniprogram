@@ -125,75 +125,9 @@ const ARTICLES = [
   }
 ]
 
-const POSTS = [
-  {
-    id: 'p1',
-    name: '小满妈妈',
-    initials: '满',
-    tag: '睡眠',
-    time: '12 分钟前',
-    content: '最近娃睡前特别兴奋，讲完绘本还要再玩半小时。试了提前半小时关灯，第三天就顺过来了，分享给同样卡在睡前的家长。',
-    likes: 12,
-    comments: 5,
-    liked: false,
-    replies: [
-      {
-        id: 'r1',
-        name: '橙子妈妈',
-        initials: '橙',
-        time: '8 分钟前',
-        content: '我们也试了提前关灯，确实有用，谢谢分享！'
-      }
-    ]
-  },
-  {
-    id: 'p2',
-    name: '木木爸爸',
-    initials: '木',
-    tag: '户外',
-    time: '1 小时前',
-    content: '第一次带娃去公园的沙池，一开始只肯站在边上看着，二十分钟后自己蹲下去挖沙了。原来真的不用催，给足时间就好。',
-    likes: 26,
-    comments: 9,
-    liked: false,
-    replies: [
-      {
-        id: 'r2',
-        name: '豆豆爸爸',
-        initials: '豆',
-        time: '40 分钟前',
-        content: '给足时间这点太认同了，我家也是慢慢才愿意下沙池。'
-      }
-    ]
-  },
-  {
-    id: 'p3',
-    name: '安安妈妈',
-    initials: '安',
-    tag: '语言',
-    time: '3 小时前',
-    content: '想问下大家，两岁只会说单字算正常吗？儿保医生说可以先多描述日常动作，我在纠结要不要做语言评估。',
-    likes: 8,
-    comments: 14,
-    liked: false,
-    replies: [
-      {
-        id: 'r3',
-        name: '乐乐妈妈',
-        initials: '乐',
-        time: '2 小时前',
-        content: '可以先多描述日常动作，我们那会儿这样试了两周，词明显多了。'
-      },
-      {
-        id: 'r4',
-        name: '晨晨爸爸',
-        initials: '晨',
-        time: '1 小时前',
-        content: '拿不准就去做个评估，早了解早安心。'
-      }
-    ]
-  }
-]
+// 示例动态已全部移除：家长交流只展示云端真实动态（以及本机自己发布的），
+// 不再预置虚构的帖子，避免打开页面先闪出一批假内容再被真实数据替换。
+const POSTS = []
 
 const account = require('./account.js')
 
@@ -349,6 +283,14 @@ function addMyPost(post) {
   return post
 }
 
+// 同步成功后从本机移除，避免下次进来又当成「未同步」重复上传
+function removeMyPost(id) {
+  if (!id) return false
+  const list = getMyPosts().filter((item) => item && item.id !== id)
+  writeArray(storageKey(MY_POSTS_KEY), list)
+  return true
+}
+
 // ---------- 帖子互动：点赞 / 收藏 / 关注 / 评论 ----------
 function toggleInList(key, id) {
   if (!id) return false
@@ -400,17 +342,25 @@ function getPostCommentsMap() {
   }
 }
 
-function addPostComment(postId, content) {
+// 当前账号昵称：发布动态 / 评论都统一用它，避免出现「我」这种占位名
+function getCurrentUserName() {
+  const user = account.getCurrentAccount()
+  return (user && user.nickname) || '我'
+}
+
+function addPostComment(postId, content, replyTo) {
   const text = (content || '').trim()
   if (!postId || !text) return null
-  const user = account.getCurrentAccount()
-  const name = (user && user.nickname) || '我'
+  const name = getCurrentUserName()
+  const target = replyTo || {}
   const comment = {
     id: 'c' + Date.now(),
     name: name,
     initials: name.slice(0, 1),
     time: '刚刚',
-    content: text
+    content: text,
+    replyToId: target.id || '',
+    replyToName: target.name || ''
   }
   const map = getPostCommentsMap()
   map[postId] = (map[postId] || []).concat(comment)
@@ -429,6 +379,27 @@ function addPostComment(postId, content) {
   }))
   writeArray(storageKey(MY_COMMENTS_KEY), mine)
   return comment
+}
+
+// 删除本机保存的评论，并从「我的评论」里同步移除
+function removePostComment(postId, commentId) {
+  if (!postId || !commentId) return false
+  const map = getPostCommentsMap()
+  const list = map[postId] || []
+  const next = list.filter(function (item) {
+    return !item || item.id !== commentId
+  })
+  map[postId] = next
+  try {
+    wx.setStorageSync(storageKey(POST_COMMENTS_KEY), map)
+  } catch (e) {
+    // ignore storage failure
+  }
+  const mine = getMyComments().filter(function (item) {
+    return !item || item.id !== commentId
+  })
+  writeArray(storageKey(MY_COMMENTS_KEY), mine)
+  return next.length !== list.length
 }
 
 // 信息流数据：我的动态在前，合并点赞/收藏/关注/新增评论
@@ -476,36 +447,13 @@ function getReplyMessages() {
   } catch (e) {
     list = ''
   }
+  // 不再预置「别人回复你」的示例消息：没有真实回复时保持为空，角标也不会凭空出现
   if (list === '' || list === undefined || list === null) {
-    list = [
-      {
-        id: 'm1',
-        postId: 'p1',
-        from: '橙子妈妈',
-        initials: '橙',
-        time: '8 分钟前',
-        content: '回复了你的分享：我也试了提前关灯，真的有用！',
-        read: false
-      },
-      {
-        id: 'm2',
-        postId: 'p2',
-        from: '晨晨爸爸',
-        initials: '晨',
-        time: '1 小时前',
-        content: '回复了你的提问：建议先做儿保评估，早了解早安心。',
-        read: false
-      }
-    ]
-    writeArray(key, list)
+    list = []
   }
   if (!Array.isArray(list)) return []
-  // 兼容早期存储：老数据没有 postId，按消息 id 补上，保证能跳回对应帖子
-  const POST_BY_MESSAGE = { m1: 'p1', m2: 'p2' }
-  return list.map((item) => {
-    if (item && item.postId) return item
-    return Object.assign({}, item, { postId: POST_BY_MESSAGE[item.id] || '' })
-  })
+  // 清掉早期版本写入的两条示例回复，旧缓存也不会再伪造未读角标
+  return list.filter((item) => item && item.id !== 'm1' && item.id !== 'm2')
 }
 
 function getUnreadCount() {
@@ -557,10 +505,13 @@ module.exports = {
   isFollowing: isFollowing,
   toggleFollow: toggleFollow,
   addPostComment: addPostComment,
+  removePostComment: removePostComment,
+  getCurrentUserName: getCurrentUserName,
   getCollectedIds: getCollectedIds,
   toggleCollect: toggleCollect,
   getMyPosts: getMyPosts,
   addMyPost: addMyPost,
+  removeMyPost: removeMyPost,
   getMyComments: getMyComments,
   addMyComment: addMyComment,
   getReplyMessages: getReplyMessages,

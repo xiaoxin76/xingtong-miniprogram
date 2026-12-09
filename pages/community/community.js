@@ -3,6 +3,7 @@ const api = require('../../utils/community-api.js')
 const assets = require('../../utils/assets.js')
 const app = getApp()
 const behaviorData = require('../../utils/behavior-data.js')
+const authGuard = require('../../utils/auth-guard.js')
 const behaviorStats = require('../../utils/behavior-stats.js')
 
 // 首页分类入口：第四个「问题应对」替换为「家长交流」，直接进入交流圈
@@ -44,6 +45,7 @@ Page({
   },
 
   onShow() {
+    if (!authGuard.guard()) return
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       const tabBar = this.getTabBar()
       tabBar.setData({ selected: 2 })
