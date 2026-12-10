@@ -1,96 +1,54 @@
-// 星瞳计划 · 自然语言行为识别服务
-//
-// 职责：把家长的一句话，整理成「维度 + 具体行为编码 + 客观表现 + 识别依据」。
-// 不做任何诊断、风险或发育判断，只做归类与结构化。
-//
-// 识别链路（两级，失败自动降级，并在结果里如实标注来源）：
-//   1) 大模型：走 utils/ai-client.js 已有的 task='draft' 通道
-//      （云函数 ai-chat → 模型服务；未部署时回落云开发原生模型）；
-//   2) 本地规则：大模型不可用时，用行为指标字典的关键词评分兜底，
-//      结果标记 source='local'，页面会明确显示「本地规则识别」。
-//
-// 硬约束：无论哪一级，最终写入的 behaviourId 必须存在于
-// utils/observation-config.js 的指标字典中，绝不写入模型自由生成的标签。
-
+// 星瞳计划 · 自然语言行为识别服务（已对齐 21 题三维结构：D1 / D2 / D3）
 const aiClient = require('./ai-client.js')
 const observation = require('./observation-config.js')
+const scaleConfig = require('./scale-config.js')
 
 const MODULES = observation.MODULES
 const INDICATORS = observation.INDICATORS
 
 const DIMENSION_UI = {
-  '01': { short: '社会情感', color: '#2E6CD4' },
-  '02': { short: '非语言沟通', color: '#5C93E8' },
-  '03': { short: '社交关系', color: '#4FB4E8' },
-  '04': { short: '重复与感觉', color: '#F5A623' }
+  D1: { short: '社会互动', color: '#2E6CD4' },
+  D2: { short: '沟通与游戏', color: '#5C93E8' },
+  D3: { short: '重复与感觉', color: '#F5A623' },
+  AUX: { short: '辅助信息', color: '#3FB58C' }
 }
 
 const SCENES = ['家庭', '幼儿园', '医院', '户外', '其他']
 
-// 家长口语 → 现有指标编码。只用于匹配，不新增指标。
+// 家长口语 → 21 道核心候选题编号（S01-S07 / C01-C05 / R01-R09）
 const KEYWORDS = {
-  /* 01 社会情感互动 */
-  S01: ['顺着我的', '顺着我指', '看了过去', '回头看我', '跟着看', '看向我指', '看过去', '回看我', '指过去', '手指', '顺着'],
-  S02: ['指给我看', '指着', '指东西', '指一下', '主动指', '指着小鸟', '用手指'],
-  S03: ['拿给我看', '举起来', '递给我', '展示给我', '给我看', '画完给我'],
-  S04: ['顺着我看', '跟着我转头', '看向我看的', '跟着我的视线', '顺着我的视线'],
-  S05: ['看我的反应', '看我脸色', '确认我的反应', '寻求我的反应'],
-  S06: ['主动找我', '拉我看', '叫我过去', '分享他做的', '寻求关注'],
-  S07: ['叫名字', '喊他', '叫他不理', '叫了两次', '回头看我', '应我', '理我'],
-  S08: ['对我笑', '回笑', '笑了一下', '冲我笑', '对着我笑'],
-  S09: ['看小朋友', '关注同伴', '靠近同伴', '注意别的孩子'],
-  S10: ['模仿', '跟着拍', '学我', '跟着做', '学动作', '学声音', '拍手'],
-  S11: ['假装', '过家家', '喂娃娃', '假装打电话', '空杯子喝水'],
-  S12: ['听懂指令', '按指令做', '让他拿', '两步指令', '理解我说的话'],
+  /* D1 社会互动与共同注意（7 题） */
+  S01: ['叫名字', '喊名字', '喊他', '叫他不理', '叫了两次', '应声', '呼名', '叫她'],
+  S02: ['主动找我', '主动靠近', '邀我一起玩', '拉着我玩', '递玩具给我', '招呼我', '主动邀请'],
+  S03: ['指给我看', '拿给我看', '举起来给我看', '展示给我', '画完给我看', '拿来分享', '指着分享'],
+  S04: ['传球', '滚球', '一来一回', '轮流', '轮替', '接续回合', '你一下我一下', '递球'],
+  S05: ['看我的脸', '看向我', '对视', '眼神', '看着我说话', '面对面看我'],
+  S06: ['顺着我指', '顺着我的手指', '看了过去', '跟着我看', '顺着指向', '指向远处', '看过去'],
+  S07: ['对我笑', '开心看我', '惊讶看我', '分享高兴', '分享快乐', '回头笑', '冲我笑'],
 
-  /* 02 非语言沟通 */
-  N01: ['看我的脸', '眼神', '对视', '看着我', '看我的眼睛', '看我的脸'],
-  N02: ['表情', '皱眉', '撅嘴', '表情和情境', '情绪表情'],
-  N03: ['摆手', '摇头', '看懂手势', '明白我的意思', '手势理解'],
-  N04: ['拉着我', '拉着我的手', '牵着', '带我去', '没说话', '用手示意', '让我帮他拿', '让我拿'],
-  N05: ['指向', '举起给我看', '展示物品', '指给人看', '指一指'],
-  N06: ['挥手', '再见', '拜拜', '打招呼', '招手'],
-  N07: ['模仿动作', '模仿表情', '学挥手', '学表情'],
-  N08: ['重复我说的话', '鹦鹉学舌', '重复台词', '固定句子', '重复广告词'],
-  N09: ['语调', '腔调', '重音', '语速'],
+  /* D2 沟通信号与社交游戏（5 题） */
+  C01: ['招手', '挥手', '摆手', '手势', '点头', '摇头', '看懂手势', '再见', '拜拜'],
+  C02: ['拉着我的手', '配合眼神', '配合表情', '用手示意', '表达需要', '比划', '既看我又指'],
+  C03: ['假装', '过家家', '喂娃娃', '假装喝水', '假装打电话', '空杯子', '喂玩偶', '角色扮演'],
+  C04: ['小朋友', '同伴', '别的孩子', '同学', '靠近小朋友', '和小朋友玩', '一起玩'],
+  C05: ['模仿', '跟着做', '学我', '学动作', '跟着拍手', '示范后跟着'],
 
-  /* 03 社交关系与互动 */
-  R01: ['主动找', '发起', '邀请我玩', '拉着我玩', '凑过来', '主动靠近'],
-  R02: ['回应我', '叫他有反应', '搭话', '回应邀请'],
-  R03: ['换个玩法', '规则变化', '调整玩法', '改规则也能玩'],
-  R04: ['安慰', '心疼', '看到别人哭', '关心别人', '拍拍我'],
-  R05: ['轮流', '轮替', '一来一回', '传球', '递球', '等待轮'],
-  R06: ['一起假装', '角色扮演', '合作游戏', '一起演'],
-  R07: ['小朋友', '同伴', '靠近别人', '一起玩', '同学', '别的孩子'],
-  R08: ['一直一起玩', '固定玩伴', '持续玩下去', '总找同一个'],
-  R09: ['分享玩具', '一起搭积木', '合作完成', '轮流用'],
-
-  /* 04 重复行为与感觉反应 */
-  B01: ['摇晃身体', '转圈', '晃手', '甩手', '蹦跳', '垫脚', '反复拍手'],
-  B02: ['转车轮', '反复开关', '按按钮', '反复玩', '同一个动作', '一直玩同一个'],
-  B03: ['排成一排', '排列', '摆成一排', '一条直线', '按顺序摆', '放回原来的位置', '放回原来', '排好', '排成', '摆一排'],
-  B04: ['盯着车轮', '看风扇', '看旋转', '看灯光', '看影子', '盯着看'],
-  B05: ['同样的玩法', '固定步骤', '重复搭建', '只玩一种玩法'],
-  B06: ['固定顺序', '必须按顺序', '固定路线', '睡前流程', '改变顺序'],
-  B07: ['东西位置变了', '换了杯子', '变化就哭', '细节变化'],
-  B08: ['不肯转换', '中断就哭', '换活动困难', '不想换'],
-  B09: ['规则变了', '玩法变了', '不适应新规则'],
-  B10: ['只喜欢', '一直只玩', '兴趣很窄', '只对某个'],
-  B11: ['必须带着', '离不开', '抱着不放', '依恋物品', '一定要拿'],
-  B12: ['重复台词', '固定词句', '反复说同一句', '重复同一句话'],
-  B13: ['声音', '太吵', '捂耳朵', '吸尘器', '吹风机', '鞭炮', '吓一跳'],
-  B14: ['标签', '沙子', '泥巴', '布料', '质地', '不喜欢衣服'],
-  B15: ['打针', '摔伤', '冷热', '理发', '疼痛'],
-  B16: ['灯光', '风扇', '泡泡', '风车', '陀螺', '影子'],
-  B17: ['按压', '喜欢转', '喜欢跳', '震动', '喜欢风']
+  /* D3 重复行为、适应与感觉反应（9 题） */
+  R01: ['摇晃', '转圈', '晃手', '甩手', '反复拍手', '原地转', '踮脚'],
+  R02: ['排成一排', '排列', '摆成一排', '放回原来', '转车轮', '反复敲', '反复开关', '换玩法'],
+  R03: ['重复说话', '固定台词', '反复说同一句', '鹦鹉学舌', '重复广告词', '重复话语'],
+  R04: ['小变化', '换了杯子', '位置变了', '变化就哭', '换路线', '小变动'],
+  R05: ['固定顺序', '固定常规', '转换困难', '不肯换活动', '睡前流程', '中断就哭', '不肯结束'],
+  R06: ['抱着不放', '离不开', '必须带着', '不肯放下', '依恋物品', '一直拿着'],
+  R07: ['只喜欢', '只玩一种', '不愿尝试其他', '兴趣转换', '不肯换别的玩', '一直只看'],
+  R08: ['捂耳朵', '怕吵', '吸尘器', '吹风机', '衣物标签', '沙子', '触感', '声音敏感', '反复摸', '闻东西'],
+  R09: ['反应偏弱', '叫不动', '盯灯光', '看风扇', '看旋转', '斜眼看', '盯车轮', '对疼痛没反应']
 }
 
-// 行为都没命中时，用大类关键词兜底
 const DIMENSION_KEYWORDS = {
-  '01': ['共同注意', '叫名字', '回应', '模仿', '分享', '微笑', '假装', '指令'],
-  '02': ['眼神', '眼睛', '表情', '手势', '说话', '沟通', '语言', '语调', '指着'],
-  '03': ['小朋友', '同伴', '一起玩', '轮流', '合作', '朋友', '互动', '陪着'],
-  '04': ['重复', '反复', '固定', '排列', '声音', '触觉', '质地', '旋转', '感觉', '兴趣']
+  D1: ['叫名字', '呼名', '共同注意', '分享', '轮替', '轮流', '眼神', '看我', '主动互动'],
+  D2: ['手势', '招手', '沟通', '表达', '假装', '过家家', '小朋友', '同伴', '模仿'],
+  D3: ['重复', '反复', '转圈', '排列', '台词', '变化', '常规', '转换', '依恋', '声音', '触感', '灯光']
 }
 
 const SCENE_WORDS = [
@@ -100,16 +58,19 @@ const SCENE_WORDS = [
   { scene: '家庭', words: ['家', '客厅', '卧室', '家里', '沙发上', '地垫'] }
 ]
 
-function pad(n) {
-  return n < 10 ? '0' + n : '' + n
+function normalizeDim(id) {
+  return scaleConfig.mapDimensionId(id)
 }
 
 function getModule(id) {
-  return MODULES.filter((item) => item.id === id)[0] || null
+  const mapped = normalizeDim(id)
+  if (mapped === 'AUX') return scaleConfig.AUX_GROUP
+  return MODULES.filter((item) => item.id === mapped)[0] || null
 }
 
 function getIndicator(id) {
-  return INDICATORS.filter((item) => item.id === id)[0] || null
+  const key = String(id || '').toUpperCase()
+  return INDICATORS.filter((item) => item.id === key)[0] || null
 }
 
 function dimensionName(id) {
@@ -118,14 +79,15 @@ function dimensionName(id) {
 }
 
 function dimensionShort(id) {
-  return DIMENSION_UI[id] ? DIMENSION_UI[id].short : ''
+  const mapped = normalizeDim(id)
+  return DIMENSION_UI[mapped] ? DIMENSION_UI[mapped].short : ''
 }
 
 function dimensionColor(id) {
-  return DIMENSION_UI[id] ? DIMENSION_UI[id].color : '#94A6BA'
+  const mapped = normalizeDim(id)
+  return DIMENSION_UI[mapped] ? DIMENSION_UI[mapped].color : '#94A6BA'
 }
 
-// 指标字典（供「修改识别结果」面板使用）
 function getCatalog() {
   return MODULES.map((mod) => ({
     id: mod.id,
@@ -155,14 +117,12 @@ function detectScene(text) {
   return ''
 }
 
-// 行为要素提取：只做客观切分，不做任何判断
 function extract(text) {
   const raw = String(text || '').trim()
-  const content = raw
-  const repetition = /反复|一直|又.*放回|好几次|很多次|每次|连续/.test(content)
+  const repetition = /反复|一直|又.*放回|好几次|很多次|每次|连续/.test(raw)
     ? '描述里提到反复出现'
     : '描述里没有提到次数'
-  const context = detectScene(content)
+  const context = detectScene(raw)
   return {
     subject: '孩子',
     action: '',
@@ -183,13 +143,11 @@ function scoreIndicator(indicator, content, extraText) {
       score += kwWeight(kw)
     }
   })
-  // 标题直接出现（如家长说了「共同注意」这类词）额外加权
   const title = indicator.title.replace(/[：:]/g, '')
   if (title && content.indexOf(title) >= 0) {
     hits.push(title)
     score += 8
   }
-  // 大模型给出的行为名称与本指标标题互相包含时加权
   if (extraText) {
     const name = String(extraText)
     if (name && (name.indexOf(indicator.title) >= 0 || indicator.title.indexOf(name) >= 0)) {
@@ -251,6 +209,7 @@ function confidenceLabel(value) {
 
 function buildResult(indicator, score, hits, options) {
   const opts = options || {}
+  const conf = confidenceOf(score, opts.fromModel)
   return {
     dimensionId: indicator.moduleId,
     dimensionName: dimensionName(indicator.moduleId),
@@ -259,9 +218,9 @@ function buildResult(indicator, score, hits, options) {
     behaviorId: indicator.id,
     behaviorName: indicator.title,
     status: 'matched',
-    statusLabel: '已匹配行为',
-    confidence: confidenceOf(score, opts.fromModel),
-    confidenceLabel: confidenceLabel(confidenceOf(score, opts.fromModel)),
+    statusLabel: '已匹配观察项',
+    confidence: conf,
+    confidenceLabel: confidenceLabel(conf),
     evidence: hits.slice(0, 3).join('、'),
     extractedBehavior: opts.extractedBehavior || '',
     source: opts.source || 'local',
@@ -273,30 +232,30 @@ function buildResult(indicator, score, hits, options) {
 }
 
 function buildDimensionResult(dimensionId, hits, model, source) {
-  const score = 4
-  const value = confidenceOf(score, !!model)
+  const mapped = normalizeDim(dimensionId)
+  const value = confidenceOf(4, !!model)
   return {
-    dimensionId: dimensionId,
-    dimensionName: dimensionName(dimensionId),
-    dimensionShort: dimensionShort(dimensionId),
-    dimensionColor: dimensionColor(dimensionId),
+    dimensionId: mapped,
+    dimensionName: dimensionName(mapped),
+    dimensionShort: dimensionShort(mapped),
+    dimensionColor: dimensionColor(mapped),
     behaviorId: '',
     behaviorName: model && model.indicatorName ? model.indicatorName : '',
     status: 'dimension',
-    statusLabel: '仅判断到大类',
+    statusLabel: '仅判断到维度',
     confidence: value,
     confidenceLabel: confidenceLabel(value),
-    evidence: (hits || []).slice(0, 3).join('、') || (model ? '大模型给出的大类判断' : ''),
+    evidence: (hits || []).slice(0, 3).join('、') || (model ? '大模型给出的维度判断' : ''),
     extractedBehavior: '',
     source: source,
     selected: true,
     corrected: false,
     originalBehaviorId: '',
-    originalDimensionId: dimensionId
+    originalDimensionId: mapped
   }
 }
 
-// 解析大模型返回的 draft JSON（契约见 cloudfunctions/ai-chat/prompt.js）
+// 兼容大模型返回 D1-D3 或旧 01-04 编码，统一规范为 D1/D2/D3
 function parseModelAnswer(answer) {
   const match = String(answer || '').match(/\{[\s\S]*\}/)
   if (!match) return null
@@ -307,12 +266,11 @@ function parseModelAnswer(answer) {
     return null
   }
   if (!obj || typeof obj !== 'object') return null
-  const rawDim = String(obj.dimensionId || '').replace(/[^0-9]/g, '')
-  const dim = rawDim && getModule(rawDim) ? rawDim : ''
+  const dim = normalizeDim(obj.dimensionId)
   const name = String(obj.indicatorName || '').trim().slice(0, 30)
   if (!dim && !name) return null
   return {
-    dimensionId: dim,
+    dimensionId: dim === 'AUX' ? '' : dim,
     indicatorName: name,
     scene: String(obj.scene || '').slice(0, 8),
     count: Number(obj.count) || 1,
@@ -321,7 +279,6 @@ function parseModelAnswer(answer) {
   }
 }
 
-// 调用真实模型；任何失败都返回 null，由本地规则兜底（不伪造结果）
 function callModel(text) {
   if (!aiClient || typeof aiClient.chat !== 'function') return Promise.resolve(null)
   try {
@@ -347,12 +304,6 @@ function callModel(text) {
   }
 }
 
-/**
- * 识别一段家长描述
- * @param {string} text
- * @param {Object} options { preferLocal }
- * @returns {Promise<{ok:boolean, code?:string, source:string, results:Array, needMore:boolean, missing:string, extracted:Object, model:Object}>}
- */
 function recognize(text, options) {
   const opts = options || {}
   const raw = String(text || '').trim()
@@ -375,12 +326,8 @@ function recognize(text, options) {
 
   return task.then((model) => {
     const source = model ? 'llm' : 'local'
-    let candidates = localCandidates(raw)
+    let candidates = localCandidates(raw).filter((item) => item.score >= 3)
 
-    // 本地至少要有一条能站得住的证据（命中分 >= 3），模型只做加权重排，不凭空造匹配
-    candidates = candidates.filter((item) => item.score >= 3)
-
-    // 用大模型的判断做加权：维度一致 +4，行为名称相近 +8
     if (model) {
       candidates = candidates.map((item) => {
         const extra = scoreIndicator(item.indicator, raw, model.indicatorName)
@@ -396,13 +343,11 @@ function recognize(text, options) {
     }
 
     let strong = candidates.filter((item) => item.score >= 4)
-    // 只有一条候选且证据偏弱时，也允许它成为结果，避免把明显线索丢掉
     if (!strong.length && candidates.length) strong = candidates.slice(0, 1)
     strong = strong.slice(0, 3)
     const results = []
 
     strong.forEach((item) => {
-      // 与已确认的行为去重
       if (results.some((r) => r.behaviorId === item.indicator.id)) return
       results.push(buildResult(item.indicator, item.score, item.hits, {
         fromModel: !!model,
@@ -411,7 +356,6 @@ function recognize(text, options) {
       }))
     })
 
-    // 没有明确行为：尝试只判断大类
     if (!results.length) {
       const dim = dimensionFallback(raw)
       const dimId = (model && model.dimensionId) || (dim && dim.dimensionId) || ''

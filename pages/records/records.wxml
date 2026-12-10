@@ -1,5 +1,4 @@
 <view class="records-page">
-  <!-- 顶部：标题区与「星瞳科普」「数据分析」保持一致 -->
   <view class="rec-header" style="padding-top:{{statusBarHeight}}px;">
     <view class="rec-head-inner">
       <image class="rec-star" src="/assets/assistant/ip-star-bubble.png" mode="aspectFit" />
@@ -7,14 +6,25 @@
     </view>
 
     <view class="rec-tabs">
-      <view class="rec-tab {{segmentValue === 0 ? 'active' : ''}}" data-value="0" bindtap="onTabTap">分类记录</view>
+      <view class="rec-tab {{segmentValue === 0 ? 'active' : ''}}" data-value="0" bindtap="onTabTap">维度观察</view>
       <view class="rec-tab {{segmentValue === 1 ? 'active' : ''}}" data-value="1" bindtap="onTabTap">快速记录</view>
     </view>
   </view>
 
   <view class="rec-body">
-    <!-- 分类记录：四大分类 -->
+    <!-- ==================== 维度观察（3 核心维度 7+5+9 + 5 辅助信息） ==================== -->
     <view wx:if="{{segmentValue === 0 && !activeCategory}}">
+      <!-- 月龄与回顾期提示条 -->
+      <view class="age-banner {{ageInfo.outOfRange ? 'is-warn' : ''}}">
+        <view class="age-banner-head">
+          <text class="age-banner-title">{{ageInfo.ageText}} · {{ageInfo.bandLabel}}</text>
+          <text class="age-banner-tag">近一月回顾</text>
+        </view>
+        <text class="age-banner-text">{{ageInfo.focus}}</text>
+        <text class="age-banner-avoid" wx:if="{{ageInfo.avoid}}">注意：{{ageInfo.avoid}}</text>
+      </view>
+
+      <!-- 3 核心维度 + 1 独立辅助信息 -->
       <view class="rec-cat-grid">
         <view
           class="rec-cat"
@@ -25,22 +35,26 @@
         >
           <view class="rec-cat-top">
             <view class="rec-cat-icon">
-              <t-icon name="{{item.icon}}" size="34rpx" color="#1E5DB8" />
+              <t-icon name="{{item.icon}}" size="34rpx" color="{{item.color}}" />
             </view>
-            <text class="rec-cat-id">{{item.id}}</text>
+            <text class="rec-cat-id">{{item.code}}</text>
           </view>
           <text class="rec-cat-name">{{item.name}}</text>
           <text class="rec-cat-sub">{{item.subtitle}}</text>
+          <text class="rec-cat-prog" style="color:{{item.color}};">{{item.progressText}}</text>
         </view>
       </view>
 
-      <view class="rec-tip">选择分类后，一次只回答一个问题，完成后自动进入下一题。</view>
+      <view class="rec-tip">按近一个月自然日常表现逐题填写；无机会、不适用或无法判断时直接选对应 NA，不计入有效题分母。</view>
 
       <!-- 最近记录 -->
       <view class="rec-card">
         <view class="rec-card-head">
           <text class="rec-card-title">最近记录</text>
-          <text class="rec-card-more" bindtap="onHistory">查看全部 ›</text>
+          <view class="rec-head-actions">
+            <text class="rec-card-more" bindtap="onFilterOpen">筛选</text>
+            <text class="rec-card-more" bindtap="onHistory">查看全部 ›</text>
+          </view>
         </view>
 
         <view wx:if="{{recentRecords.length}}">
@@ -54,34 +68,103 @@
             <view class="rec-dot" style="background:{{item.moduleColor}};"></view>
             <view class="rec-recent-main">
               <view class="rec-recent-top">
-                <text class="rec-recent-name">{{item.indicatorName}}</text>
+                <text class="rec-recent-name">{{item.behaviorLabel}}</text>
                 <text class="rec-recent-time">{{item.timeText}}</text>
               </view>
-              <text class="rec-recent-meta">{{item.moduleLabel}} · {{item.descText}}</text>
+              <view class="rec-recent-subline">
+                <text class="rec-recent-meta">{{item.moduleLabel}} · {{item.descText}}</text>
+                <text class="rec-badge" style="color:{{item.statusColor}};">{{item.statusLabel}}</text>
+              </view>
             </view>
             <t-icon name="chevron-right" size="28rpx" color="#C0CDDC" />
           </view>
         </view>
-        <view wx:else class="rec-empty">还没有记录，开始记录孩子的第一次小发现吧。</view>
+        <view wx:else class="rec-empty">还没有记录，先选择一个维度开始记录近一个月的日常观察吧。</view>
       </view>
     </view>
 
-    <!-- 分类填写 -->
-    <view wx:if="{{segmentValue === 0 && activeCategory && currentQuestion}}">
+    <!-- ==================== 核心维度逐题填写（D1 / D2 / D3） ==================== -->
+    <view wx:if="{{segmentValue === 0 && activeCategory && activeCategory !== 'AUX' && currentQuestion}}">
       <view class="quiz-top">
-        <view class="quiz-back" bindtap="onBackCategories">‹ 返回分类</view>
+        <view class="quiz-back" bindtap="onBackCategories">‹ 返回维度</view>
         <view class="quiz-progress">{{currentIndex + 1}} / {{questions.length}}</view>
       </view>
 
       <view class="xt-card quiz-card">
-        <view class="quiz-category">{{activeCategoryName}} · {{currentQuestion.id}}</view>
+        <view class="quiz-head-row">
+          <text class="quiz-category">{{activeCategoryName}} · {{currentQuestion.id}}</text>
+          <text class="quiz-mode-pill">{{currentQuestion.modeLabel}}</text>
+        </view>
         <view class="quiz-title">{{currentQuestion.title}}</view>
-        <view class="quiz-desc">观察内容：{{currentQuestion.description}}</view>
-        <view class="quiz-meta">建议观察方式：{{currentQuestion.method}}</view>
-        <view class="quiz-meta">年龄提示：{{currentQuestion.age}}</view>
+        <view class="quiz-question">{{currentQuestion.question}}</view>
 
+        <view class="quiz-guide-box">
+          <text class="quiz-guide-line"><text class="quiz-guide-strong">有效观察：</text>{{currentQuestion.validObserve}}</text>
+          <text class="quiz-guide-line"><text class="quiz-guide-strong">口径提示：</text>{{currentQuestion.pendingNote}}</text>
+          <text class="quiz-guide-line is-age" wx:if="{{currentQuestion.ageHint}}"><text class="quiz-guide-strong">当前月龄建议：</text>{{currentQuestion.ageHint}}</text>
+        </view>
+
+        <!-- 0 / 1 / 2 逐题观察锚点 -->
+        <view class="quiz-section-title">近一个月日常表现（单选）</view>
+        <view class="obs-options">
+          <view
+            class="obs-option {{currentQuestion.score === opt.score ? 'is-active' : ''}}"
+            wx:for="{{currentQuestion.anchorOptions}}"
+            wx:for-item="opt"
+            wx:key="score"
+            data-score="{{opt.score}}"
+            bindtap="onScoreTap"
+          >
+            <view class="obs-radio {{currentQuestion.score === opt.score ? 'is-checked' : ''}}"></view>
+            <view class="obs-opt-body">
+              <text class="obs-opt-badge">{{opt.badge}}</text>
+              <text class="obs-opt-text">{{opt.label}}</text>
+            </view>
+          </view>
+        </view>
+
+        <!-- 三类 NA（均排除在有效题数之外） -->
+        <view class="quiz-section-title quiz-section-na">若无法按以上三档判断，请选择对应 NA（不计入有效题分母）</view>
+        <view class="na-grid">
+          <view
+            class="na-chip {{currentQuestion.naCode === na.key ? 'is-active' : ''}}"
+            wx:for="{{naOptions}}"
+            wx:for-item="na"
+            wx:key="key"
+            data-code="{{na.key}}"
+            bindtap="onNaTap"
+          >{{na.label}}</view>
+        </view>
+
+        <view class="quiz-sub-box" wx:if="{{currentQuestion.naCode}}">
+          <text class="quiz-sub-label">NA 原因补充（选填，便于后续复核）</text>
+          <input
+            class="quiz-sub-input"
+            value="{{currentQuestion.naReason}}"
+            placeholder="{{currentQuestion.naPlaceholder || '请补充具体情况（选填）'}}"
+            cursor-spacing="24"
+            bindinput="onNaReasonInput"
+          />
+        </view>
+
+        <!-- 复合题子项记录（C01 / R08 / R09） -->
+        <view class="quiz-sub-box is-subfield" wx:if="{{currentQuestion.subField}}">
+          <text class="quiz-sub-label">{{currentQuestion.subField.label}}</text>
+          <textarea
+            class="quiz-sub-textarea"
+            value="{{currentQuestion.subFieldNote}}"
+            placeholder="{{currentQuestion.subField.placeholder}}"
+            auto-height
+            maxlength="200"
+            cursor-spacing="24"
+            bindinput="onSubFieldInput"
+          />
+        </view>
+
+        <!-- 观察来源 / 场景 / 提示方式 -->
+        <view class="quiz-divider"></view>
         <view class="quiz-field">
-          <text class="quiz-field-label">观察来源</text>
+          <text class="quiz-field-label">记录方式</text>
           <view class="quiz-chips">
             <view
               class="xt-chip small {{form.sourceType === item.value ? 'is-active' : ''}}"
@@ -94,7 +177,20 @@
         </view>
 
         <view class="quiz-field">
-          <text class="quiz-field-label">提示方式</text>
+          <text class="quiz-field-label">常见场景</text>
+          <view class="quiz-chips">
+            <view
+              class="xt-chip small {{form.scene === item ? 'is-active' : ''}}"
+              wx:for="{{scenes}}"
+              wx:key="*this"
+              data-value="{{item}}"
+              bindtap="onSceneTap"
+            >{{item}}</view>
+          </view>
+        </view>
+
+        <view class="quiz-field">
+          <text class="quiz-field-label">常见提示程度</text>
           <view class="quiz-chips">
             <view
               class="xt-chip small {{currentQuestion.prompt === item ? 'is-active' : ''}}"
@@ -106,57 +202,116 @@
           </view>
         </view>
 
-        <view class="quiz-divider"></view>
-        <view class="quiz-section-title">本次观察结果</view>
-
-        <view class="obs-options">
-          <view
-            class="obs-option {{currentQuestion.result === option.key ? 'is-active' : ''}}"
-            wx:for="{{observationResults}}"
-            wx:for-item="option"
-            wx:key="key"
-            data-result="{{option.key}}"
-            bindtap="onQuizChange"
-          >
-            <view class="obs-radio {{currentQuestion.result === option.key ? 'is-checked' : ''}}"></view>
-            <text>{{option.label}}</text>
-          </view>
+        <view class="quiz-sub-box">
+          <text class="quiz-sub-label">具体事例备注（选填）</text>
+          <input
+            class="quiz-sub-input"
+            value="{{currentQuestion.note}}"
+            placeholder="记录发生时间、场景或具体表现，方便回看"
+            cursor-spacing="24"
+            bindinput="onQuestionNoteInput"
+          />
         </view>
-
-        <t-input
-          wx:if="{{currentQuestion.result === 'NO_OPPORTUNITY' || currentQuestion.result === 'NOT_APPLICABLE'}}"
-          value="{{currentQuestion.reason}}"
-          placeholder="请填写无法判断/不适用的原因（必填）"
-          borderless
-          bind:change="onReasonChange"
-        />
       </view>
 
       <view class="quiz-actions">
         <view wx:if="{{currentIndex > 0}}" class="quiz-btn">
           <t-button block bindtap="onPrevQuestion">上一题</t-button>
         </view>
+        <view class="quiz-btn">
+          <t-button block bindtap="onSkipQuestion">{{currentIndex === questions.length - 1 ? '跳过并保存' : '暂不填'}}</t-button>
+        </view>
         <view class="quiz-btn quiz-btn--primary">
           <t-button theme="primary" block bindtap="onNextQuestion">
-            {{currentIndex === questions.length - 1 ? '完成记录' : '下一题'}}
+            {{currentIndex === questions.length - 1 ? '保存本维度' : '下一题'}}
           </t-button>
         </view>
       </view>
     </view>
 
-    <!-- 快速记录：AI 自然语言识别 -->
+    <!-- ==================== 辅助信息独立填写区（A01–A05，不计分） ==================== -->
+    <view wx:if="{{segmentValue === 0 && activeCategory === 'AUX'}}">
+      <view class="quiz-top">
+        <view class="quiz-back" bindtap="onBackCategories">‹ 返回维度</view>
+        <view class="quiz-progress">独立辅助信息（不计分）</view>
+      </view>
+
+      <view class="aux-notice">以下 5 项信息独立呈现，不计入三个核心维度的覆盖率或统计分母。</view>
+
+      <view class="xt-card aux-card" wx:for="{{auxItems}}" wx:key="id" wx:for-index="idx">
+        <view class="aux-card-head">
+          <text class="aux-code">{{item.id}}</text>
+          <text class="aux-title">{{item.title}}</text>
+        </view>
+        <text class="aux-hint">{{item.hint}}</text>
+
+        <!-- 单选状态（A01 / A03 / A04 / A05） -->
+        <view class="quiz-chips aux-chips" wx:if="{{item.statusOptions.length}}">
+          <view
+            class="xt-chip small {{item.status === opt ? 'is-active' : ''}}"
+            wx:for="{{item.statusOptions}}"
+            wx:for-item="opt"
+            wx:key="*this"
+            data-index="{{idx}}"
+            data-value="{{opt}}"
+            bindtap="onAuxStatusTap"
+          >{{opt}}</view>
+        </view>
+
+        <!-- 多选情境（A02 生活影响） -->
+        <view class="quiz-chips aux-chips" wx:if="{{item.contextItems.length}}">
+          <view
+            class="xt-chip small {{ctx.checked ? 'is-active' : ''}}"
+            wx:for="{{item.contextItems}}"
+            wx:for-item="ctx"
+            wx:for-index="cidx"
+            wx:key="name"
+            data-index="{{idx}}"
+            data-cidx="{{cidx}}"
+            bindtap="onAuxContextTap"
+          >{{ctx.name}}</view>
+        </view>
+
+        <!-- 附加信息输入框（A01 月龄/日期、A05 检查日期） -->
+        <input
+          wx:if="{{item.inputType === 'onset' || item.inputType === 'hearing'}}"
+          class="quiz-sub-input aux-input"
+          value="{{item.meta}}"
+          placeholder="{{item.inputType === 'onset' ? '例如：约 20 月龄首次留意，是否有既往资料' : '可填写听力检查日期、方式或家长疑虑'}}"
+          cursor-spacing="24"
+          data-index="{{idx}}"
+          bindinput="onAuxMetaInput"
+        />
+
+        <textarea
+          class="quiz-sub-textarea aux-textarea"
+          value="{{item.note}}"
+          placeholder="补充具体场景、经过、时间或所需支持（选填）"
+          auto-height
+          maxlength="300"
+          cursor-spacing="24"
+          data-index="{{idx}}"
+          bindinput="onAuxNoteInput"
+        />
+      </view>
+
+      <view class="aux-save-wrap">
+        <t-button theme="primary" block bindtap="onSaveAux">保存辅助信息</t-button>
+      </view>
+    </view>
+
+    <!-- ==================== 快速记录：AI 自然语言识别 ==================== -->
     <view wx:if="{{segmentValue === 1}}">
       <view class="ai-hero">
         <text class="ai-hero-title">记录孩子的一个小发现</text>
-        <text class="ai-hero-sub">用自己的话说说刚刚发生了什么，AI 会帮你判断属于哪一类</text>
+        <text class="ai-hero-sub">用自己的话说说刚刚发生了什么，AI 会对应到 3 维度 21 项观察条目</text>
       </view>
 
-      <!-- 1. 自然语言输入 -->
       <view class="ai-input-card">
         <textarea
           class="ai-textarea"
           value="{{aiText}}"
-          placeholder="描述一下刚刚发生的事情，例如：孩子玩玩具时一直把小汽车排成一排，我拿走一辆，他又放回了原来的位置……"
+          placeholder="描述一下刚刚发生的事情，例如：叫孩子名字两次才转头看我；或者把小汽车排成一排，拿走一辆他又放回原位……"
           placeholder-class="ai-placeholder"
           maxlength="600"
           auto-height
@@ -166,13 +321,12 @@
         <view class="ai-input-foot">
           <text class="ai-counter">{{aiText.length}}/600</text>
           <view class="ai-btn {{aiRecognizing || !aiText ? 'is-disabled' : ''}}" bindtap="onRecognize">
-            {{aiRecognizing ? 'AI 识别中…' : 'AI识别并记录'}}
+            {{aiRecognizing ? 'AI 识别中…' : 'AI识别并归类'}}
           </view>
         </view>
       </view>
       <view class="ai-error" wx:if="{{aiError}}">{{aiError}}</view>
 
-      <!-- 2. AI 识别结果 -->
       <view class="ai-result" wx:if="{{aiResults.length}}">
         <view class="ai-result-head">
           <text class="ai-result-title">识别结果</text>
@@ -189,10 +343,10 @@
             <view class="ai-check {{item.selected ? 'is-on' : ''}}" data-index="{{index}}" catchtap="onResultToggle"></view>
             <view class="ai-item-main">
               <view class="ai-item-line">
-                <text class="ai-dim" style="color:{{item.dimensionColor}};">{{item.dimensionId}} {{item.dimensionName}}</text>
+                <text class="ai-dim" style="color:{{item.dimensionColor}};">{{item.dimensionName}}</text>
                 <text class="ai-status">{{item.statusLabel}}</text>
               </view>
-              <text class="ai-behavior">{{item.behaviorName || '未匹配到具体行为'}}</text>
+              <text class="ai-behavior">{{item.behaviorId ? item.behaviorId + ' ' : ''}}{{item.behaviorName || '未匹配到具体观察项'}}</text>
             </view>
           </view>
 
@@ -205,12 +359,11 @@
             <text class="ai-item-text">{{item.evidence}}</text>
           </view>
           <view class="ai-item-foot">
-            <text class="ai-conf">置信度 {{item.confidence}}% · {{item.confidenceLabel}}</text>
+            <text class="ai-conf">匹配参考 {{item.confidence}}% · {{item.confidenceLabel}}</text>
             <text class="ai-modify" data-index="{{index}}" catchtap="onCorrectTap">修改</text>
           </view>
         </view>
 
-        <!-- 3. 家长确认 -->
         <view class="ai-confirm">
           <view class="ai-field">
             <text class="ai-field-label">观察时间</text>
@@ -242,18 +395,16 @@
             <view class="ai-ghost" bindtap="onAiReset">重新描述</view>
             <view class="ai-primary" bindtap="onConfirmSave">{{editingId ? '确认并更新' : (aiResults.length > 1 ? '确认并保存 ' + aiResults.length + ' 条' : '确认并保存')}}</view>
           </view>
-          <text class="ai-disclaimer">记录次数只代表家长的观察次数，不做任何判断。</text>
+          <text class="ai-disclaimer">仅作日常观察归类留痕，不代表风险等级或医学判断。</text>
         </view>
       </view>
 
-      <!-- 无法明确判断：引导补充描述 -->
       <view class="ai-need" wx:elif="{{aiNeedMore}}">
-        <text class="ai-need-title">还不能确定具体行为</text>
+        <text class="ai-need-title">还不能确定具体观察项</text>
         <text class="ai-need-text">{{aiMissing}}</text>
-        <text class="ai-need-hint">补充一句细节再试一次就可以，系统不会强行归类。</text>
+        <text class="ai-need-hint">补充一句细节再试一次即可，系统不会强行归类。</text>
       </view>
 
-      <!-- 最近记录（简化） -->
       <view class="rec-card">
         <view class="rec-card-head">
           <text class="rec-card-title">最近记录</text>
@@ -289,11 +440,10 @@
         <view wx:else class="qr-recent-empty">还没有记录，描述一次孩子的表现试试。</view>
       </view>
 
-      <!-- 版本水印：用于确认模拟器是否加载了最新代码 -->
-      <text class="ai-version">快速记录 · {{quickUiVersion}}</text>
+      <text class="ai-version">{{quickUiVersion}} · {{scaleVersion}}</text>
     </view>
 
-    <!-- 最近记录筛选（收进弹层） -->
+    <!-- 筛选弹层 -->
     <view class="sheet-mask" wx:if="{{filterVisible}}" bindtap="onFilterClose">
       <view class="sheet" catchtap="noop">
         <view class="sheet-head">
@@ -301,7 +451,7 @@
           <text class="sheet-close" bindtap="onFilterClose">完成</text>
         </view>
         <view class="sheet-section">
-          <text class="sheet-label">行为维度</text>
+          <text class="sheet-label">观察维度</text>
           <view class="qr-chips">
             <view class="xt-chip {{filterDimension === '' ? 'is-active' : ''}}" data-id="" bindtap="onFilterDimension">全部</view>
             <view
@@ -310,7 +460,7 @@
               wx:key="id"
               data-id="{{item.id}}"
               bindtap="onFilterDimension"
-            >{{item.id}} {{item.name}}</view>
+            >{{item.name}}</view>
           </view>
         </view>
         <view class="sheet-section">
@@ -331,11 +481,11 @@
       </view>
     </view>
 
-    <!-- 修改识别结果（只用现有指标字典） -->
+    <!-- 修改识别结果弹层（同步 3 维度 21 题字典） -->
     <view class="sheet-mask" wx:if="{{correctVisible}}" bindtap="onCorrectClose">
       <view class="sheet sheet--tall" catchtap="noop">
         <view class="sheet-head">
-          <text class="sheet-title">选择具体行为</text>
+          <text class="sheet-title">选择对应观察项</text>
           <text class="sheet-close" bindtap="onCorrectClose">关闭</text>
         </view>
         <scroll-view class="correct-dims" scroll-x>
@@ -346,7 +496,7 @@
               wx:key="id"
               data-id="{{item.id}}"
               bindtap="onCorrectDim"
-            >{{item.id}} {{item.short}}</view>
+            >{{item.short}}</view>
           </view>
         </scroll-view>
         <scroll-view class="correct-list" scroll-y>
@@ -369,7 +519,7 @@
     </view>
   </view>
 
-  <!-- 记录详情 -->
+  <!-- 记录详情弹层 -->
   <view class="detail-mask" wx:if="{{detailVisible}}" bindtap="onCloseDetail">
     <view class="detail-sheet" catchtap="noop">
       <view class="detail-head">
@@ -379,11 +529,11 @@
 
       <view class="detail-body" wx:if="{{detailRecord}}">
         <view class="detail-row">
-          <text class="detail-label">行为</text>
-          <text class="detail-value">{{detailRecord.indicatorName}}</text>
+          <text class="detail-label">观察项</text>
+          <text class="detail-value">{{detailRecord.behaviorLabel}}</text>
         </view>
         <view class="detail-row">
-          <text class="detail-label">类别</text>
+          <text class="detail-label">维度</text>
           <text class="detail-value">{{detailRecord.moduleLabel}}</text>
         </view>
         <view class="detail-row">
@@ -395,11 +545,15 @@
           <text class="detail-value">{{detailRecord.scene || '未填写'}}</text>
         </view>
         <view class="detail-row" wx:if="{{detailRecord.observationResultLabel}}">
-          <text class="detail-label">结果</text>
+          <text class="detail-label">记录结果</text>
           <text class="detail-value">{{detailRecord.observationResultLabel}}</text>
         </view>
+        <view class="detail-row" wx:if="{{detailRecord.subFieldNote}}">
+          <text class="detail-label">子项补充</text>
+          <text class="detail-value detail-note">{{detailRecord.subFieldNote}}</text>
+        </view>
         <view class="detail-row" wx:if="{{detailRecord.note}}">
-          <text class="detail-label">备注</text>
+          <text class="detail-label">详细备注</text>
           <text class="detail-value detail-note">{{detailRecord.note}}</text>
         </view>
       </view>
@@ -414,7 +568,7 @@
   <star-assistant
     scene="records"
     category="{{activeCategory}}"
-    floatHidden="{{detailVisible}}"
+    floatHidden="{{detailVisible || filterVisible || correctVisible}}"
     bind:recordsaved="refresh"
   />
 </view>

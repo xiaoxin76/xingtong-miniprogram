@@ -1,13 +1,9 @@
-// 第二阶段：统一行为数据读取层
-//
-// 设计原则：
-// 1) 只读：这里不新增、不修改、不删除任何行为记录，写入仍由 app.js 的
-//    addRecord / updateRecord / deleteRecord 负责；
-// 2) 按儿童隔离：所有查询都必须落到某一个 childId，且该儿童必须在当前
-//    账号已授权的档案列表内，绝不跨儿童合并数据；
-// 3) 多源统一：内存（app.globalData.records）+ 本机缓存
-//    （wx 本地存储）+ 云端（云函数 behavior，只读）统一成同一种记录结构；
-// 4) 合并去重：按 id 与业务指纹去重，保证同一条记录不会重复计数。
+// 统一行为数据读取层
+// 兼容：1）新版 16—72 月龄 21+5 行为观察量表（D1 / D2 / D3 / AUX）；
+//      2）快速记录（AI 自然语言识别）；
+//      3）历史 01~04 分类记录（无损映射至 D1 / D2 / D3）。
+
+const scaleConfig = require('./scale-config.js')
 
 const STORAGE_KEY = 'xingTongBehaviorRecords'
 const CLOUD_FUNCTION = 'behavior'
@@ -15,7 +11,7 @@ const CLOUD_FUNCTION = 'behavior'
 const RANGES = {
   day: { key: 'day', days: 1, label: '今天', text: '今天' },
   week: { key: 'week', days: 7, label: '最近 7 天', text: '最近 7 天' },
-  month: { key: 'month', days: 30, label: '最近 30 天', text: '最近 30 天' },
+  month: { key: 'month', days: 30, label: '近一个月', text: '近一个月' },
   year: { key: 'year', days: 365, label: '最近 1 年', text: '最近 1 年' },
   all: { key: 'all', days: 0, label: '全部', text: '全部时间' }
 }
@@ -63,7 +59,20 @@ function getAppSafe() {
 }
 
 function getRangeConfig(range) {
-  return RANGES[range] || RANGES.week
+  return RANGES[range] || RANGES.month
+}
+
+// 计算儿童当前（或某时间点）的实足月龄
+function calcAgeMonths(birthday, atTime) {
+  if (!birthday) return null
+  const birthMs = parseTime(birthday)
+  if (isNaN(birthMs)) return null
+  const ref = atTime ? new Date(parseTime(atTime)) : new Date()
+  if (isNaN(ref.getTime())) return null
+  const birth = new Date(birthMs)
+  let months = (ref.getFullYear() - birth.getFullYear()) * 12 + (ref.getMonth() - birth.getMonth())
+  if (ref.getDate() < birth.getDate()) months -= 1
+  return months >= 0 ? months : 0
 }
 
 function normalizeDimensionId(record) {
@@ -72,11 +81,24 @@ function normalizeDimensionId(record) {
     record.moduleId || record.module_id ||
     record.categoryId || record.category_id || ''
   )
-  const hit = raw.match(/(\d{1,2})/)
-  if (!hit) return ''
-  const num = Number(hit[1])
-  if (num < 1 || num > 4) return ''
-  return num < 10 ? '0' + num : '' + num
+  const indicatorId = record.indicatorId || record.indicator_id || record.itemId || record.item_id || ''
+  return scaleConfig.mapDimensionId(raw, indicatorId)
+}
+
+function normalizeScore(record) {
+  if (record.score === 0 || record.score === 1 || record.score === 2) {
+    return record.score
+  }
+  const s = record.recordStatus || record.record_status || record.status || ''
+  if (s === 'SCORE_0') return 0
+  if (s === 'SCORE_1') return 1
+  if (s === 'SCORE_2') return 2
+  return null
+}
+
+function normalizeNa(record) {
+  const raw = record.naCode || record.na_code || record.recordStatus || record.record_status || record.status || ''
+  return scaleConfig.normalizeNaCode(raw)
 }
 
 function normalizeRecord(record) {
@@ -88,16 +110,20 @@ function normalizeRecord(record) {
   const occurredAt = toIso(
     record.occurredAt || record.occurred_at || record.createdAt || record.created_at
   )
+  const indicatorId = record.indicatorId || record.indicator_id || record.itemId || record.item_id || ''
   const fallbackId = 'auto_' + childId + '_' + occurredAt + '_' +
-    String(record.indicatorId || record.indicator_id || record.indicatorName || '')
+    String(indicatorId || record.indicatorName || '')
   const count = Number(record.count)
+  const score = normalizeScore(record)
+  const naCode = normalizeNa(record)
+  const dimensionId = normalizeDimensionId(record)
 
   return {
     id: rawId || fallbackId,
     childId: childId,
-    indicatorId: record.indicatorId || record.indicator_id || '',
+    indicatorId: indicatorId,
     indicatorName: record.indicatorName || record.indicator_name || '未命名行为',
-    dimensionId: normalizeDimensionId(record),
+    dimensionId: dimensionId,
     occurredAt: occurredAt,
     count: count > 0 ? count : 1,
     duration: Number(record.duration) || 0,
@@ -105,6 +131,20 @@ function normalizeRecord(record) {
     note: record.note || '',
     source: record.source || record.sourceType || record.source_type || '',
     status: record.recordStatus || record.record_status || record.status || 'OBSERVED',
+    // 量表与规则扩展字段
+    entryMode: record.entryMode || (score !== null || naCode ? 'scale' : (dimensionId === 'AUX' ? 'aux' : 'quick')),
+    scaleVersion: record.scaleVersion || record.scale_version || '',
+    score: score,
+    scoreLabel: record.scoreLabel || record.observationResultLabel || '',
+    naCode: naCode,
+    naReason: record.naReason || record.reason || '',
+    promptMethod: record.promptMethod || '',
+    subFieldKey: record.subFieldKey || '',
+    subFieldNote: record.subFieldNote || '',
+    auxStatus: record.auxStatus || '',
+    auxContexts: Array.isArray(record.auxContexts) ? record.auxContexts : [],
+    auxMeta: record.auxMeta || '',
+    ageMonths: record.ageMonths !== undefined && record.ageMonths !== null ? Number(record.ageMonths) : null,
     createdAt: toIso(record.createdAt || record.created_at)
   }
 }
@@ -115,6 +155,7 @@ function recordFingerprint(record) {
     record.childId,
     record.occurredAt,
     record.indicatorId || record.indicatorName,
+    record.score !== null ? record.score : record.status,
     record.count
   ].join('|')
 }
@@ -128,7 +169,6 @@ function sortRecords(list) {
   })
 }
 
-// 合并多来源记录：先按 id 去重，再按业务指纹去重；先到者优先，只读不覆盖
 function mergeRecords(list) {
   const seenId = {}
   const seenFp = {}
@@ -203,7 +243,6 @@ function filterByChild(records, childId) {
   return (records || []).filter((record) => record.childId === childId)
 }
 
-// 本地读取：内存 + 本机缓存，仅保留当前授权儿童的数据
 function listLocalRecords(options) {
   const opts = options || {}
   const children = getAuthorizedChildren()
@@ -236,11 +275,9 @@ function isCloudAvailable() {
   const app = getAppSafe()
   if (!app || !app.globalData) return false
   if (!app.globalData.cloudReady) return false
-  // 需要先部署云函数 behavior，并在 app.js 中把 recordCloudEnabled 置为 true
   return app.globalData.recordCloudEnabled === true
 }
 
-// 云端读取（只读）。任何异常都返回结构化结果，由调用方决定是否提示，不抛错。
 function fetchCloudRecords(options) {
   const opts = options || {}
   if (!isCloudAvailable()) {
@@ -276,7 +313,6 @@ function fetchCloudRecords(options) {
     }))
 }
 
-// 统一入口：先本地，再按需合并云端结果
 function loadRecords(options) {
   const local = listLocalRecords(options)
   if (!local.ok) return Promise.resolve(local)
@@ -312,6 +348,8 @@ module.exports = {
   toIso: toIso,
   startOfDay: startOfDay,
   getRangeConfig: getRangeConfig,
+  calcAgeMonths: calcAgeMonths,
+  normalizeDimensionId: normalizeDimensionId,
   normalizeRecord: normalizeRecord,
   mergeRecords: mergeRecords,
   getAuthorizedChildren: getAuthorizedChildren,

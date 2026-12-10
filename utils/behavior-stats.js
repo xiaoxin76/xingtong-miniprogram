@@ -1,71 +1,60 @@
-// 第二阶段：统一行为统计与规则化解读模块
+// 统一行为统计与规则化解读模块（对齐 16—72 月龄 21+5 行为观察方案）
 //
-// 口径约定（全模块唯一口径，页面与助手都从这里取数，避免各页面各写一套）：
-// - 记录条数：一条记录算 1（即使记录里填写了出现次数）；
-// - 行为次数：记录中 count 字段之和，只在明确写「次行为」时使用；
-// - 记录占比：某类记录条数 / 该时间范围内记录总条数；
-// - 观察到占比：结果为 OBSERVED 的条数 / 该时间范围内记录总条数；
-// - 趋势推断：仅当样本 ≥ 5 条且覆盖 ≥ 2 个自然日时才给出趋势描述。
-//
-// 本模块不接入大语言模型，全部文案由真实统计数字套用固定模板生成，
-// 不使用「风险 / 疑似 / 诊断 / 发育水平」等判断性表述。
+// 核心约束：
+// 1）三维度（7 / 5 / 9 题）分别汇总，绝不相加形成总分；
+// 2）三类 NA（NA①无机会 / NA②不适用 / NA③无法判断）与未填写均排除在有效题分母之外，绝不当作 0 分；
+// 3）按 80% 有效题覆盖率（6/7、4/5、8/9）判定是否可展示维度概览，不足显示「信息不足」；
+// 4）辅助信息（A01–A05）独立呈现，不进入维度分分母；
+// 5）面向家长端绝不输出孤独症风险等级、诊断结论、患病概率或截断分。
 
 const behaviorData = require('./behavior-data.js')
 const communityData = require('./community-data.js')
+const scaleConfig = require('./scale-config.js')
 
-const MODULES = [
-  { id: '01', name: '社会情感互动', short: '社会情感', color: '#2E6CD4' },
-  { id: '02', name: '非语言沟通', short: '非语言', color: '#5C93E8' },
-  { id: '03', name: '社交关系与互动', short: '社交关系', color: '#8FBBF3' },
-  { id: '04', name: '重复行为与感觉反应', short: '重复与感觉', color: '#F5A623' }
-]
+const MODULES = scaleConfig.DIMENSIONS.map((d) => ({
+  id: d.id,
+  code: d.code,
+  name: d.name,
+  short: d.short,
+  subtitle: d.subtitle,
+  totalItems: d.totalItems,
+  minValid: d.minValid,
+  color: d.color,
+  icon: d.icon
+}))
 
 const CATEGORY_GUIDE = {
-  '01': {
-    id: '01',
-    name: '社会情感互动',
-    watch: '共同注意、呼名反应、情绪分享与模仿',
+  D1: {
+    id: 'D1',
+    name: '社会互动与共同注意',
+    watch: '呼名反应、主动互动、共同注意、轮替与情感分享（共 7 题）',
     examples: [
-      '指向窗外的小鸟，看孩子是否会跟着看，再回看你。',
-      '把孩子画的作品举起来，观察他是否会主动拿给你看。',
-      '在孩子专心玩耍时轻声叫一次名字，记录他是否转头或回应。'
+      '安静状态下轻声叫名字，看孩子是否转头、应声或暂停手中活动。',
+      '指向远处有趣物品时，观察孩子是否顺着指向看过去，或看到喜欢的东西主动分享给你。'
     ]
   },
-  '02': {
-    id: '02',
-    name: '非语言沟通',
-    watch: '目光接触、面部表情、手势与语言配合',
+  D2: {
+    id: 'D2',
+    name: '沟通信号与社交游戏',
+    watch: '手势理解、沟通信号配合、假装游戏、同伴兴趣与动作模仿（共 5 题）',
     examples: [
-      '说话时观察孩子是否会自然看向你的脸。',
-      '用手指向远处的玩具，看孩子是否理解这个手势。',
-      '打招呼或告别时，观察孩子是否会挥手回应。'
+      '只做熟悉招手手势（不叠加口语提示），观察孩子是否理解并回应。',
+      '表达需求时，记录孩子是否会配合看人、表情或动作，不以有无口语单独判定。'
     ]
   },
-  '03': {
-    id: '03',
-    name: '社交关系与互动',
-    watch: '主动发起、社交应答、轮流与合作游戏',
+  D3: {
+    id: 'D3',
+    name: '重复行为、适应与感觉反应',
+    watch: '重复动作/玩法/话语、小变化适应、常规转换、物品依恋、兴趣与感觉反应（共 9 题）',
     examples: [
-      '把球递给孩子，观察他是否会把球递回来。',
-      '和同伴一起搭积木，记录轮流与等待的表现。',
-      '在孩子旁边玩一个新玩具，看他是否会靠近或加入。'
-    ]
-  },
-  '04': {
-    id: '04',
-    name: '重复行为与感觉反应',
-    watch: '重复动作、固定玩法、感觉反应与兴趣范围',
-    examples: [
-      '记录孩子反复转动车轮或排列玩具的时长与场景。',
-      '睡前流程发生变化时，记录孩子的反应和恢复过程。',
-      '遇到吸尘器、吹风机等声音时，记录孩子的实际表现。'
+      '出现重复摇晃、排玩具或小变化时，重点记录是否妨碍当下活动及提示后能否继续。',
+      '感觉回避与感觉寻求分开记录；若缺少可评语言，R03 重复话语选择 NA②。'
     ]
   }
 }
 
-const GUIDE_REMINDER = '按实际情况记录，不必为了完成任务刻意引导孩子表现；如果这一次没有观察到，如实选择「本次未观察到」即可。'
-
-const DATA_DISCLAIMER = '以上仅为记录频次的客观汇总，不代表孩子的发育水平，也不构成任何医学判断。'
+const GUIDE_REMINDER = '请结合近一个月的自然日常表现如实填写；无机会、条件不适用或无法判断时直接选对应 NA，不要当作正常或困难。'
+const DATA_DISCLAIMER = '以上仅为家长日常观察记录的客观整理，三维度不合并总分，不代表发育水平，也不构成任何风险分级或医学诊断。'
 
 function pad(n) {
   return n < 10 ? '0' + n : '' + n
@@ -90,11 +79,13 @@ function startOfMonth(date) {
 }
 
 function getModule(id) {
-  return MODULES.filter((item) => item.id === id)[0] || null
+  const mapped = scaleConfig.mapDimensionId(id)
+  return MODULES.filter((item) => item.id === mapped)[0] || null
 }
 
 function getCategoryGuide(id) {
-  return CATEGORY_GUIDE[id] || null
+  const mapped = scaleConfig.mapDimensionId(id)
+  return CATEGORY_GUIDE[mapped] || null
 }
 
 function formatRelativeTime(value) {
@@ -127,11 +118,7 @@ function buildDailySeries(records, days) {
     const d = new Date(base)
     d.setDate(base.getDate() - i)
     const key = toKey(d)
-    out.push({
-      key: key,
-      label: d.getMonth() + 1 + '/' + d.getDate(),
-      count: countMap[key] || 0
-    })
+    out.push({ key: key, label: (d.getMonth() + 1) + '/' + d.getDate(), count: countMap[key] || 0 })
   }
   return out
 }
@@ -149,11 +136,7 @@ function buildWeeklySeries(records, weeks) {
     const d = new Date(thisWeek)
     d.setDate(thisWeek.getDate() - i * 7)
     const key = toKey(d)
-    out.push({
-      key: key,
-      label: d.getMonth() + 1 + '/' + d.getDate(),
-      count: countMap[key] || 0
-    })
+    out.push({ key: key, label: (d.getMonth() + 1) + '/' + d.getDate(), count: countMap[key] || 0 })
   }
   return out
 }
@@ -171,16 +154,11 @@ function buildMonthlySeries(records, months) {
   for (let i = months - 1; i >= 0; i--) {
     const d = startOfMonth(new Date(now.getFullYear(), now.getMonth() - i, 1))
     const key = d.getFullYear() + '-' + pad(d.getMonth() + 1)
-    out.push({
-      key: key,
-      label: d.getMonth() + 1 + '月',
-      count: countMap[key] || 0
-    })
+    out.push({ key: key, label: (d.getMonth() + 1) + '月', count: countMap[key] || 0 })
   }
   return out
 }
 
-// 连续记录天数：仅当连续 ≥ 2 天，且最后一条落在今天或昨天时才给出
 function computeStreak(records) {
   const keySet = {}
   ;(records || []).forEach((record) => {
@@ -188,9 +166,7 @@ function computeStreak(records) {
     if (key) keySet[key] = true
   })
   const keys = Object.keys(keySet).sort().reverse()
-  if (!keys.length) {
-    return { days: 0, available: false, text: '暂无记录' }
-  }
+  if (!keys.length) return { days: 0, available: false, text: '暂无记录' }
   const today = behaviorData.startOfDay(new Date())
   const yesterday = new Date(today)
   yesterday.setDate(yesterday.getDate() - 1)
@@ -205,13 +181,10 @@ function computeStreak(records) {
     days++
     cursor.setDate(cursor.getDate() - 1)
   }
-  if (days < 2) {
-    return { days: days, available: false, text: '记录天数不足' }
-  }
+  if (days < 2) return { days: days, available: false, text: '记录天数不足' }
   return { days: days, available: true, text: '连续 ' + days + ' 天' }
 }
 
-// 自然周对比：本周（周一至今天）与上周（周一至周日）
 function buildWeekCompare(records) {
   const now = new Date()
   const thisWeekStart = startOfWeek(now)
@@ -228,9 +201,9 @@ function buildWeekCompare(records) {
   let text = ''
   if (lastWeek > 0) {
     const diff = thisWeek - lastWeek
-    if (diff > 0) text = '本周记录次数比上周增加了 ' + diff + ' 次，可以继续保持日常观察。'
-    else if (diff < 0) text = '本周记录次数比上周减少了 ' + Math.abs(diff) + ' 次，按自己的节奏记录即可。'
-    else text = '本周记录次数与上周持平。'
+    if (diff > 0) text = '本周记录条数比上周多了 ' + diff + ' 条，保持自然日常观察即可。'
+    else if (diff < 0) text = '本周记录条数比上周少了 ' + Math.abs(diff) + ' 条，按自己的节奏记录即可。'
+    else text = '本周记录条数与上周持平。'
   }
   return {
     thisWeek: thisWeek,
@@ -241,38 +214,191 @@ function buildWeekCompare(records) {
   }
 }
 
+// 按 21+5 量表聚合最新一次有效作答，计算三维覆盖率（80% 门槛）、0/1/2/NA 分布与独立辅助信息
+function buildScaleSnapshot(records, options) {
+  const opts = options || {}
+  const sorted = behaviorData.mergeRecords(records || [])
+  const latestByItem = {}
+  const versionSet = {}
+
+  sorted.forEach((rec) => {
+    const itemId = String(rec.indicatorId || '').toUpperCase()
+    if (!scaleConfig.getItem(itemId)) return
+    if (!latestByItem[itemId]) {
+      latestByItem[itemId] = rec
+      if (rec.scaleVersion) versionSet[rec.scaleVersion] = true
+    }
+  })
+
+  const dimensions = scaleConfig.DIMENSIONS.map((dim) => {
+    const items = scaleConfig.getCoreItemsByDimension(dim.id)
+    let validCount = 0
+    let score0 = 0
+    let score1 = 0
+    let score2 = 0
+    let naOpportunity = 0
+    let naInapplicable = 0
+    let naUncertain = 0
+    let missingCount = 0
+    const scores = []
+    const attentionItems = []
+
+    items.forEach((def) => {
+      const rec = latestByItem[def.id]
+      if (!rec) {
+        missingCount += 1
+        return
+      }
+      if (rec.score === 0 || rec.score === 1 || rec.score === 2) {
+        validCount += 1
+        scores.push(rec.score)
+        if (rec.score === 0) score0 += 1
+        else if (rec.score === 1) score1 += 1
+        else score2 += 1
+
+        if (rec.score >= 1) {
+          attentionItems.push({
+            id: def.id,
+            title: def.title,
+            score: rec.score,
+            anchorText: def.anchors[rec.score] || '',
+            subFieldNote: rec.subFieldNote || '',
+            timeText: formatRelativeTime(rec.occurredAt)
+          })
+        }
+      } else if (rec.naCode === 'NA_OPPORTUNITY') {
+        naOpportunity += 1
+      } else if (rec.naCode === 'NA_INAPPLICABLE') {
+        naInapplicable += 1
+      } else if (rec.naCode === 'NA_UNCERTAIN') {
+        naUncertain += 1
+      } else {
+        missingCount += 1
+      }
+    })
+
+    const naTotal = naOpportunity + naInapplicable + naUncertain
+    const coverage = Math.round((validCount / dim.totalItems) * 100)
+    const sufficient = validCount >= dim.minValid
+
+    // 缺失原因可读解释
+    const missingParts = []
+    if (naOpportunity > 0) missingParts.push('无机会 ' + naOpportunity + ' 题')
+    if (naInapplicable > 0) missingParts.push('不适用 ' + naInapplicable + ' 题')
+    if (naUncertain > 0) missingParts.push('无法判断 ' + naUncertain + ' 题')
+    if (missingCount > 0) missingParts.push('未填写 ' + missingCount + ' 题')
+
+    // 仅在显式开启研究模式且覆盖率达标时计算描述分，默认不展示给家长端
+    const researchScore = opts.includeResearchScore
+      ? scaleConfig.computeResearchDomainScore(dim.id, scores)
+      : null
+
+    return {
+      id: dim.id,
+      code: dim.code,
+      name: dim.name,
+      short: dim.short,
+      subtitle: dim.subtitle,
+      color: dim.color,
+      totalItems: dim.totalItems,
+      minValid: dim.minValid,
+      validCount: validCount,
+      coverage: coverage,
+      sufficient: sufficient,
+      statusText: sufficient ? '有效覆盖达标' : '信息不足（需至少 ' + dim.minValid + '/' + dim.totalItems + ' 题有效）',
+      score0: score0,
+      score1: score1,
+      score2: score2,
+      naTotal: naTotal,
+      naOpportunity: naOpportunity,
+      naInapplicable: naInapplicable,
+      naUncertain: naUncertain,
+      missingCount: missingCount,
+      missingSummary: missingParts.length ? missingParts.join(' · ') : '本维度全部题目均已有效作答',
+      attentionItems: attentionItems,
+      researchScore: researchScore
+    }
+  })
+
+  // 辅助信息（A01–A05，独立呈现，不进入维度分分母）
+  const auxList = scaleConfig.AUX_ITEMS.map((def) => {
+    const rec = latestByItem[def.id]
+    const filled = !!(rec && (rec.auxStatus || rec.note || rec.auxMeta || (rec.auxContexts && rec.auxContexts.length)))
+    const isAlert = filled && (
+      (def.id === 'A03' && rec.auxStatus && rec.auxStatus.indexOf('未发生') < 0) ||
+      (def.id === 'A04' && rec.auxStatus && rec.auxStatus.indexOf('未见') < 0) ||
+      (def.id === 'A05' && rec.auxStatus === '异常')
+    )
+    return {
+      id: def.id,
+      title: def.title,
+      filled: filled,
+      isAlert: isAlert,
+      status: rec ? (rec.auxStatus || '') : '',
+      contexts: rec && rec.auxContexts ? rec.auxContexts.join('、') : '',
+      meta: rec ? (rec.auxMeta || '') : '',
+      note: rec ? (rec.note || '') : '',
+      timeText: rec ? formatRelativeTime(rec.occurredAt) : ''
+    }
+  })
+
+  const versions = Object.keys(versionSet)
+  const answeredCoreCount = dimensions.reduce((s, d) => s + d.validCount + d.naTotal, 0)
+  const validCoreCount = dimensions.reduce((s, d) => s + d.validCount, 0)
+
+  return {
+    version: versions[0] || scaleConfig.SCALE_VERSION,
+    versionChanged: versions.length > 1,
+    versionNote: versions.length > 1 ? '包含不同量表版本记录，跨次比较需注意版本口径差异。' : '',
+    totalCoreItems: 21,
+    answeredCoreCount: answeredCoreCount,
+    validCoreCount: validCoreCount,
+    hasScaleRecords: answeredCoreCount > 0 || auxList.some((a) => a.filled),
+    dimensions: dimensions,
+    auxList: auxList,
+    filledAuxCount: auxList.filter((a) => a.filled).length
+  }
+}
+
 function buildStats(records, options) {
   const opts = options || {}
-  const range = opts.range || 'week'
+  const range = opts.range || 'month'
   const rangeCfg = behaviorData.getRangeConfig(range)
-  // 统一成行为数据层的记录结构，兼容页面传入的原始字段（recordStatus / moduleId 等）
   const list = (records || []).map((record) => behaviorData.normalizeRecord(record) || record)
   const allRecords = opts.allRecords || list
 
-  const total = list.length
-  const totalCount = list.reduce((sum, record) => sum + (Number(record.count) || 1), 0)
+  // 辅助信息不计入核心三维条数统计
+  const coreRecords = list.filter((r) => r.dimensionId !== 'AUX')
+  const total = coreRecords.length
+  const totalCount = coreRecords.reduce((sum, record) => sum + (Number(record.count) || 1), 0)
 
   const counts = {}
-  MODULES.forEach((module) => { counts[module.id] = 0 })
-  let observedCount = 0
+  MODULES.forEach((m) => { counts[m.id] = 0 })
+  let validScoreOrObserved = 0
+  let naCount = 0
   const daySet = {}
 
-  list.forEach((record) => {
+  coreRecords.forEach((record) => {
     const id = record.dimensionId
     if (counts[id] !== undefined) counts[id]++
-    if (record.status === 'OBSERVED') observedCount++
+    if (record.naCode) {
+      naCount++
+    } else if (record.score !== null || record.status === 'OBSERVED') {
+      validScoreOrObserved++
+    }
     const key = toKey(record.occurredAt)
     if (key) daySet[key] = true
   })
 
-  const byCategory = MODULES.map((module) => {
-    const count = counts[module.id]
+  const byCategory = MODULES.map((m) => {
+    const count = counts[m.id]
     const percent = total > 0 ? Math.round((count / total) * 100) : 0
     return {
-      id: module.id,
-      name: module.name,
-      short: module.short,
-      color: module.color,
+      id: m.id,
+      code: m.code,
+      name: m.name,
+      short: m.short,
+      color: m.color,
       count: count,
       percent: percent,
       percentText: percent + '%'
@@ -295,6 +421,8 @@ function buildStats(records, options) {
     ? ''
     : '当前样本较少（共 ' + total + ' 条记录，覆盖 ' + activeDays + ' 天），暂不做趋势推断。'
 
+  const scaleSnapshot = buildScaleSnapshot(list, { includeResearchScore: opts.includeResearchScore })
+
   return {
     range: rangeCfg.key,
     rangeLabel: rangeCfg.label,
@@ -302,8 +430,9 @@ function buildStats(records, options) {
     days: rangeCfg.days,
     total: total,
     totalCount: totalCount,
-    observedCount: observedCount,
-    observedRate: total > 0 ? Math.round((observedCount / total) * 100) : 0,
+    observedCount: validScoreOrObserved,
+    naCount: naCount,
+    observedRate: total > 0 ? Math.round((validScoreOrObserved / total) * 100) : 0,
     byCategory: byCategory,
     coveredCategories: coveredCategories,
     topCategory: topCategory,
@@ -318,45 +447,40 @@ function buildStats(records, options) {
     sampleEnough: sampleEnough,
     sampleNote: sampleNote,
     compare: buildWeekCompare(allRecords),
-    hasData: total > 0
+    scale: scaleSnapshot,
+    hasData: total > 0 || scaleSnapshot.hasScaleRecords
   }
 }
 
-// 规则化自然语言总结：数字 100% 来自 buildStats 结果
 function buildSummary(stats) {
-  if (!stats || !stats.total) {
+  if (!stats || !stats.hasData) {
     const lines = [
-      stats && stats.rangeText
-        ? stats.rangeText + '还没有行为记录。完成一次观察后，这里会按真实记录汇总，不会展示推测内容。'
-        : '当前还没有可用的行为记录。完成一次观察后，这里会按真实记录汇总，不会展示推测内容。'
+      (stats && stats.rangeText ? stats.rangeText : '当前') +
+      '还没有行为观察记录。完成日常观察或按维度填写后，这里会按真实记录客观整理，不做任何推测或分级。'
     ]
     return { sampleEnough: false, lines: lines, text: lines.join('\n') }
   }
 
   const lines = []
   const filled = stats.byCategory.filter((item) => item.count > 0)
-  const catText = filled.map((item) => item.name + '类 ' + item.count + ' 条').join('，')
+  const catText = filled.map((item) => item.name + ' ' + item.count + ' 条').join('，')
 
   let first = stats.range === 'day'
-    ? '今天共记录了 ' + stats.total + ' 条行为记录'
-    : stats.rangeText + '，你共记录了 ' + stats.total + ' 条行为记录'
-  if (stats.totalCount !== stats.total) {
-    first += '（合计 ' + stats.totalCount + ' 次行为）'
-  }
+    ? '今天共记录了 ' + stats.total + ' 条核心维度观察'
+    : stats.rangeText + '，共记录了 ' + stats.total + ' 条核心维度观察'
   if (catText) first += '，其中' + catText
   first += '。'
   lines.push(first)
 
-  if (stats.topCategory) {
-    lines.push(
-      '记录最多的是「' + stats.topCategory.name + '」，共 ' + stats.topCategory.count +
-      ' 条，占本期记录的 ' + stats.topCategory.percent + '%。'
+  // 量表覆盖度说明（分别汇报三维，绝不相加总分）
+  if (stats.scale && stats.scale.hasScaleRecords) {
+    const covParts = stats.scale.dimensions.map((d) =>
+      d.short + '有效 ' + d.validCount + '/' + d.totalItems + ' 题（' + (d.sufficient ? '已达 80% 门槛' : '信息不足') + '）'
     )
-  }
-
-  // 「今天」视角不混入周对比，避免口径混淆
-  if (stats.compare && stats.compare.available && stats.range !== 'day') {
-    lines.push(stats.compare.text)
+    lines.push('量表有效覆盖情况（三维度分别统计，不合并总分）：' + covParts.join('；') + '。')
+    if (stats.naCount > 0) {
+      lines.push('共有 ' + stats.naCount + ' 条记录选为 NA（无机会/不适用/无法判断），已从有效题数中排除，未当作正常或困难处理。')
+    }
   }
 
   if (stats.lastRecordText) {
@@ -375,14 +499,14 @@ function buildSummary(stats) {
   }
 }
 
-// 关注分类：优先取记录最多的类别；并列时取最近一条记录所属类别
 function inferFocusCategory(records) {
-  const list = records || []
+  const list = (records || []).filter((r) => r.dimensionId && r.dimensionId !== 'AUX')
   if (!list.length) return ''
   const counts = {}
   list.forEach((record) => {
-    if (!record.dimensionId) return
-    counts[record.dimensionId] = (counts[record.dimensionId] || 0) + 1
+    const dim = scaleConfig.mapDimensionId(record.dimensionId, record.indicatorId)
+    if (!dim || dim === 'AUX') return
+    counts[dim] = (counts[dim] || 0) + 1
   })
   const sorted = behaviorData.mergeRecords(list)
   let best = ''
@@ -393,22 +517,23 @@ function inferFocusCategory(records) {
       bestCount = counts[id]
     }
   })
-  if (sorted[0] && sorted[0].dimensionId && counts[sorted[0].dimensionId] === bestCount) {
-    best = sorted[0].dimensionId
+  const latestDim = sorted[0] ? scaleConfig.mapDimensionId(sorted[0].dimensionId, sorted[0].indicatorId) : ''
+  if (latestDim && counts[latestDim] === bestCount) {
+    best = latestDim
   }
   return best
 }
 
 const ARTICLE_KEYWORDS = {
-  '01': ['社交', '共同注意', '互动', '情绪', '模仿', '里程碑'],
-  '02': ['语言', '沟通', '表达', '眼神', '手势', '术语'],
-  '03': ['互动', '同伴', '合作', '家庭', '支持', '社交'],
-  '04': ['重复', '感觉', '行为', '观察', '误区', '刻板']
+  D1: ['社交', '共同注意', '呼名', '互动', '情感', '分享'],
+  D2: ['手势', '沟通', '假装', '游戏', '同伴', '模仿', '表达'],
+  D3: ['重复', '感觉', '常规', '变化', '兴趣', '刻板', '误区']
 }
 
 function recommendArticles(categoryId, limit) {
+  const mapped = scaleConfig.mapDimensionId(categoryId) || 'D1'
   const articles = communityData.getArticles()
-  const keywords = ARTICLE_KEYWORDS[categoryId] || []
+  const keywords = ARTICLE_KEYWORDS[mapped] || []
   const scored = articles.map((article, index) => {
     const text = [article.title, article.summary, article.tag].join(' ')
     let score = 100 - index
@@ -465,26 +590,16 @@ function buildSceneContent(scene, options) {
     card.rows = [
       { label: '今日记录', value: total + ' 条', strong: true },
       { label: '最近一次', value: stats && stats.lastRecordText ? stats.lastRecordText : '暂无记录' },
-      {
-        label: '记录最多',
-        value: stats && stats.topCategory
-          ? stats.topCategory.name + ' ' + stats.topCategory.count + ' 条'
-          : '暂无'
-      },
+      { label: '记录最多', value: stats && stats.topCategory ? stats.topCategory.short + ' ' + stats.topCategory.count + ' 条' : '暂无' },
       { label: '连续记录', value: stats && stats.streak.available ? stats.streak.days + ' 天' : '数据不足' }
     ]
     card.categories = filled
-    if (total > 0) {
-      card.notes = ['最近一次记录：' + stats.lastRecordName + '（' + stats.lastRecordText + '）']
-    }
-    card.notice = total > 0
-      ? '提醒家长：在日常自然情境里观察即可，不需要刻意安排孩子表现。'
-      : '今天还没有记录。完成一次日常观察，就能在这里看到今日概况。'
+    card.notice = '请在自然日常情境下观察记录；无机会或无法判断时直接选对应 NA 即可。'
     card.actions = [
       { label: '去记录', url: '/pages/records/records', tab: true, primary: true },
       { label: '查看详细数据', url: '/pages/history/history' }
     ]
-    card.tip = total > 0 ? '今天已记录 ' + total + ' 条，继续保持日常观察' : '今天还没有记录，从一次观察开始吧'
+    card.tip = total > 0 ? '今天已记录 ' + total + ' 条，继续保持自然观察' : '今天还没有记录，从一次观察开始吧'
     return card
   }
 
@@ -492,51 +607,45 @@ function buildSceneContent(scene, options) {
     const guide = getCategoryGuide(opts.categoryId)
     const current = guide && stats ? stats.byCategory.filter((item) => item.id === guide.id)[0] : null
     const card = emptyCard(
-      guide ? guide.name + ' · 观察提示' : '分类观察提示',
-      (stats ? stats.rangeText : '最近 7 天') + (guide && current ? ' · 本类 ' + current.count + ' 条' : '')
+      guide ? guide.name + ' · 观察提示' : '三维观察填写提示',
+      (stats ? stats.rangeText : '近一个月') + (guide && current ? ' · 本维度 ' + current.count + ' 条' : '')
     )
     card.rows = guide && current
       ? [
-        { label: '本类记录', value: current.count + ' 条', strong: true },
-        { label: '本期占比', value: current.percent + '%' },
+        { label: '本维度记录', value: current.count + ' 条', strong: true },
         { label: '观察重点', value: guide.watch }
       ]
       : [
-        { label: '最近 7 天', value: total + ' 条', strong: true },
-        { label: '覆盖类别', value: stats.coveredCategories + '/4' },
-        { label: '最近一次', value: stats.lastRecordText || '暂无记录' }
+        { label: '核心结构', value: '3 维度（7+5+9 题）', strong: true },
+        { label: '覆盖维度', value: (stats ? stats.coveredCategories : 0) + '/3' },
+        { label: '辅助信息', value: '5 项独立记录（不计分）' }
       ]
     card.notes = guide
-      ? ['家庭观察示例：' + guide.examples[0], '另一个示例：' + guide.examples[1], GUIDE_REMINDER]
-      : ['先在页面上选择一个分类，我会给出这一类别的观察重点和家庭示例。']
+      ? ['观察示例 1：' + guide.examples[0], '观察示例 2：' + guide.examples[1], GUIDE_REMINDER]
+      : ['按近一个月的真实日常表现填写；遇到无机会、年龄/语言不适用或无法判断时，请选择对应 NA 选项。']
     card.categories = filled
-    card.notice = '记录按实际情况填写，不必为了完成任务刻意引导孩子表现。'
+    card.notice = '本量表适用于 16—72 月龄儿童日常观察整理，不输出风险分级或医学结论。'
     card.actions = [
-      { label: '查看详细数据', url: '/pages/history/history', primary: true },
-      { label: '分类统计', url: '/pages/stats/stats', tab: true }
+      { label: '查看数据分析', url: '/pages/stats/stats', tab: true, primary: true },
+      { label: '历史记录', url: '/pages/history/history' }
     ]
-    card.tip = guide ? current.count + ' 条' + guide.name + '记录，看看观察重点' : '今天观察到了什么？'
+    card.tip = guide ? guide.name + '观察要点已准备好' : '按近一个月表现选择对应维度开始记录'
     return card
   }
 
   if (scene === 'community') {
     const focusId = opts.categoryId || (stats && stats.topCategory ? stats.topCategory.id : '')
     const focus = getModule(focusId)
-    const articles = recommendArticles(focusId || '01', 3)
+    const articles = recommendArticles(focusId || 'D1', 3)
     const card = emptyCard(
       focus ? '围绕「' + focus.name + '」的科普推荐' : '科普内容推荐',
-      focus ? '结合你近期记录较多的方向挑选' : '先按主题浏览，也可以从记录开始'
+      focus ? '结合近期记录较多的维度挑选' : '先按主题浏览，也可以从记录开始'
     )
     card.rows = [
-      { label: '关注类别', value: focus ? focus.name : '暂未确定', strong: true },
-      { label: '相关文章', value: articles.length + ' 篇' },
-      { label: '数据依据', value: focus ? '近期记录较多的类别' : '默认推荐' }
+      { label: '关注维度', value: focus ? focus.name : '暂未确定', strong: true },
+      { label: '相关文章', value: articles.length + ' 篇' }
     ]
-    card.links = articles.map((item) => ({
-      label: item.title,
-      sub: item.summary,
-      url: item.url
-    }))
+    card.links = articles.map((item) => ({ label: item.title, sub: item.summary, url: item.url }))
     card.notice = '科普内容仅作参考，不能替代儿科医生或专业人员的评估。'
     card.actions = [{ label: '进入科普圈', url: '/pages/community/community', tab: true }]
     card.tip = focus ? '看看' + focus.short + '相关的科普' : '一起看看今天的科普内容'
@@ -544,54 +653,42 @@ function buildSceneContent(scene, options) {
   }
 
   if (scene === 'tasks') {
-    const card = emptyCard('观察任务与记录', stats ? stats.rangeLabel : '最近 7 天')
+    const card = emptyCard('观察任务与记录', stats ? stats.rangeLabel : '近一个月')
     card.rows = [
-      { label: '近 7 天', value: total + ' 条', strong: true },
-      { label: '最近一次', value: stats && stats.lastRecordText ? stats.lastRecordText : '暂无记录' },
-      { label: '记录最多', value: stats && stats.topCategory ? stats.topCategory.name : '暂无' }
+      { label: '本期记录', value: total + ' 条', strong: true },
+      { label: '最近一次', value: stats && stats.lastRecordText ? stats.lastRecordText : '暂无记录' }
     ]
     card.categories = filled
-    card.notice = '任务只是提醒，是否记录以真实观察为准，不需要为了完成任务刻意安排。'
+    card.notice = '不需要为了完成次数刻意追问；孩子不愿参与或出现不适时请立刻中止。'
     card.actions = [
       { label: '去记录', url: '/pages/records/records', tab: true, primary: true },
       { label: '查看详细数据', url: '/pages/history/history' }
     ]
-    card.tip = '我们一起完成观察吧'
+    card.tip = '在自然亲子互动中轻松记录吧'
     return card
   }
 
   if (scene === 'stats') {
     const summary = buildSummary(stats)
-    const card = emptyCard('本期记录解读', stats.rangeLabel + ' · ' + total + ' 条记录')
+    const scale = stats && stats.scale
+    const card = emptyCard('本期观察整理', (stats ? stats.rangeLabel : '近一个月') + ' · ' + total + ' 条记录')
     card.rows = [
-      { label: '记录条数', value: total + ' 条', strong: true },
-      {
-        label: '观察到占比',
-        value: stats.observedCount + '/' + total + ' = ' + stats.observedRate + '%'
-      },
-      {
-        label: '较上期',
-        value: stats.compare.available
-          ? (stats.compare.diff > 0 ? '+' + stats.compare.diff : String(stats.compare.diff)) + ' 次'
-          : '不可比'
-      },
-      { label: '最近一次', value: stats.lastRecordText || '暂无记录' }
+      { label: '核心记录', value: total + ' 条', strong: true },
+      { label: '有效题覆盖', value: scale ? scale.validCoreCount + '/21 题' : '0/21 题' },
+      { label: '排除 NA 项', value: (stats ? stats.naCount : 0) + ' 条（不计作 0 分）' },
+      { label: '辅助信息', value: scale ? scale.filledAuxCount + '/5 项' : '0/5 项' }
     ]
     card.notes = summary.lines
     card.categories = filled
-    card.notice = stats.sampleEnough
-      ? DATA_DISCLAIMER
-      : stats.sampleNote + ' ' + DATA_DISCLAIMER
+    card.notice = DATA_DISCLAIMER
     card.actions = [
-      { label: '查看详细数据', url: '/pages/history/history', primary: true },
-      { label: '查看趋势', url: '/pages/trend/trend' },
-      { label: '去记录', url: '/pages/records/records', tab: true }
+      { label: '查看历史记录', url: '/pages/history/history', primary: true },
+      { label: '去补充记录', url: '/pages/records/records', tab: true }
     ]
-    card.tip = total > 0 ? '本期共 ' + total + ' 条记录，我来帮你读一读' : '记录还不多，先积累几次吧'
+    card.tip = total > 0 ? '三维度已分别整理，点击查看覆盖说明' : '记录还不多，先完成一次观察吧'
     return card
   }
 
-  // mine：儿童信息与数据管理入口
   const card = emptyCard('我的数据与授权', '仅展示当前账号下的数据')
   const child = opts.child
   card.rows = [
@@ -601,10 +698,10 @@ function buildSceneContent(scene, options) {
     { label: '授权范围', value: '仅当前账号已授权儿童' }
   ]
   card.notes = [
-    '记录优先保存在本机，可按需同步到你的云账号；不会跨儿童混用数据。',
-    '原始视频与照片不会上传给第三方 AI 服务，记录可随时查看、修改或删除。'
+    '记录优先保存在本机，可按需同步到云账号；不同儿童严格隔离，不混用数据。',
+    '星瞳仅用于 16—72 月龄儿童日常观察整理，不输出风险等级或诊断结论。'
   ]
-  card.notice = '星瞳只做日常行为记录与统计，不提供疾病诊断或风险评估。'
+  card.notice = DATA_DISCLAIMER
   card.actions = [
     { label: '儿童档案', url: '/pages/children/children', primary: true },
     { label: '历史记录', url: '/pages/history/history' },
@@ -614,26 +711,24 @@ function buildSceneContent(scene, options) {
   return card
 }
 
-// 供助手系统提示使用的纯文本概况（只含汇总数字，不含身份信息）
-// 严格区分：已观察到 / 未观察到 / 未记录（类别没有记录 = 未记录，不是未观察到）
 function buildPromptSummary(stats) {
-  if (!stats || !stats.total) {
+  if (!stats || !stats.hasData) {
     const label = stats && stats.rangeLabel ? stats.rangeLabel : '所选时间范围'
-    return label + '内没有任何记录（未记录）。未记录只表示暂时无法判断，不代表这些行为不存在。'
+    return label + '内没有任何记录（未记录）。未记录或 NA 只表示信息不足，不代表表现正常或存在困难。'
   }
   const covered = stats.byCategory.filter((item) => item.count > 0)
-  const empty = stats.byCategory.filter((item) => !item.count)
   const cats = covered.map((item) => item.name + ' ' + item.count + ' 条').join('，')
-  const unobserved = Math.max(0, stats.total - stats.observedCount)
-  let text = '所选时间范围：' + stats.rangeLabel + '；记录 ' + stats.total + ' 条'
-  if (stats.totalCount !== stats.total) text += '（合计 ' + stats.totalCount + ' 次行为）'
-  text += '；类别分布：' + (cats || '四类都还没有记录')
-  if (empty.length) text += '；未记录类别：' + empty.map((item) => item.name).join('、')
-  text += '；已观察到 ' + stats.observedCount + ' 条，未观察到 ' + unobserved + ' 条'
-  text += '；覆盖 ' + stats.activeDays + ' 天'
-  text += '；最近一次记录：' + (stats.lastRecordText || '无')
-  if (!stats.sampleEnough) text += '；样本较少，只能作为日常观察参考，不要做趋势推断'
-  return text + '。'
+  let text = '时间范围：' + stats.rangeLabel + '；核心维度记录 ' + stats.total + ' 条'
+  if (cats) text += '（' + cats + '）'
+  if (stats.scale && stats.scale.hasScaleRecords) {
+    const cov = stats.scale.dimensions.map((d) =>
+      d.short + '有效 ' + d.validCount + '/' + d.totalItems + (d.sufficient ? '（达标）' : '（信息不足）')
+    ).join('，')
+    text += '；量表覆盖：' + cov
+  }
+  text += '；覆盖 ' + stats.activeDays + ' 天；NA 排除 ' + (stats.naCount || 0) + ' 条'
+  text += '；三维度不合并总分，不做医学诊断或风险分级。'
+  return text
 }
 
 module.exports = {
@@ -643,6 +738,7 @@ module.exports = {
   getModule: getModule,
   getCategoryGuide: getCategoryGuide,
   formatRelativeTime: formatRelativeTime,
+  buildScaleSnapshot: buildScaleSnapshot,
   buildStats: buildStats,
   buildSummary: buildSummary,
   buildWeekCompare: buildWeekCompare,

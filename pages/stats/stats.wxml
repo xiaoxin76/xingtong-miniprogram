@@ -1,5 +1,4 @@
 <view class="stats-page">
-  <!-- 顶部：与「星瞳科普」一致的标题样式 + 周期切换 -->
   <view class="stats-head" style="padding-top: {{statusBarHeight}}px;">
     <view class="stats-head-inner">
       <image class="stats-star" src="/assets/assistant/ip-star-bubble.png" mode="aspectFit" />
@@ -15,30 +14,30 @@
   </view>
 
   <view class="stats-body">
-    <!-- 核心指标 -->
+    <!-- 核心指标卡 -->
     <view class="hero-card">
       <view class="hero-head">
-        <text class="hero-period">{{periodLabel}}</text>
+        <text class="hero-period">{{periodLabel}} · {{ageText}}</text>
         <text class="hero-delta delta-{{summary.deltaTrend}}">{{summary.deltaText}}</text>
       </view>
       <view class="hero-main">
         <text class="hero-num">{{summary.totalRecords}}</text>
-        <text class="hero-unit">次记录</text>
+        <text class="hero-unit">条核心观察</text>
       </view>
       <view class="hero-metrics">
         <view class="hero-metric">
-          <text class="hero-metric-num">{{summary.observedCount}}</text>
-          <text class="hero-metric-label">观察到</text>
+          <text class="hero-metric-num">{{summary.validCoreCount}}<text class="hero-metric-unit">/21</text></text>
+          <text class="hero-metric-label">有效观察题</text>
         </view>
         <view class="hero-divider"></view>
         <view class="hero-metric">
-          <text class="hero-metric-num">{{summary.observedRate}}<text class="hero-metric-unit">%</text></text>
-          <text class="hero-metric-label">观察占比</text>
+          <text class="hero-metric-num">{{summary.naCount}}</text>
+          <text class="hero-metric-label">NA 排除</text>
         </view>
         <view class="hero-divider"></view>
         <view class="hero-metric">
-          <text class="hero-metric-num">{{summary.activeModules}}<text class="hero-metric-unit">/4</text></text>
-          <text class="hero-metric-label">覆盖类别</text>
+          <text class="hero-metric-num">{{summary.activeModules}}<text class="hero-metric-unit">/3</text></text>
+          <text class="hero-metric-label">覆盖维度</text>
         </view>
         <view class="hero-divider"></view>
         <view class="hero-metric">
@@ -48,22 +47,117 @@
       </view>
     </view>
 
-    <!-- AI 观察助手 -->
+    <!-- AI 观察助手入口 -->
     <view class="ai-card" bindtap="onOpenAI">
       <view class="ai-icon">
         <t-icon name="chat-bubble" size="34rpx" color="#E08A2E" />
       </view>
       <view class="ai-main">
         <text class="ai-title">AI 观察助手</text>
-        <text class="ai-sub">结合本页观察记录，聊聊孩子最近的表现</text>
+        <text class="ai-sub">结合本页三维观察记录，整理下一步家庭观察重点</text>
       </view>
       <t-icon name="chevron-right" size="32rpx" color="#B4C2D4" />
     </view>
 
-    <!-- 四大类别 -->
+    <!-- 三维量表覆盖与客观分布（7 / 5 / 9 分别呈现，不相加总分） -->
     <view class="section-head">
-      <text class="section-title">行为类别</text>
-      <text class="section-more">{{summary.activeModules}}/4 已记录</text>
+      <text class="section-title">三维观察整理</text>
+      <text class="section-more">三维度分别呈现 · 不合并总分</text>
+    </view>
+
+    <view class="version-warn" wx:if="{{scale.versionChanged}}">{{scale.versionNote}}</view>
+
+    <view class="dim-cards">
+      <view class="card dim-card" wx:for="{{scale.dimensions}}" wx:key="id">
+        <view class="dim-card-head">
+          <view class="dim-title-wrap">
+            <view class="dim-dot" style="background:{{item.color}};"></view>
+            <text class="dim-name">{{item.name}}</text>
+          </view>
+          <text class="dim-status {{item.sufficient ? 'is-ok' : 'is-lack'}}">
+            {{item.sufficient ? '覆盖达标' : '信息不足'}}
+          </text>
+        </view>
+
+        <view class="dim-cov-row">
+          <text class="dim-cov-text">有效题：{{item.validCount}}/{{item.totalItems}} 题（{{item.coverage}}%，门槛 ≥ {{item.minValid}} 题）</text>
+          <text class="dim-fill-link" data-id="{{item.id}}" bindtap="onGoDimension">去补充 ›</text>
+        </view>
+
+        <view class="mod-bar dim-bar">
+          <view class="mod-bar-fill" style="width:{{item.coverage}}%; background:{{item.color}};"></view>
+        </view>
+
+        <!-- 覆盖达标（≥80%）：展示客观 0 / 1 / 2 档分布 -->
+        <view class="dist-row" wx:if="{{item.sufficient}}">
+          <view class="dist-pill is-0">
+            <text class="dist-num">{{item.score0}}</text>
+            <text class="dist-label">0 档</text>
+          </view>
+          <view class="dist-pill is-1">
+            <text class="dist-num">{{item.score1}}</text>
+            <text class="dist-label">1 档</text>
+          </view>
+          <view class="dist-pill is-2">
+            <text class="dist-num">{{item.score2}}</text>
+            <text class="dist-label">2 档</text>
+          </view>
+          <view class="dist-pill is-na">
+            <text class="dist-num">{{item.naTotal}}</text>
+            <text class="dist-label">NA 排除</text>
+          </view>
+        </view>
+
+        <!-- 未达 80% 门槛：明确展示「信息不足」与缺失说明 -->
+        <view class="lack-box" wx:else>
+          <text class="lack-title">信息不足（暂不汇总本维度分布）</text>
+          <text class="lack-desc">当前有效作答 {{item.validCount}} 题，需至少 {{item.minValid}} 题有效（80% 覆盖率）；NA 与未填写均不计作 0 档。</text>
+        </view>
+
+        <text class="missing-explain">{{item.missingSummary}}</text>
+
+        <!-- 客观回看：1 / 2 档条目明细（无风险/诊断措辞） -->
+        <view class="attn-list" wx:if="{{item.attentionItems.length}}">
+          <text class="attn-head">需持续留意的具体条目（客观回看）</text>
+          <view class="attn-item" wx:for="{{item.attentionItems}}" wx:for-item="att" wx:key="id">
+            <view class="attn-line">
+              <text class="attn-code">{{att.id}} {{att.title}}</text>
+              <text class="attn-tag is-s{{att.score}}">{{att.score}} 档</text>
+            </view>
+            <text class="attn-anchor">{{att.anchorText}}</text>
+            <text class="attn-sub" wx:if="{{att.subFieldNote}}">子项记录：{{att.subFieldNote}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 辅助信息独立呈现区（A01–A05，不计入维度分） -->
+    <view class="section-head">
+      <text class="section-title">辅助信息（独立呈现 · 不计分）</text>
+      <text class="card-link" bindtap="onGoAux">填写/更新 ›</text>
+    </view>
+    <view class="card aux-summary-card">
+      <view
+        class="aux-sum-row {{item.isAlert ? 'is-alert' : ''}}"
+        wx:for="{{scale.auxList}}"
+        wx:key="id"
+      >
+        <view class="aux-sum-top">
+          <text class="aux-sum-name">{{item.id}} {{item.title}}</text>
+          <text class="aux-sum-state {{item.filled ? (item.isAlert ? 'is-warn' : 'is-done') : ''}}">
+            {{item.filled ? (item.status || '已记录') : '未填写'}}
+          </text>
+        </view>
+        <text class="aux-sum-detail" wx:if="{{item.contexts}}">涉及情境：{{item.contexts}}</text>
+        <text class="aux-sum-detail" wx:if="{{item.meta}}">{{item.meta}}</text>
+        <text class="aux-sum-detail" wx:if="{{item.note}}">{{item.note}}</text>
+      </view>
+    </view>
+
+    <!-- 三维记录频次与趋势筛选 -->
+    <view class="section-head">
+      <text class="section-title">维度记录频次</text>
+      <text class="section-more">{{summary.activeModules}}/3 维度有记录</text>
     </view>
     <view class="mod-list">
       <view
@@ -77,7 +171,7 @@
           <text class="mod-row-name">{{item.name}}</text>
           <view class="mod-row-num">
             <text class="mod-row-count">{{item.total}}</text>
-            <text class="mod-row-unit">次</text>
+            <text class="mod-row-unit">条</text>
           </view>
         </view>
         <view class="mod-row-delta-wrap">
@@ -88,24 +182,23 @@
         </view>
       </view>
     </view>
-    <view class="mod-hint">条形越长，表示这段时间记录得越多；点一下只看这一类的趋势，再点一次看全部</view>
+    <view class="mod-hint">点击任一维度可筛选下方趋势图；不同维度记录条数不直接比较高低</view>
 
-    <!-- 行为趋势 -->
+    <!-- 行为记录趋势 -->
     <view class="card">
       <view class="card-head">
         <view class="card-head-main">
-          <text class="card-title">行为趋势</text>
+          <text class="card-title">记录趋势</text>
           <text class="card-sub">{{currentCatName}} · {{trendTitle}}</text>
         </view>
         <text wx:if="{{currentCat !== 'all'}}" class="card-link" bindtap="onResetCategory">全部 ›</text>
       </view>
       <view class="trend-canvas-wrap">
-        <!-- 用图片展示：canvas 是原生组件，会盖在自定义 tabBar 之上 -->
         <image wx:if="{{chartImage}}" class="trend-canvas" src="{{chartImage}}" mode="scaleToFill" />
         <canvas wx:if="{{chartVisible}}" type="2d" id="trendCanvas" class="trend-canvas-offscreen"></canvas>
       </view>
-      <view wx:if="{{trendSparse}}" class="trend-hint">目前只有最近一个周期有记录，曲线才会在末端翘起来；多记录几周后趋势会更有参考价值。</view>
-      <view wx:if="{{summary.totalRecords === 0}}" class="empty-line">当前周期暂无观察记录</view>
+      <view wx:if="{{trendSparse}}" class="trend-hint">目前记录集中在单个周期；持续在不同月龄与情境下记录后，追踪变化会更清晰。</view>
+      <view wx:if="{{summary.totalRecords === 0}}" class="empty-line">当前周期暂无核心维度记录</view>
     </view>
 
     <!-- 场景分布 -->
@@ -125,20 +218,18 @@
       <view wx:else class="empty-line">当前周期暂无场景记录</view>
     </view>
 
-    <!-- 最近记录已移除：与「行为记录」页的列表完全重复，详情统一到记录页查看 -->
-
-    <!-- 本期小结 -->
+    <!-- 本期客观小结 -->
     <view class="card">
       <view class="card-head">
-        <text class="card-title">本期小结</text>
-        <text wx:if="{{sampleNote}}" class="section-more">样本不足</text>
+        <text class="card-title">本期客观整理</text>
+        <text wx:if="{{sampleNote}}" class="section-more">样本较少</text>
         <text wx:else class="card-link" bindtap="onTrend">更多趋势 ›</text>
       </view>
       <view wx:if="{{insightLines.length}}" class="insight-list">
         <view class="insight-line" wx:for="{{insightLines}}" wx:key="*this">{{item}}</view>
       </view>
       <text wx:else class="tip-content">{{insight}}</text>
-      <text class="disclaimer">注：本页仅客观展示观察记录的频次、覆盖情况与时间变化，不用于风险分级或医学诊断。</text>
+      <text class="disclaimer">版本 {{scale.version}}（{{bandLabel}}）· 本页仅用于日常观察记录整理与缺失解释，三维度不合并总分，不提供孤独症风险分级、截断分或医学诊断。</text>
     </view>
   </view>
 
