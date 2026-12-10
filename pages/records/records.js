@@ -262,7 +262,7 @@ Page({
       const dimId = r.dimensionId || ''
       const dimName = behaviorRecognize.dimensionName(dimId)
       const dimColor = behaviorRecognize.dimensionColor(dimId)
-      const summary = firstLine(raw.rawDescription || r.note || '') || raw.displayQuestion || r.indicatorName || '未填写描述'
+      const summary = firstLine(raw.rawDescription || '') || r.scoreLabel || firstLine(r.note || '') || r.indicatorName || '未填写描述'
 
       let badgeText = '已记录'
       let badgeColor = '#3FB58C'

@@ -167,23 +167,31 @@ function pickArticles(retrieval, ids) {
   return list.filter((item) => ids.indexOf(item.id) >= 0)
 }
 
+const NATIVE_DRAFT_SYSTEM = [
+  '你是行为观察归类助手。请将家长描述对应到 21 项观察条目之一（D1: S01呼名反应/S02主动互动/S03主动共同注意/S04沟通轮替/S05互动中看向对方/S06响应共同注意/S07情感分享；D2: C01手势理解/C02沟通信号配合/C03假装游戏/C04同伴兴趣/C05动作模仿；D3: R01重复身体动作/R02重复物体玩法/R03重复话语/R04对小变化的反应/R05固定常规与转换/R06对特定物品的依恋/R07兴趣转换/R08感觉刺激下的反应/R09对日常线索的反应）。',
+  '若仅涉及生病/头疼/发烧等身体不适或无关内容，behaviorId 与 dimensionId 留空并在 missing 说明无需归类。',
+  '只输出纯 JSON：{"behaviorId":"","dimensionId":"","indicatorName":"","scene":"","count":1,"note":"","missing":""}'
+].join('\n')
+
 function fallbackNative(options) {
   const opts = options || {}
-  const system = opts.system || assistantAI.buildSystemPrompt({
+  const isDraft = opts.task === 'draft'
+  const rawText = isDraft ? (opts.userPrompt || opts.question || '') : (opts.question || '')
+  const system = opts.system || (isDraft ? NATIVE_DRAFT_SYSTEM : assistantAI.buildSystemPrompt({
     scene: opts.scene,
     childName: '孩子',
     ageText: opts.ageText || '',
     summary: opts.summary || '暂无可用记录。',
     records: opts.records || []
-  })
-  const history = (opts.history || []).slice(-MAX_HISTORY)
-  const quote = safeText(opts.quote, 200)
-  const user = quote ? '（家长引用了这段话：' + quote + '）\n' + opts.question : opts.question
+  }))
+  const history = isDraft ? [] : (opts.history || []).slice(-MAX_HISTORY)
+  const quote = isDraft ? '' : safeText(opts.quote, 200)
+  const user = quote ? '（家长引用了这段话：' + quote + '）\n' + rawText : rawText
   return assistantAI.streamChat({
     system: system,
     history: history,
     user: user,
-    onChunk: opts.onDelta
+    onChunk: isDraft ? null : opts.onDelta
   }).then((answer) => ({
     ok: true,
     code: '',
@@ -198,7 +206,6 @@ function fallbackNative(options) {
     error: err
   }))
 }
-
 /**
  * @param {Object} options
  * @param {string} options.scene 页面场景
