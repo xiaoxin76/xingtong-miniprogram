@@ -34,6 +34,57 @@ function splitDateTime(value) {
   return { date: parts[0] || '', time: parts[1] || '' }
 }
 
+// 为快速记录的 AI 识别结果挂载对应观察项的「细节追问」与 0/1/2/不定档 快捷选项
+function attachFollowUp(result, presetValue) {
+  if (!result) return result
+  const item = result.behaviorId ? scaleConfig.getItem(result.behaviorId) : null
+  if (!item || !item.anchors) {
+    return Object.assign({}, result, {
+      followUpQuestion: '',
+      followUpHint: '',
+      followUpOptions: [],
+      followUpValue: ''
+    })
+  }
+  const isBehavior = item.type === 'behavior'
+  const options = [
+    {
+      value: '0',
+      score: 0,
+      badge: '0 档',
+      tag: isBehavior ? '未见明显影响' : '日常通常可见',
+      label: item.anchors[0]
+    },
+    {
+      value: '1',
+      score: 1,
+      badge: '1 档',
+      tag: '偶发/需提示',
+      label: item.anchors[1]
+    },
+    {
+      value: '2',
+      score: 2,
+      badge: '2 档',
+      tag: isBehavior ? '反复妨碍活动' : '多次机会仍少见',
+      label: item.anchors[2]
+    },
+    {
+      value: 'casual',
+      score: null,
+      badge: '不定档',
+      tag: '仅单次留痕',
+      label: '仅这一次偶发或普通日常玩耍，暂不定档'
+    }
+  ]
+  return Object.assign({}, result, {
+    followUpQuestion: item.question,
+    followUpHint: item.validObserve || '',
+    followUpOptions: options,
+    followUpValue: presetValue !== undefined ? String(presetValue) : ''
+  })
+}
+
 function buildAgeInfo(child) {
   if (!child || !child.birthday) {
     return {
@@ -755,11 +806,12 @@ Page({
       const occurredAt = nowLocal()
       const dt = splitDateTime(occurredAt)
       const scene = (res.extracted && res.extracted.scene) || behaviorRecognize.detectScene(text) || '家庭'
+      const results = (res.results || []).map((r) => attachFollowUp(r, ''))
       this.setData({
         aiRecognizing: false,
         aiSource: res.source,
         aiEngine: res.engine || '',
-        aiResults: res.results || [],
+        aiResults: results,
         aiNeedMore: !!res.needMore,
         aiMissing: res.missing || '',
         aiExtracted: res.extracted || null,
@@ -783,6 +835,15 @@ Page({
     this.setData({ aiResults: results })
   },
 
+  onFollowUpTap(e) {
+    const index = Number(e.currentTarget.dataset.index)
+    const value = String(e.currentTarget.dataset.value || '')
+    const results = this.data.aiResults.slice()
+    if (!results[index]) return
+    results[index] = Object.assign({}, results[index], { followUpValue: value })
+    this.setData({ aiResults: results })
+  },
+
   onCorrectTap(e) {
     const index = Number(e.currentTarget.dataset.index)
     const result = this.data.aiResults[index]
@@ -803,7 +864,7 @@ Page({
     const index = this.data.correctIndex
     const results = this.data.aiResults.slice()
     if (!item || !results[index]) return
-    results[index] = Object.assign({}, results[index], {
+    const updated = Object.assign({}, results[index], {
       dimensionId: item.moduleId,
       dimensionName: behaviorRecognize.dimensionName(item.moduleId),
       dimensionShort: behaviorRecognize.dimensionShort(item.moduleId),
@@ -816,6 +877,8 @@ Page({
       selected: true,
       confidenceLabel: '家长确认'
     })
+    // 切换具体观察项后，同步刷新该题的细节追问与选项
+    results[index] = attachFollowUp(updated, '')
     this.setData({ aiResults: results, correctVisible: false, correctIndex: -1 })
   },
 
@@ -824,7 +887,7 @@ Page({
     const selected = this.data.aiResults.filter((r) => r.selected)
     if (!selected.length) {
       wx.showToast({
-        title: this.data.aiResults.length ? '请至少保留一条结果' : '先补充一点描述再保存',
+        title: this.data.aiResults.length ? '请至少保留一条结果，或点「重新描述」放弃本次记录' : '先补充一点描述再保存',
         icon: 'none'
       })
       return
@@ -832,6 +895,11 @@ Page({
     const missing = selected.filter((r) => !r.behaviorId)
     if (missing.length) {
       wx.showToast({ title: '有一条还没对应具体观察项，点“修改”选一下', icon: 'none' })
+      return
+    }
+    const unconfirmed = selected.filter((r) => !r.followUpValue)
+    if (unconfirmed.length) {
+      wx.showToast({ title: '请先点选下方「细节追问」中的对应表现', icon: 'none' })
       return
     }
     const time = new Date(String(this.data.form.occurredAt).replace(/-/g, '/'))
@@ -851,9 +919,28 @@ Page({
     const scene = this.data.aiScene || '家庭'
     const ageMonths = this.data.ageInfo.ageMonths
 
+    const buildScorePayload = (r) => {
+      const opt = (r.followUpOptions || []).filter((o) => o.value === r.followUpValue)[0]
+      const isScored = r.followUpValue === '0' || r.followUpValue === '1' || r.followUpValue === '2'
+      const scoreVal = isScored ? Number(r.followUpValue) : null
+      const recordStatus = isScored ? ('SCORE_' + scoreVal) : 'OBSERVED'
+      const scoreLabel = isScored
+        ? (scoreVal + ' 档：' + (opt ? opt.label : ''))
+        : '单次偶发（暂不定档）'
+      return {
+        score: scoreVal,
+        scoreLabel: scoreLabel,
+        recordStatus: recordStatus,
+        observationResult: recordStatus,
+        observationResultLabel: scoreLabel,
+        followUpChoice: r.followUpValue
+      }
+    }
+
     if (isEdit) {
       const r = selected[0]
-      app.updateRecord(this.data.editingId, {
+      const scorePayload = buildScorePayload(r)
+      app.updateRecord(this.data.editingId, Object.assign({
         rawDescription: text,
         dimensionId: r.dimensionId,
         moduleId: r.dimensionId,
@@ -874,10 +961,11 @@ Page({
         confirmStatus: r.corrected ? 'corrected' : 'confirmed',
         correctedBehaviorId: r.corrected ? r.behaviorId : '',
         note: r.extractedBehavior || firstLine(text)
-      })
+      }, scorePayload))
     } else {
       selected.forEach((r) => {
-        app.addRecord({
+        const scorePayload = buildScorePayload(r)
+        app.addRecord(Object.assign({
           rawDescription: text,
           dimensionId: r.dimensionId,
           moduleId: r.dimensionId,
@@ -898,9 +986,6 @@ Page({
           confirmStatus: r.corrected ? 'corrected' : 'confirmed',
           correctedBehaviorId: r.corrected ? r.behaviorId : '',
           originalBehaviorId: r.originalBehaviorId || '',
-          recordStatus: 'OBSERVED',
-          observationResult: 'OBSERVED',
-          observationResultLabel: r.behaviorName,
           displayQuestion: firstLine(text).slice(0, 40),
           count: 1,
           duration: 0,
@@ -909,7 +994,7 @@ Page({
           sourceType: '日常',
           entryMode: 'quick',
           captureMethod: 'ai_text'
-        })
+        }, scorePayload))
       })
     }
 
@@ -957,7 +1042,10 @@ Page({
     const dimensionId = behaviorData.normalizeDimensionId(record) || (indicator ? indicator.moduleId : '')
     const occurredAt = this.formatOccurredAt(record.occurredAt)
     const dt = splitDateTime(occurredAt)
-    const results = indicator && dimensionId ? [{
+    const presetFollowUp = (record.score === 0 || record.score === 1 || record.score === 2)
+      ? String(record.score)
+      : 'casual'
+    const results = indicator && dimensionId ? [attachFollowUp({
       dimensionId: dimensionId,
       dimensionName: behaviorRecognize.dimensionName(dimensionId),
       dimensionShort: behaviorRecognize.dimensionShort(dimensionId),
@@ -975,7 +1063,7 @@ Page({
       corrected: record.confirmStatus === 'corrected',
       originalBehaviorId: record.originalBehaviorId || indicator.id,
       originalDimensionId: dimensionId
-    }] : []
+    }, presetFollowUp)] : []
     this.setData({
       segmentValue: 1,
       detailVisible: false,

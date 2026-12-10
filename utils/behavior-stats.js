@@ -223,7 +223,10 @@ function buildScaleSnapshot(records, options) {
 
   sorted.forEach((rec) => {
     const itemId = String(rec.indicatorId || '').toUpperCase()
-    if (!scaleConfig.getItem(itemId)) return
+    const def = scaleConfig.getItem(itemId)
+    if (!def) return
+    // 核心题只采纳带 0/1/2 档或明确 NA 的记录，避免「单次偶发不定档」覆盖已有量表定档
+    if (def.dimensionId !== 'AUX' && rec.score === null && !rec.naCode) return
     if (!latestByItem[itemId]) {
       latestByItem[itemId] = rec
       if (rec.scaleVersion) versionSet[rec.scaleVersion] = true

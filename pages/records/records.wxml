@@ -358,6 +358,37 @@
             <text class="ai-item-label">识别依据</text>
             <text class="ai-item-text">{{item.evidence}}</text>
           </view>
+
+          <!-- 细节追问：区分正常表现、偶发需提示、妨碍活动或单次偶发 -->
+          <view class="ai-followup" wx:if="{{item.selected && item.followUpOptions && item.followUpOptions.length}}">
+            <view class="ai-fu-head">
+              <text class="ai-fu-title">细节追问（必选）</text>
+              <text class="ai-fu-sub">用于区分日常表现与需要留意的情况</text>
+            </view>
+            <text class="ai-fu-q">{{item.followUpQuestion}}</text>
+            <view class="ai-fu-opts">
+              <view
+                class="ai-fu-opt {{item.followUpValue === opt.value ? 'is-active is-v-' + opt.value : ''}}"
+                wx:for="{{item.followUpOptions}}"
+                wx:for-item="opt"
+                wx:for-index="optIndex"
+                wx:key="value"
+                data-index="{{index}}"
+                data-value="{{opt.value}}"
+                catchtap="onFollowUpTap"
+              >
+                <view class="ai-fu-opt-top">
+                  <text class="ai-fu-badge">{{opt.badge}}</text>
+                  <text class="ai-fu-tag">{{opt.tag}}</text>
+                </view>
+                <text class="ai-fu-text">{{opt.label}}</text>
+              </view>
+            </view>
+          </view>
+          <view class="ai-fu-tip" wx:elif="{{item.selected && !item.behaviorId}}">
+            先点右下角「修改」选定具体观察项，即可补充细节追问。
+          </view>
+
           <view class="ai-item-foot">
             <text class="ai-conf">匹配参考 {{item.confidence}}% · {{item.confidenceLabel}}</text>
             <text class="ai-modify" data-index="{{index}}" catchtap="onCorrectTap">修改</text>
