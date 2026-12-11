@@ -1,0 +1,207 @@
+<view class="va-page">
+  <!-- 顶部三任务切换 -->
+  <view class="va-tabs">
+    <view
+      class="va-tab {{task === item.id ? 'is-active' : ''}}"
+      wx:for="{{tasks}}"
+      wx:key="id"
+      data-id="{{item.id}}"
+      bindtap="onTaskSwitch"
+    >
+      <text class="va-tab-code">{{item.code}}</text>
+      <text class="va-tab-name">{{item.short}}</text>
+    </view>
+  </view>
+
+  <!-- 任务说明卡片 -->
+  <view class="va-card va-intro">
+    <text class="va-intro-title">{{currentTask.code}} {{currentTask.title}}</text>
+    <text class="va-intro-desc">{{currentTask.desc}}</text>
+  </view>
+
+  <!-- 1. 视频拍摄/选择与预览 -->
+  <view class="va-card">
+    <view class="va-sec-head">
+      <text class="va-sec-title">1. 上传短视频（建议 30 秒内）</text>
+      <text class="va-sec-action" wx:if="{{videoPath}}" bindtap="onChooseVideo">重选视频</text>
+    </view>
+
+    <view class="va-picker" wx:if="{{!videoPath}}" bindtap="onChooseVideo">
+      <text class="va-picker-main">+ 拍摄或从相册选择视频</text>
+      <text class="va-picker-sub">视频仅用于本次临时分析，完成后自动清理</text>
+    </view>
+
+    <view wx:else>
+      <video
+        id="analyzeVideo"
+        class="va-video"
+        src="{{videoPath}}"
+        controls
+        show-center-play-btn
+        bindtimeupdate="onVideoTimeUpdate"
+      />
+      <view class="va-timebar">
+        <text class="va-time-now">当前播放：{{currentTimeText}}s</text>
+        <text class="va-time-dur" wx:if="{{videoDuration}}">总时长约 {{videoDuration}}s</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 2. 参数标记（按任务动态显示） -->
+  <view class="va-card" wx:if="{{videoPath}}">
+    <text class="va-sec-title">2. 标记观察时间与条件</text>
+
+    <!-- S01 呼名反应 / C05 挥手模仿：标记多个事件时刻 -->
+    <block wx:if="{{task === 's01' || task === 'c05'}}">
+      <view class="va-mark-row">
+        <view class="va-mark-btn" bindtap="onAddMarkTime">
+          + 记下当前时刻（{{currentTimeText}}s）为{{task === 's01' ? '呼名时刻' : '示范时刻'}}
+        </view>
+      </view>
+      <view class="va-marks" wx:if="{{markTimes.length}}">
+        <view
+          class="va-mark-chip"
+          wx:for="{{markTimes}}"
+          wx:key="*this"
+          wx:for-index="midx"
+          data-index="{{midx}}"
+          bindtap="onRemoveMarkTime"
+        >
+          {{item}}s ×
+        </view>
+      </view>
+      <text class="va-hint" wx:else>播放视频到{{task === 's01' ? '叫名字' : '家长示范挥手'}}的瞬间暂停，点上方按钮记录时间点（可记多次）。</text>
+
+      <!-- S01 专属：呼名方位 -->
+      <view class="va-field" wx:if="{{task === 's01'}}">
+        <text class="va-label">呼名者所在方向</text>
+        <view class="va-chips">
+          <view
+            class="va-chip {{caregiverSide === item.value ? 'is-active' : ''}}"
+            wx:for="{{sideOptions}}"
+            wx:key="value"
+            data-value="{{item.value}}"
+            bindtap="onSideTap"
+          >{{item.label}}</view>
+        </view>
+      </view>
+
+      <!-- C05 专属：反应窗口 -->
+      <view class="va-field" wx:if="{{task === 'c05'}}">
+        <text class="va-label">示范后观察窗口</text>
+        <view class="va-chips">
+          <view
+            class="va-chip {{responseWindow === item ? 'is-active' : ''}}"
+            wx:for="{{windowOptions}}"
+            wx:key="*this"
+            data-value="{{item}}"
+            bindtap="onWindowTap"
+          >{{item}} 秒</view>
+        </view>
+      </view>
+    </block>
+
+    <!-- S04 面对面滚球轮替 -->
+    <block wx:if="{{task === 's04'}}">
+      <view class="va-field">
+        <text class="va-label">画面站位</text>
+        <view class="va-chips">
+          <view class="va-chip {{s04Layout === 'child_left' ? 'is-active' : ''}}" data-value="child_left" bindtap="onLayoutTap">孩子在左 · 成人在右</view>
+          <view class="va-chip {{s04Layout === 'child_right' ? 'is-active' : ''}}" data-value="child_right" bindtap="onLayoutTap">孩子在右 · 成人在左</view>
+        </view>
+      </view>
+
+      <view class="va-field">
+        <text class="va-label">滚球颜色（建议用与衣物/地面反差明显的球）</text>
+        <view class="va-chips">
+          <view
+            class="va-chip {{ballColor === item.value ? 'is-active' : ''}}"
+            wx:for="{{ballColors}}"
+            wx:key="value"
+            data-value="{{item.value}}"
+            bindtap="onBallColorTap"
+          >{{item.label}}</view>
+        </view>
+      </view>
+
+      <view class="va-field">
+        <text class="va-label">球到达孩子面前的机会窗口（播放到对应时刻点击）</text>
+        <view class="va-s04-times">
+          <view class="va-s04-tbtn" bindtap="onSetS04Start">开始：{{s04StartText}}s（设为当前）</view>
+          <view class="va-s04-tbtn" bindtap="onSetS04End">结束：{{s04EndText}}s（设为当前）</view>
+        </view>
+      </view>
+
+      <view class="va-field">
+        <text class="va-label">是否存在成人提示或协助</text>
+        <view class="va-chips">
+          <view
+            class="va-chip {{assistance === item.value ? 'is-active' : ''}}"
+            wx:for="{{assistanceOptions}}"
+            wx:key="value"
+            data-value="{{item.value}}"
+            bindtap="onAssistTap"
+          >{{item.label}}</view>
+        </view>
+      </view>
+    </block>
+
+    <view class="va-run-btn {{analyzing ? 'is-disabled' : ''}}" bindtap="onRunAnalyze">
+      {{analyzing ? statusText : '开始动作分析'}}
+    </view>
+  </view>
+
+  <!-- 3. 客观分析结果与人工定档保存 -->
+  <view class="va-card va-res" wx:if="{{summary}}">
+    <view class="va-sec-head">
+      <text class="va-sec-title">3. 分析结果（需家长回看确认）</text>
+      <text class="va-sec-action" wx:if="{{summary.review_start_sec !== null && summary.review_start_sec !== undefined}}" bindtap="onReplayReview">回看候选片段</text>
+    </view>
+
+    <view class="va-res-headline">{{summary.headline}}</view>
+    <text class="va-res-detail" wx:if="{{summary.detail}}">{{summary.detail}}</text>
+
+    <view class="va-res-meta" wx:if="{{summary.meta_lines && summary.meta_lines.length}}">
+      <text class="va-meta-line" wx:for="{{summary.meta_lines}}" wx:key="*this">· {{item}}</text>
+    </view>
+
+    <view class="va-events" wx:if="{{summary.events && summary.events.length}}">
+      <view
+        class="va-event-row"
+        wx:for="{{summary.events}}"
+        wx:key="index"
+        wx:for-item="ev"
+        data-sec="{{ev.review_start_sec}}"
+        bindtap="onJumpToSec"
+      >
+        <view class="va-ev-top">
+          <text class="va-ev-title">片段 {{ev.index}}：{{ev.status}}</text>
+          <text class="va-ev-time" wx:if="{{ev.review_start_sec !== null && ev.review_start_sec !== undefined}}">跳至 {{ev.review_start_sec}}s ›</text>
+        </view>
+        <text class="va-ev-sub" wx:if="{{ev.reason}}">{{ev.reason}}</text>
+        <text class="va-ev-sub" wx:if="{{ev.latency_sec !== null && ev.latency_sec !== undefined}}">响应耗时约 {{ev.latency_sec}} 秒</text>
+      </view>
+    </view>
+
+    <!-- 家长确认并同步到 21 题观察记录 -->
+    <view class="va-divider"></view>
+    <text class="va-sec-title">确认本条观察档位并写入记录</text>
+    <text class="va-hint">视频分析仅作客观辅助参考，不作为医学判断，请结合实际回看情况点选对应档位：</text>
+
+    <view class="va-anchors">
+      <view
+        class="va-anchor {{selectedChoice === opt.value ? 'is-active' : ''}}"
+        wx:for="{{anchorOptions}}"
+        wx:key="value"
+        wx:for-item="opt"
+        data-value="{{opt.value}}"
+        bindtap="onAnchorTap"
+      >
+        <text class="va-anchor-badge">{{opt.badge}}</text>
+        <text class="va-anchor-label">{{opt.label}}</text>
+      </view>
+    </view>
+
+    <view class="va-save-btn" bindtap="onSaveRecord">确认并保存到行为记录</view>
+  </view>
+</view>

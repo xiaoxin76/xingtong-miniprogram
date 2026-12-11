@@ -269,3 +269,213 @@
   box-shadow: 0 6rpx 18rpx rgba(43, 108, 176, 0.06);
 }
 .comm-note { margin-top: 24rpx; text-align: center; color: #8FA6BF; font-size: 20rpx; }
+/* ---- 21+5 量表与辅助信息补充样式 ---- */
+.age-banner {
+  background: #F1F7FF;
+  border: 1rpx solid #D5E6FA;
+  border-radius: 20rpx;
+  padding: 20rpx 24rpx;
+  margin-bottom: 20rpx;
+}
+.age-banner.is-warn {
+  background: #FFF7EB;
+  border-color: #F6D8A8;
+}
+.age-banner-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8rpx;
+}
+.age-banner-title {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #1B3B6F;
+}
+.age-banner-tag {
+  font-size: 22rpx;
+  color: #2E6CD4;
+  background: #E1EEFF;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+}
+.age-banner-text,
+.age-banner-avoid {
+  display: block;
+  font-size: 23rpx;
+  line-height: 1.5;
+  color: #4A617D;
+}
+.age-banner-avoid {
+  margin-top: 6rpx;
+  color: #B96B16;
+}
+.rec-cat-prog {
+  display: block;
+  margin-top: 12rpx;
+  font-size: 22rpx;
+  font-weight: 500;
+}
+.rec-recent-subline {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12rpx;
+}
+.rec-badge {
+  font-size: 22rpx;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.quiz-head-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8rpx;
+}
+.quiz-mode-pill {
+  font-size: 21rpx;
+  color: #2E6CD4;
+  background: #EDF5FF;
+  padding: 4rpx 12rpx;
+  border-radius: 999rpx;
+}
+.quiz-question {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #162B4D;
+  line-height: 1.5;
+  margin: 10rpx 0 18rpx;
+}
+.quiz-guide-box {
+  background: #F6F9FD;
+  border-radius: 16rpx;
+  padding: 18rpx 20rpx;
+  margin-bottom: 22rpx;
+}
+.quiz-guide-line {
+  display: block;
+  font-size: 23rpx;
+  line-height: 1.55;
+  color: #546A85;
+  margin-bottom: 6rpx;
+}
+.quiz-guide-line:last-child { margin-bottom: 0; }
+.quiz-guide-line.is-age { color: #1E5DB8; }
+.quiz-guide-strong { font-weight: 600; color: #274060; }
+.obs-opt-body {
+  display: flex;
+  align-items: flex-start;
+  gap: 12rpx;
+  flex: 1;
+}
+.obs-opt-badge {
+  font-size: 22rpx;
+  font-weight: 600;
+  color: #1E5DB8;
+  background: #E8F2FF;
+  padding: 2rpx 12rpx;
+  border-radius: 8rpx;
+  flex-shrink: 0;
+}
+.obs-opt-text {
+  font-size: 26rpx;
+  color: #22344D;
+  line-height: 1.45;
+}
+.quiz-section-na {
+  margin-top: 22rpx;
+  font-size: 23rpx;
+  color: #6B7F98;
+}
+.na-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  margin-top: 12rpx;
+}
+.na-chip {
+  padding: 16rpx 20rpx;
+  border-radius: 14rpx;
+  border: 1rpx solid #DCE6F2;
+  background: #FAFBFD;
+  font-size: 24rpx;
+  color: #556880;
+}
+.na-chip.is-active {
+  border-color: #2E6CD4;
+  background: #EDF5FF;
+  color: #1E5DB8;
+  font-weight: 600;
+}
+.quiz-sub-box {
+  margin-top: 18rpx;
+}
+.quiz-sub-box.is-subfield {
+  background: #FFFBF2;
+  border: 1rpx solid #F3E0B8;
+  border-radius: 14rpx;
+  padding: 16rpx 18rpx;
+}
+.quiz-sub-label {
+  display: block;
+  font-size: 23rpx;
+  font-weight: 600;
+  color: #425874;
+  margin-bottom: 10rpx;
+}
+.quiz-sub-input,
+.quiz-sub-textarea {
+  width: 100%;
+  box-sizing: border-box;
+  background: #F6F8FB;
+  border-radius: 12rpx;
+  padding: 16rpx 18rpx;
+  font-size: 25rpx;
+  color: #1F314A;
+}
+.quiz-sub-textarea {
+  min-height: 110rpx;
+}
+.aux-notice {
+  background: #EFFAF5;
+  border: 1rpx solid #C6ECDB;
+  color: #237A57;
+  border-radius: 16rpx;
+  padding: 16rpx 20rpx;
+  font-size: 23rpx;
+  margin-bottom: 18rpx;
+}
+.aux-card {
+  margin-bottom: 18rpx;
+  padding: 24rpx;
+}
+.aux-card-head {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-bottom: 8rpx;
+}
+.aux-code {
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #237A57;
+  background: #E4F7EE;
+  padding: 4rpx 12rpx;
+  border-radius: 8rpx;
+}
+.aux-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #182C4B;
+}
+.aux-hint {
+  display: block;
+  font-size: 23rpx;
+  color: #6B7F98;
+  line-height: 1.5;
+  margin-bottom: 14rpx;
+}
+.aux-chips { margin-bottom: 14rpx; }
+.aux-input { margin-bottom: 12rpx; }
+.aux-save-wrap { padding: 12rpx 0 40rpx; }

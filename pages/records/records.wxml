@@ -26,13 +26,7 @@
 
       <!-- 3 核心维度 + 1 独立辅助信息 -->
       <view class="rec-cat-grid">
-        <view
-          class="rec-cat"
-          wx:for="{{categories}}"
-          wx:key="id"
-          data-id="{{item.id}}"
-          bindtap="onCategoryTap"
-        >
+        <view class="rec-cat" wx:for="{{categories}}" wx:key="id" data-id="{{item.id}}" bindtap="onCategoryTap">
           <view class="rec-cat-top">
             <view class="rec-cat-icon">
               <t-icon name="{{item.icon}}" size="34rpx" color="{{item.color}}" />
@@ -42,6 +36,15 @@
           <text class="rec-cat-name">{{item.name}}</text>
           <text class="rec-cat-sub">{{item.subtitle}}</text>
           <text class="rec-cat-prog" style="color:{{item.color}};">{{item.progressText}}</text>
+        </view>
+      </view>
+      <view class="rec-card" bindtap="onOpenVideoAnalyze" data-task="s01">
+        <view class="rec-card-head" style="margin-bottom:0;">
+          <view>
+            <text class="rec-card-title">视频辅助观察（S01 / C05 / S04）</text>
+            <text class="rec-cat-sub" style="display:block;margin-top:6rpx;">上传日常短视频，辅助分析呼名反应、挥手模仿与滚球轮替</text>
+          </view>
+          <text class="rec-card-more">去分析 ›</text>
         </view>
       </view>
 
@@ -58,13 +61,7 @@
         </view>
 
         <view wx:if="{{recentRecords.length}}">
-          <view
-            class="rec-recent"
-            wx:for="{{recentRecords}}"
-            wx:key="id"
-            data-id="{{item.id}}"
-            bindtap="onRecordTap"
-          >
+          <view class="rec-recent" wx:for="{{recentRecords}}" wx:key="id" data-id="{{item.id}}" bindtap="onRecordTap">
             <view class="rec-dot" style="background:{{item.moduleColor}};"></view>
             <view class="rec-recent-main">
               <view class="rec-recent-top">
@@ -103,18 +100,14 @@
           <text class="quiz-guide-line"><text class="quiz-guide-strong">口径提示：</text>{{currentQuestion.pendingNote}}</text>
           <text class="quiz-guide-line is-age" wx:if="{{currentQuestion.ageHint}}"><text class="quiz-guide-strong">当前月龄建议：</text>{{currentQuestion.ageHint}}</text>
         </view>
+        <view class="va-inline-entry" wx:if="{{currentQuestion.id === 'S01' || currentQuestion.id === 'C05' || currentQuestion.id === 'S04'}}" data-task="{{currentQuestion.id}}" bindtap="onOpenVideoAnalyze">
+          使用视频动作分析辅助观察 {{currentQuestion.id}} ›
+        </view>
 
         <!-- 0 / 1 / 2 逐题观察锚点 -->
         <view class="quiz-section-title">近一个月日常表现（单选）</view>
         <view class="obs-options">
-          <view
-            class="obs-option {{currentQuestion.score === opt.score ? 'is-active' : ''}}"
-            wx:for="{{currentQuestion.anchorOptions}}"
-            wx:for-item="opt"
-            wx:key="score"
-            data-score="{{opt.score}}"
-            bindtap="onScoreTap"
-          >
+          <view class="obs-option {{currentQuestion.score === opt.score ? 'is-active' : ''}}" wx:for="{{currentQuestion.anchorOptions}}" wx:for-item="opt" wx:key="score" data-score="{{opt.score}}" bindtap="onScoreTap">
             <view class="obs-radio {{currentQuestion.score === opt.score ? 'is-checked' : ''}}"></view>
             <view class="obs-opt-body">
               <text class="obs-opt-badge">{{opt.badge}}</text>
@@ -126,39 +119,18 @@
         <!-- 三类 NA（均排除在有效题数之外） -->
         <view class="quiz-section-title quiz-section-na">若无法按以上三档判断，请选择对应 NA（不计入有效题分母）</view>
         <view class="na-grid">
-          <view
-            class="na-chip {{currentQuestion.naCode === na.key ? 'is-active' : ''}}"
-            wx:for="{{naOptions}}"
-            wx:for-item="na"
-            wx:key="key"
-            data-code="{{na.key}}"
-            bindtap="onNaTap"
-          >{{na.label}}</view>
+          <view class="na-chip {{currentQuestion.naCode === na.key ? 'is-active' : ''}}" wx:for="{{naOptions}}" wx:for-item="na" wx:key="key" data-code="{{na.key}}" bindtap="onNaTap">{{na.label}}</view>
         </view>
 
         <view class="quiz-sub-box" wx:if="{{currentQuestion.naCode}}">
           <text class="quiz-sub-label">NA 原因补充（选填，便于后续复核）</text>
-          <input
-            class="quiz-sub-input"
-            value="{{currentQuestion.naReason}}"
-            placeholder="{{currentQuestion.naPlaceholder || '请补充具体情况（选填）'}}"
-            cursor-spacing="24"
-            bindinput="onNaReasonInput"
-          />
+          <input class="quiz-sub-input" value="{{currentQuestion.naReason}}" placeholder="{{currentQuestion.naPlaceholder || '请补充具体情况（选填）'}}" cursor-spacing="24" bindinput="onNaReasonInput" />
         </view>
 
         <!-- 复合题子项记录（C01 / R08 / R09） -->
         <view class="quiz-sub-box is-subfield" wx:if="{{currentQuestion.subField}}">
           <text class="quiz-sub-label">{{currentQuestion.subField.label}}</text>
-          <textarea
-            class="quiz-sub-textarea"
-            value="{{currentQuestion.subFieldNote}}"
-            placeholder="{{currentQuestion.subField.placeholder}}"
-            auto-height
-            maxlength="200"
-            cursor-spacing="24"
-            bindinput="onSubFieldInput"
-          />
+          <textarea class="quiz-sub-textarea" value="{{currentQuestion.subFieldNote}}" placeholder="{{currentQuestion.subField.placeholder}}" auto-height maxlength="200" cursor-spacing="24" bindinput="onSubFieldInput" />
         </view>
 
         <!-- 观察来源 / 场景 / 提示方式 -->
@@ -166,51 +138,27 @@
         <view class="quiz-field">
           <text class="quiz-field-label">记录方式</text>
           <view class="quiz-chips">
-            <view
-              class="xt-chip small {{form.sourceType === item.value ? 'is-active' : ''}}"
-              wx:for="{{sourceTypes}}"
-              wx:key="value"
-              data-value="{{item.value}}"
-              bindtap="onSourceTypeTap"
-            >{{item.label}}</view>
+            <view class="xt-chip small {{form.sourceType === item.value ? 'is-active' : ''}}" wx:for="{{sourceTypes}}" wx:key="value" data-value="{{item.value}}" bindtap="onSourceTypeTap">{{item.label}}</view>
           </view>
         </view>
 
         <view class="quiz-field">
           <text class="quiz-field-label">常见场景</text>
           <view class="quiz-chips">
-            <view
-              class="xt-chip small {{form.scene === item ? 'is-active' : ''}}"
-              wx:for="{{scenes}}"
-              wx:key="*this"
-              data-value="{{item}}"
-              bindtap="onSceneTap"
-            >{{item}}</view>
+            <view class="xt-chip small {{form.scene === item ? 'is-active' : ''}}" wx:for="{{scenes}}" wx:key="*this" data-value="{{item}}" bindtap="onSceneTap">{{item}}</view>
           </view>
         </view>
 
         <view class="quiz-field">
           <text class="quiz-field-label">常见提示程度</text>
           <view class="quiz-chips">
-            <view
-              class="xt-chip small {{currentQuestion.prompt === item ? 'is-active' : ''}}"
-              wx:for="{{promptMethods}}"
-              wx:key="*this"
-              data-value="{{item}}"
-              bindtap="onPromptTap"
-            >{{item}}</view>
+            <view class="xt-chip small {{currentQuestion.prompt === item ? 'is-active' : ''}}" wx:for="{{promptMethods}}" wx:key="*this" data-value="{{item}}" bindtap="onPromptTap">{{item}}</view>
           </view>
         </view>
 
         <view class="quiz-sub-box">
           <text class="quiz-sub-label">具体事例备注（选填）</text>
-          <input
-            class="quiz-sub-input"
-            value="{{currentQuestion.note}}"
-            placeholder="记录发生时间、场景或具体表现，方便回看"
-            cursor-spacing="24"
-            bindinput="onQuestionNoteInput"
-          />
+          <input class="quiz-sub-input" value="{{currentQuestion.note}}" placeholder="记录发生时间、场景或具体表现，方便回看" cursor-spacing="24" bindinput="onQuestionNoteInput" />
         </view>
       </view>
 
@@ -247,52 +195,18 @@
 
         <!-- 单选状态（A01 / A03 / A04 / A05） -->
         <view class="quiz-chips aux-chips" wx:if="{{item.statusOptions.length}}">
-          <view
-            class="xt-chip small {{item.status === opt ? 'is-active' : ''}}"
-            wx:for="{{item.statusOptions}}"
-            wx:for-item="opt"
-            wx:key="*this"
-            data-index="{{idx}}"
-            data-value="{{opt}}"
-            bindtap="onAuxStatusTap"
-          >{{opt}}</view>
+          <view class="xt-chip small {{item.status === opt ? 'is-active' : ''}}" wx:for="{{item.statusOptions}}" wx:for-item="opt" wx:key="*this" data-index="{{idx}}" data-value="{{opt}}" bindtap="onAuxStatusTap">{{opt}}</view>
         </view>
 
         <!-- 多选情境（A02 生活影响） -->
         <view class="quiz-chips aux-chips" wx:if="{{item.contextItems.length}}">
-          <view
-            class="xt-chip small {{ctx.checked ? 'is-active' : ''}}"
-            wx:for="{{item.contextItems}}"
-            wx:for-item="ctx"
-            wx:for-index="cidx"
-            wx:key="name"
-            data-index="{{idx}}"
-            data-cidx="{{cidx}}"
-            bindtap="onAuxContextTap"
-          >{{ctx.name}}</view>
+          <view class="xt-chip small {{ctx.checked ? 'is-active' : ''}}" wx:for="{{item.contextItems}}" wx:for-item="ctx" wx:for-index="cidx" wx:key="name" data-index="{{idx}}" data-cidx="{{cidx}}" bindtap="onAuxContextTap">{{ctx.name}}</view>
         </view>
 
         <!-- 附加信息输入框（A01 月龄/日期、A05 检查日期） -->
-        <input
-          wx:if="{{item.inputType === 'onset' || item.inputType === 'hearing'}}"
-          class="quiz-sub-input aux-input"
-          value="{{item.meta}}"
-          placeholder="{{item.inputType === 'onset' ? '例如：约 20 月龄首次留意，是否有既往资料' : '可填写听力检查日期、方式或家长疑虑'}}"
-          cursor-spacing="24"
-          data-index="{{idx}}"
-          bindinput="onAuxMetaInput"
-        />
+        <input wx:if="{{item.inputType === 'onset' || item.inputType === 'hearing'}}" class="quiz-sub-input aux-input" value="{{item.meta}}" placeholder="{{item.inputType === 'onset' ? '例如：约 20 月龄首次留意，是否有既往资料' : '可填写听力检查日期、方式或家长疑虑'}}" cursor-spacing="24" data-index="{{idx}}" bindinput="onAuxMetaInput" />
 
-        <textarea
-          class="quiz-sub-textarea aux-textarea"
-          value="{{item.note}}"
-          placeholder="补充具体场景、经过、时间或所需支持（选填）"
-          auto-height
-          maxlength="300"
-          cursor-spacing="24"
-          data-index="{{idx}}"
-          bindinput="onAuxNoteInput"
-        />
+        <textarea class="quiz-sub-textarea aux-textarea" value="{{item.note}}" placeholder="补充具体场景、经过、时间或所需支持（选填）" auto-height maxlength="300" cursor-spacing="24" data-index="{{idx}}" bindinput="onAuxNoteInput" />
       </view>
 
       <view class="aux-save-wrap">
@@ -308,16 +222,7 @@
       </view>
 
       <view class="ai-input-card">
-        <textarea
-          class="ai-textarea"
-          value="{{aiText}}"
-          placeholder="描述一下刚刚发生的事情，例如：叫孩子名字两次才转头看我；或者把小汽车排成一排，拿走一辆他又放回原位……"
-          placeholder-class="ai-placeholder"
-          maxlength="600"
-          auto-height
-          cursor-spacing="24"
-          bindinput="onAiInput"
-        />
+        <textarea class="ai-textarea" value="{{aiText}}" placeholder="描述一下刚刚发生的事情，例如：叫孩子名字两次才转头看我；或者把小汽车排成一排，拿走一辆他又放回原位……" placeholder-class="ai-placeholder" maxlength="600" auto-height cursor-spacing="24" bindinput="onAiInput" />
         <view class="ai-input-foot">
           <text class="ai-counter">{{aiText.length}}/600</text>
           <view class="ai-btn {{aiRecognizing || !aiText ? 'is-disabled' : ''}}" bindtap="onRecognize">
@@ -333,12 +238,7 @@
           <text class="ai-source">{{aiSource === 'llm' ? '大模型识别' : '本地规则识别'}}</text>
         </view>
 
-        <view
-          class="ai-item {{item.selected ? '' : 'is-off'}}"
-          wx:for="{{aiResults}}"
-          wx:key="behaviorId"
-          wx:for-index="index"
-        >
+        <view class="ai-item {{item.selected ? '' : 'is-off'}}" wx:for="{{aiResults}}" wx:key="behaviorId" wx:for-index="index">
           <view class="ai-item-top">
             <view class="ai-check {{item.selected ? 'is-on' : ''}}" data-index="{{index}}" catchtap="onResultToggle"></view>
             <view class="ai-item-main">
@@ -367,16 +267,7 @@
             </view>
             <text class="ai-fu-q">{{item.followUpQuestion}}</text>
             <view class="ai-fu-opts">
-              <view
-                class="ai-fu-opt {{item.followUpValue === opt.value ? 'is-active is-v-' + opt.value : ''}}"
-                wx:for="{{item.followUpOptions}}"
-                wx:for-item="opt"
-                wx:for-index="optIndex"
-                wx:key="value"
-                data-index="{{index}}"
-                data-value="{{opt.value}}"
-                catchtap="onFollowUpTap"
-              >
+              <view class="ai-fu-opt {{item.followUpValue === opt.value ? 'is-active is-v-' + opt.value : ''}}" wx:for="{{item.followUpOptions}}" wx:for-item="opt" wx:for-index="optIndex" wx:key="value" data-index="{{index}}" data-value="{{opt.value}}" catchtap="onFollowUpTap">
                 <view class="ai-fu-opt-top">
                   <text class="ai-fu-badge">{{opt.badge}}</text>
                   <text class="ai-fu-tag">{{opt.tag}}</text>
@@ -413,13 +304,7 @@
           <view class="ai-field">
             <text class="ai-field-label">发生场景</text>
             <view class="qr-chips">
-              <view
-                class="xt-chip {{aiScene === item ? 'is-active' : ''}}"
-                wx:for="{{scenes}}"
-                wx:key="*this"
-                data-value="{{item}}"
-                bindtap="onAiSceneTap"
-              >{{item}}</view>
+              <view class="xt-chip {{aiScene === item ? 'is-active' : ''}}" wx:for="{{scenes}}" wx:key="*this" data-value="{{item}}" bindtap="onAiSceneTap">{{item}}</view>
             </view>
           </view>
           <view class="ai-actions">
@@ -446,13 +331,7 @@
         </view>
 
         <view wx:if="{{recentRecords.length}}">
-          <view
-            class="qn-row"
-            wx:for="{{recentRecords}}"
-            wx:key="id"
-            data-id="{{item.id}}"
-            bindtap="onRecordTap"
-          >
+          <view class="qn-row" wx:for="{{recentRecords}}" wx:key="id" data-id="{{item.id}}" bindtap="onRecordTap">
             <view class="qn-main">
               <text class="qn-summary">{{item.summaryText}}</text>
               <view class="qn-meta">
@@ -485,25 +364,13 @@
           <text class="sheet-label">观察维度</text>
           <view class="qr-chips">
             <view class="xt-chip {{filterDimension === '' ? 'is-active' : ''}}" data-id="" bindtap="onFilterDimension">全部</view>
-            <view
-              class="xt-chip {{filterDimension === item.id ? 'is-active' : ''}}"
-              wx:for="{{filterDimensions}}"
-              wx:key="id"
-              data-id="{{item.id}}"
-              bindtap="onFilterDimension"
-            >{{item.name}}</view>
+            <view class="xt-chip {{filterDimension === item.id ? 'is-active' : ''}}" wx:for="{{filterDimensions}}" wx:key="id" data-id="{{item.id}}" bindtap="onFilterDimension">{{item.name}}</view>
           </view>
         </view>
         <view class="sheet-section">
           <text class="sheet-label">时间范围</text>
           <view class="qr-chips">
-            <view
-              class="xt-chip {{filterRange === item.value ? 'is-active' : ''}}"
-              wx:for="{{filterRanges}}"
-              wx:key="value"
-              data-value="{{item.value}}"
-              bindtap="onFilterRange"
-            >{{item.label}}</view>
+            <view class="xt-chip {{filterRange === item.value ? 'is-active' : ''}}" wx:for="{{filterRanges}}" wx:key="value" data-value="{{item.value}}" bindtap="onFilterRange">{{item.label}}</view>
           </view>
         </view>
         <view class="sheet-foot">
@@ -521,25 +388,13 @@
         </view>
         <scroll-view class="correct-dims" scroll-x>
           <view class="qr-chips">
-            <view
-              class="xt-chip {{correctDim === item.id ? 'is-active' : ''}}"
-              wx:for="{{correctCatalog}}"
-              wx:key="id"
-              data-id="{{item.id}}"
-              bindtap="onCorrectDim"
-            >{{item.short}}</view>
+            <view class="xt-chip {{correctDim === item.id ? 'is-active' : ''}}" wx:for="{{correctCatalog}}" wx:key="id" data-id="{{item.id}}" bindtap="onCorrectDim">{{item.short}}</view>
           </view>
         </scroll-view>
         <scroll-view class="correct-list" scroll-y>
           <block wx:for="{{correctCatalog}}" wx:key="id" wx:for-item="group">
             <block wx:if="{{group.id === correctDim}}">
-              <view
-                class="correct-item"
-                wx:for="{{group.items}}"
-                wx:key="id"
-                data-id="{{item.id}}"
-                bindtap="onCorrectPick"
-              >
+              <view class="correct-item" wx:for="{{group.items}}" wx:key="id" data-id="{{item.id}}" bindtap="onCorrectPick">
                 <text class="correct-name">{{item.name}}</text>
                 <text class="correct-code">{{item.id}}</text>
               </view>
@@ -596,10 +451,5 @@
     </view>
   </view>
 
-  <star-assistant
-    scene="records"
-    category="{{activeCategory}}"
-    floatHidden="{{detailVisible || filterVisible || correctVisible}}"
-    bind:recordsaved="refresh"
-  />
+  <star-assistant scene="records" category="{{activeCategory}}" floatHidden="{{detailVisible || filterVisible || correctVisible}}" bind:recordsaved="refresh" />
 </view>

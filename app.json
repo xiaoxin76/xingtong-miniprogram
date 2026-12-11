@@ -20,7 +20,8 @@
     "pages/mine/replies/replies",
     "pages/mine/account/account","pages/ai-chat/ai-chat",
     "pages/mine/settings/settings",
-    "pages/login/login"
+    "pages/login/login",
+    "pages/video-analyze/video-analyze"
   ],
   "window": {
     "navigationBarTextStyle": "black",

@@ -1213,3 +1213,15 @@
   font-size: 22rpx;
   color: #B46A19;
 }
+
+.va-inline-entry {
+  margin-top: 14rpx;
+  padding: 14rpx 18rpx;
+  border-radius: 12rpx;
+  background: #EDF5FF;
+  border: 1rpx solid #C8DDFB;
+  color: #1E5DB8;
+  font-size: 24rpx;
+  font-weight: 600;
+  text-align: center;
+}

@@ -220,6 +220,11 @@ Page({
       timePart: dt.time
     })
   },
+  onOpenVideoAnalyze(e) {
+    if (typeof this.requireChild === 'function' && !this.requireChild()) return
+    const task = String((e.currentTarget.dataset && e.currentTarget.dataset.task) || 's01').toLowerCase()
+    wx.navigateTo({ url: '/pages/video-analyze/video-analyze?task=' + task })
+  },
 
   onShow() {
     if (!authGuard.guard()) return
