@@ -1,39 +1,8 @@
 .va-page {
   min-height: 100vh;
   background: #F4F7FC;
-  padding: 20rpx 24rpx 60rpx;
+  padding: 20rpx 24rpx 64rpx;
   box-sizing: border-box;
-}
-.va-tabs {
-  display: flex;
-  gap: 14rpx;
-  margin-bottom: 20rpx;
-}
-.va-tab {
-  flex: 1;
-  background: #FFFFFF;
-  border-radius: 16rpx;
-  padding: 16rpx 10rpx;
-  text-align: center;
-  border: 2rpx solid transparent;
-  box-shadow: 0 4rpx 14rpx rgba(27, 48, 80, 0.04);
-}
-.va-tab.is-active {
-  border-color: #1E5DB8;
-  background: #EDF5FF;
-}
-.va-tab-code {
-  display: block;
-  font-size: 22rpx;
-  font-weight: 700;
-  color: #1E5DB8;
-}
-.va-tab-name {
-  display: block;
-  font-size: 26rpx;
-  font-weight: 600;
-  color: #1B3050;
-  margin-top: 4rpx;
 }
 .va-card {
   background: #FFFFFF;
@@ -41,23 +10,6 @@
   padding: 24rpx;
   margin-bottom: 20rpx;
   box-shadow: 0 4rpx 16rpx rgba(27, 48, 80, 0.05);
-}
-.va-intro {
-  background: #F6F9FE;
-  border: 1rpx solid #DCE9FA;
-}
-.va-intro-title {
-  display: block;
-  font-size: 28rpx;
-  font-weight: 700;
-  color: #1B3050;
-}
-.va-intro-desc {
-  display: block;
-  font-size: 23rpx;
-  color: #5C728D;
-  line-height: 1.5;
-  margin-top: 8rpx;
 }
 .va-sec-head {
   display: flex;
@@ -108,24 +60,110 @@
   font-size: 23rpx;
   color: #5C728D;
 }
-.va-mark-row {
+.va-quick-panel {
   margin-top: 16rpx;
+  padding: 16rpx;
+  border-radius: 14rpx;
+  background: #F6F9FE;
+  border: 1rpx solid #DCE9FA;
 }
-.va-mark-btn {
+.va-quick-tip {
+  display: block;
+  font-size: 22rpx;
+  color: #5C728D;
+  margin-bottom: 12rpx;
+}
+.va-quick-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+.va-quick-btn {
+  width: calc(50% - 6rpx);
+  box-sizing: border-box;
+  background: #1E5DB8;
+  color: #FFFFFF;
+  border-radius: 10rpx;
+  padding: 14rpx 10rpx;
+  text-align: center;
+  font-size: 23rpx;
+  font-weight: 600;
+}
+.va-quick-btn.is-soft {
   background: #EDF5FF;
   color: #1E5DB8;
   border: 1rpx solid #C6DDFB;
-  border-radius: 12rpx;
-  padding: 16rpx;
+}
+.va-tabs {
+  display: flex;
+  gap: 12rpx;
+}
+.va-tab {
+  flex: 1;
+  background: #F7F9FC;
+  border-radius: 14rpx;
+  padding: 14rpx 10rpx;
   text-align: center;
+  border: 2rpx solid #E3EBF5;
+}
+.va-tab.is-active {
+  border-color: #1E5DB8;
+  background: #EDF5FF;
+}
+.va-tab-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6rpx;
+}
+.va-tab-code {
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #1E5DB8;
+}
+.va-tab-check {
+  font-size: 20rpx;
+  color: #7D91AA;
+}
+.va-tab.is-active .va-tab-check {
+  color: #1E5DB8;
+  font-weight: 600;
+}
+.va-tab-name {
+  display: block;
   font-size: 25rpx;
+  font-weight: 600;
+  color: #1B3050;
+  text-align: left;
+}
+.va-subblock {
+  margin-top: 20rpx;
+  padding: 18rpx;
+  border-radius: 14rpx;
+  background: #F9FBFE;
+  border: 1rpx solid #E5EEF9;
+}
+.va-sub-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10rpx;
+}
+.va-sub-title {
+  font-size: 25rpx;
+  font-weight: 700;
+  color: #1B3050;
+}
+.va-sub-count {
+  font-size: 22rpx;
+  color: #1E5DB8;
   font-weight: 600;
 }
 .va-marks {
   display: flex;
   flex-wrap: wrap;
   gap: 12rpx;
-  margin-top: 14rpx;
+  margin-top: 8rpx;
 }
 .va-mark-chip {
   background: #1E5DB8;
@@ -139,14 +177,14 @@
   font-size: 22rpx;
   color: #7A8FA8;
   line-height: 1.5;
-  margin-top: 10rpx;
+  margin-top: 6rpx;
 }
 .va-field {
-  margin-top: 20rpx;
+  margin-top: 16rpx;
 }
 .va-label {
   display: block;
-  font-size: 24rpx;
+  font-size: 23rpx;
   font-weight: 600;
   color: #364F6E;
   margin-bottom: 10rpx;
@@ -154,15 +192,15 @@
 .va-chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 12rpx;
+  gap: 10rpx;
 }
 .va-chip {
-  padding: 10rpx 20rpx;
+  padding: 8rpx 18rpx;
   border-radius: 999rpx;
-  font-size: 23rpx;
-  background: #F2F5F9;
+  font-size: 22rpx;
+  background: #FFFFFF;
   color: #46607E;
-  border: 1rpx solid #E2E9F2;
+  border: 1rpx solid #DCE5F0;
 }
 .va-chip.is-active {
   background: #EDF5FF;
@@ -170,23 +208,8 @@
   border-color: #1E5DB8;
   font-weight: 600;
 }
-.va-s04-times {
-  display: flex;
-  gap: 12rpx;
-}
-.va-s04-tbtn {
-  flex: 1;
-  background: #F6F9FE;
-  border: 1rpx solid #CFE0F7;
-  border-radius: 12rpx;
-  padding: 14rpx 12rpx;
-  text-align: center;
-  font-size: 23rpx;
-  color: #1E5DB8;
-  font-weight: 600;
-}
 .va-run-btn, .va-save-btn {
-  margin-top: 26rpx;
+  margin-top: 24rpx;
   background: #1E5DB8;
   color: #FFFFFF;
   border-radius: 999rpx;
@@ -198,8 +221,22 @@
 .va-run-btn.is-disabled {
   background: #9BB7DF;
 }
+.va-save-wrap {
+  padding-bottom: 20rpx;
+}
+.va-err-box {
+  background: #FFF4F4;
+  border: 1rpx solid #F5C2C2;
+  border-radius: 12rpx;
+  padding: 16rpx;
+}
+.va-err-text {
+  font-size: 23rpx;
+  color: #C43B3B;
+  line-height: 1.5;
+}
 .va-res-headline {
-  font-size: 32rpx;
+  font-size: 30rpx;
   font-weight: 700;
   color: #1B3050;
   margin-bottom: 8rpx;
@@ -223,10 +260,10 @@
   line-height: 1.6;
 }
 .va-events {
-  margin-top: 16rpx;
+  margin-top: 14rpx;
   display: flex;
   flex-direction: column;
-  gap: 12rpx;
+  gap: 10rpx;
 }
 .va-event-row {
   background: #F9FBFE;
@@ -240,7 +277,7 @@
   align-items: center;
 }
 .va-ev-title {
-  font-size: 25rpx;
+  font-size: 24rpx;
   font-weight: 600;
   color: #1B3050;
 }
@@ -257,13 +294,12 @@
 .va-divider {
   height: 1rpx;
   background: #EAEFF6;
-  margin: 24rpx 0;
+  margin: 20rpx 0;
 }
 .va-anchors {
   display: flex;
   flex-direction: column;
   gap: 10rpx;
-  margin-top: 14rpx;
 }
 .va-anchor {
   display: flex;

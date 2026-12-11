@@ -7,7 +7,7 @@ const CONFIG = {
   USE_LOCAL_DEV: false,
   LOCAL_BASE_URL: 'http://127.0.0.1:80',
   POLL_INTERVAL_MS: 2000,
-  MAX_WAIT_SEC: 120
+  MAX_WAIT_SEC: 240
 }
 
 function sleep(ms) {

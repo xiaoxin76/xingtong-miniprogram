@@ -7,22 +7,22 @@ const TASKS = [
     id: 's01',
     code: 'S01',
     short: '呼名反应',
-    title: '呼名反应（头部转向分析）',
-    desc: '上传日常自然叫孩子名字的视频，标记呼名时刻，系统检测随后是否出现持续转头动作。'
+    title: 'S01 呼名反应（头部转向）',
+    desc: '播放到叫孩子名字的时刻点一下「+ 呼名时刻」'
   },
   {
     id: 'c05',
     code: 'C05',
     short: '挥手模仿',
-    title: '动作模仿（挥手示范分析）',
-    desc: '上传家长示范挥手互动的视频，标记示范开始时刻，系统检测孩子是否跟随摆手模仿。'
+    title: 'C05 挥手模仿（动作模仿）',
+    desc: '播放到家长示范挥手时点一下「+ 示范时刻」'
   },
   {
     id: 's04',
     code: 'S04',
     short: '滚球轮替',
-    title: '沟通轮替（面对面滚球分析）',
-    desc: '上传面对面滚球互动视频，设置站位、球色与球到孩子面前的机会窗口，系统追踪滚回方向。'
+    title: 'S04 滚球轮替（面对面滚球）',
+    desc: '默认分析整段视频，也可点起止按钮缩小滚球窗口'
   }
 ]
 
@@ -37,18 +37,40 @@ function buildAnchorOptions(itemId) {
   ]
 }
 
+function getSelectedTaskIds(selectedMap) {
+  return TASKS.filter((t) => selectedMap[t.id]).map((t) => t.id)
+}
+
+function normalizeSummary(summary) {
+  if (!summary) return null
+  const events = (summary.events || []).map((ev) => {
+    const hasRev = ev.review_start_sec !== null && ev.review_start_sec !== undefined
+    const hasMark = ev.mark_time_sec !== null && ev.mark_time_sec !== undefined
+    return Object.assign({}, ev, {
+      jumpSec: hasRev ? ev.review_start_sec : (hasMark ? ev.mark_time_sec : null),
+      hasJump: hasRev || hasMark
+    })
+  })
+  const hasReplay = summary.review_start_sec !== null && summary.review_start_sec !== undefined
+  return Object.assign({}, summary, {
+    events: events,
+    hasReplay: hasReplay
+  })
+}
+
 Page({
   data: {
     tasks: TASKS,
-    task: 's01',
-    currentTask: TASKS[0],
+    selectedMap: { s01: true, c05: true, s04: true },
+    selectedCount: 3,
+
     videoPath: '',
     videoDuration: 0,
     currentTime: 0,
     currentTimeText: '0.0',
 
-    // S01 / C05 参数
-    markTimes: [],
+    // S01 参数
+    s01Marks: [],
     caregiverSide: 'any',
     sideOptions: [
       { value: 'any', label: '任意方向' },
@@ -56,6 +78,9 @@ Page({
       { value: 'right', label: '画面右侧' },
       { value: 'camera', label: '镜头正前' }
     ],
+
+    // C05 参数
+    c05Marks: [],
     responseWindow: 10,
     windowOptions: [6, 10, 15],
 
@@ -71,8 +96,8 @@ Page({
     ],
     s04Start: 0,
     s04StartText: '0.0',
-    s04End: 3,
-    s04EndText: '3.0',
+    s04End: 10,
+    s04EndText: '10.0',
     assistance: 'none',
     assistanceOptions: [
       { value: 'none', label: '无提示/协助' },
@@ -82,62 +107,77 @@ Page({
       { value: 'unknown', label: '未看清' }
     ],
 
-    // 分析状态与结果
+    // 分析状态与批量结果
     analyzing: false,
     statusText: '',
-    summary: null,
-    anchorOptions: buildAnchorOptions('S01'),
-    selectedChoice: ''
+    resultCards: [],
+    successCount: 0,
+    ratedCount: 0
   },
 
   onLoad(options) {
-    const t = String((options && options.task) || 's01').toLowerCase()
+    const t = String((options && options.task) || 'all').toLowerCase()
     if (t === 's01' || t === 'c05' || t === 's04') {
-      this.switchTask(t)
+      const map = { s01: false, c05: false, s04: false }
+      map[t] = true
+      this.setData({ selectedMap: map, selectedCount: 1 })
+    } else {
+      this.setData({
+        selectedMap: { s01: true, c05: true, s04: true },
+        selectedCount: 3
+      })
     }
   },
 
-  switchTask(id) {
-    const current = TASKS.filter((item) => item.id === id)[0] || TASKS[0]
+  onToggleTask(e) {
+    if (this.data.analyzing) return
+    const id = e.currentTarget.dataset.id
+    if (!id) return
+    const map = Object.assign({}, this.data.selectedMap)
+    map[id] = !map[id]
+    const count = getSelectedTaskIds(map).length
+    if (count === 0) {
+      wx.showToast({ title: '至少保留一项分析行为', icon: 'none' })
+      return
+    }
+    this.setData({ selectedMap: map, selectedCount: count })
+  },
+
+  onSelectAllTasks() {
+    if (this.data.analyzing) return
     this.setData({
-      task: current.id,
-      currentTask: current,
-      markTimes: [],
-      summary: null,
-      anchorOptions: buildAnchorOptions(current.code),
-      selectedChoice: ''
+      selectedMap: { s01: true, c05: true, s04: true },
+      selectedCount: 3
     })
   },
 
-  onTaskSwitch(e) {
-    const id = e.currentTarget.dataset.id
-    if (id && id !== this.data.task) this.switchTask(id)
-  },
-
   onChooseVideo() {
+    if (this.data.analyzing) return
     wx.chooseMedia({
       count: 1,
       mediaType: ['video'],
       sourceType: ['album', 'camera'],
-      maxDuration: 30,
+      maxDuration: 60,
       compressed: true,
       success: (res) => {
         const file = res.tempFiles && res.tempFiles[0]
         if (!file || !file.tempFilePath) return
         const dur = Math.round((Number(file.duration) || 0) * 10) / 10
-        const defaultEnd = dur > 0 ? Math.min(dur, 4.0) : 3.0
+        const defaultEnd = dur > 0 ? dur : 10.0
         this.setData({
           videoPath: file.tempFilePath,
           videoDuration: dur,
           currentTime: 0,
           currentTimeText: '0.0',
-          markTimes: [],
+          s01Marks: [],
+          c05Marks: [],
           s04Start: 0,
           s04StartText: '0.0',
           s04End: defaultEnd,
           s04EndText: defaultEnd.toFixed(1),
-          summary: null,
-          selectedChoice: ''
+          resultCards: [],
+          successCount: 0,
+          ratedCount: 0
         })
       }
     })
@@ -151,23 +191,56 @@ Page({
     })
   },
 
-  onAddMarkTime() {
+  onAddS01Mark() {
     const val = Number(this.data.currentTime.toFixed(1))
-    const list = this.data.markTimes.slice()
+    const list = this.data.s01Marks.slice()
     if (list.indexOf(val) >= 0) {
-      wx.showToast({ title: '该时刻已添加', icon: 'none' })
+      wx.showToast({ title: '该呼名时刻已添加', icon: 'none' })
       return
     }
     list.push(val)
     list.sort((a, b) => a - b)
-    this.setData({ markTimes: list })
+    this.setData({ s01Marks: list })
+    wx.showToast({ title: '已记呼名 ' + val + 's', icon: 'none' })
   },
 
-  onRemoveMarkTime(e) {
+  onRemoveS01Mark(e) {
     const idx = Number(e.currentTarget.dataset.index)
-    const list = this.data.markTimes.slice()
+    const list = this.data.s01Marks.slice()
     list.splice(idx, 1)
-    this.setData({ markTimes: list })
+    this.setData({ s01Marks: list })
+  },
+
+  onAddC05Mark() {
+    const val = Number(this.data.currentTime.toFixed(1))
+    const list = this.data.c05Marks.slice()
+    if (list.indexOf(val) >= 0) {
+      wx.showToast({ title: '该示范时刻已添加', icon: 'none' })
+      return
+    }
+    list.push(val)
+    list.sort((a, b) => a - b)
+    this.setData({ c05Marks: list })
+    wx.showToast({ title: '已记示范 ' + val + 's', icon: 'none' })
+  },
+
+  onRemoveC05Mark(e) {
+    const idx = Number(e.currentTarget.dataset.index)
+    const list = this.data.c05Marks.slice()
+    list.splice(idx, 1)
+    this.setData({ c05Marks: list })
+  },
+
+  onSetS04Start() {
+    const t = Number(this.data.currentTime.toFixed(1))
+    this.setData({ s04Start: t, s04StartText: t.toFixed(1) })
+    wx.showToast({ title: '滚球开始 ' + t + 's', icon: 'none' })
+  },
+
+  onSetS04End() {
+    const t = Number(this.data.currentTime.toFixed(1))
+    this.setData({ s04End: t, s04EndText: t.toFixed(1) })
+    wx.showToast({ title: '滚球结束 ' + t + 's', icon: 'none' })
   },
 
   onSideTap(e) { this.setData({ caregiverSide: e.currentTarget.dataset.value }) },
@@ -176,16 +249,6 @@ Page({
   onBallColorTap(e) { this.setData({ ballColor: e.currentTarget.dataset.value }) },
   onAssistTap(e) { this.setData({ assistance: e.currentTarget.dataset.value }) },
 
-  onSetS04Start() {
-    const t = Number(this.data.currentTime.toFixed(1))
-    this.setData({ s04Start: t, s04StartText: t.toFixed(1) })
-  },
-
-  onSetS04End() {
-    const t = Number(this.data.currentTime.toFixed(1))
-    this.setData({ s04End: t, s04EndText: t.toFixed(1) })
-  },
-
   onRunAnalyze() {
     if (this.data.analyzing) return
     if (!this.data.videoPath) {
@@ -193,50 +256,95 @@ Page({
       return
     }
 
-    const task = this.data.task
-    let params = { task: task }
-    if (task === 's01') {
-      if (!this.data.markTimes.length) {
-        wx.showToast({ title: '请先标记至少一个呼名时刻', icon: 'none' })
-        return
-      }
-      params.event_times = this.data.markTimes
-      params.caregiver_side = this.data.caregiverSide
-    } else if (task === 'c05') {
-      if (!this.data.markTimes.length) {
-        wx.showToast({ title: '请先标记至少一个示范时刻', icon: 'none' })
-        return
-      }
-      params.event_times = this.data.markTimes
-      params.response_window_sec = this.data.responseWindow
-    } else {
-      if (this.data.s04End <= this.data.s04Start) {
-        wx.showToast({ title: '机会结束时间需晚于开始时间', icon: 'none' })
-        return
-      }
-      params.layout = this.data.s04Layout
-      params.ball_color = this.data.ballColor
-      params.opportunity_start = this.data.s04Start
-      params.opportunity_end = this.data.s04End
-      params.assistance = this.data.assistance
+    const selected = getSelectedTaskIds(this.data.selectedMap)
+    if (!selected.length) {
+      wx.showToast({ title: '请至少勾选一项行为', icon: 'none' })
+      return
     }
 
-    this.setData({ analyzing: true, statusText: '准备上传视频…', summary: null })
+    if (selected.indexOf('s01') >= 0 && !this.data.s01Marks.length) {
+      wx.showToast({ title: '请先为 S01 标记至少一个呼名时刻', icon: 'none' })
+      return
+    }
+    if (selected.indexOf('c05') >= 0 && !this.data.c05Marks.length) {
+      wx.showToast({ title: '请先为 C05 标记至少一个示范时刻', icon: 'none' })
+      return
+    }
+    if (selected.indexOf('s04') >= 0 && this.data.s04End <= this.data.s04Start) {
+      wx.showToast({ title: 'S04 结束时间需晚于开始时间', icon: 'none' })
+      return
+    }
+
+    const params = {
+      task: 'batch',
+      tasks: selected,
+      s01: {
+        event_times: this.data.s01Marks,
+        caregiver_side: this.data.caregiverSide
+      },
+      c05: {
+        event_times: this.data.c05Marks,
+        response_window_sec: this.data.responseWindow
+      },
+      s04: {
+        layout: this.data.s04Layout,
+        ball_color: this.data.ballColor,
+        opportunity_start: this.data.s04Start,
+        opportunity_end: this.data.s04End,
+        assistance: this.data.assistance
+      }
+    }
+
+    this.setData({
+      analyzing: true,
+      statusText: '准备上传视频…',
+      resultCards: [],
+      successCount: 0,
+      ratedCount: 0
+    })
+
     motionClient.analyzeVideo(this.data.videoPath, params, (msg) => {
       this.setData({ statusText: msg })
     }).then((res) => {
-      const summary = res.summary || null
-      let preset = ''
-      if (summary && summary.suggested_score !== undefined && summary.suggested_score !== null) {
-        preset = String(summary.suggested_score)
-      } else if (summary && summary.suggested_na) {
-        preset = summary.suggested_na
-      }
+      const resultsMap = (res && res.results) || {}
+      const cards = []
+      let successCount = 0
+      let ratedCount = 0
+
+      selected.forEach((id) => {
+        const meta = TASKS.filter((t) => t.id === id)[0]
+        const itemRes = resultsMap[id] || { ok: false, error: '未返回该项分析结果' }
+        const ok = Boolean(itemRes.ok && itemRes.summary)
+        const summary = ok ? normalizeSummary(itemRes.summary) : null
+
+        let preset = ''
+        if (summary && summary.suggested_score !== undefined && summary.suggested_score !== null) {
+          preset = String(summary.suggested_score)
+        } else if (summary && summary.suggested_na) {
+          preset = summary.suggested_na
+        }
+
+        if (ok) successCount += 1
+        if (ok && preset) ratedCount += 1
+
+        cards.push({
+          id: id,
+          code: meta.code,
+          title: meta.title,
+          ok: ok,
+          error: itemRes.error || '',
+          summary: summary,
+          anchorOptions: buildAnchorOptions(meta.code),
+          selectedChoice: preset
+        })
+      })
+
       this.setData({
         analyzing: false,
         statusText: '',
-        summary: summary,
-        selectedChoice: preset
+        resultCards: cards,
+        successCount: successCount,
+        ratedCount: ratedCount
       })
       wx.showToast({ title: '分析完成', icon: 'success' })
     }).catch((err) => {
@@ -249,65 +357,71 @@ Page({
     })
   },
 
-  onReplayReview() {
-    const sec = this.data.summary && this.data.summary.review_start_sec
-    if (sec === null || sec === undefined) return
-    const ctx = wx.createVideoContext('analyzeVideo', this)
-    ctx.seek(Math.max(0, Number(sec)))
-    ctx.play()
-  },
-
   onJumpToSec(e) {
     const sec = e.currentTarget.dataset.sec
     if (sec === null || sec === undefined || sec === '') return
+    wx.pageScrollTo({ scrollTop: 0, duration: 220 })
     const ctx = wx.createVideoContext('analyzeVideo', this)
     ctx.seek(Math.max(0, Number(sec)))
     ctx.play()
   },
 
   onAnchorTap(e) {
-    this.setData({ selectedChoice: String(e.currentTarget.dataset.value || '') })
+    const taskId = e.currentTarget.dataset.task
+    const val = String(e.currentTarget.dataset.value || '')
+    const cards = this.data.resultCards.map((card) => {
+      if (card.id !== taskId) return card
+      return Object.assign({}, card, { selectedChoice: val })
+    })
+    const ratedCount = cards.filter((c) => c.ok && c.selectedChoice).length
+    this.setData({ resultCards: cards, ratedCount: ratedCount })
   },
 
-  onSaveRecord() {
-    if (!this.data.selectedChoice) {
-      wx.showToast({ title: '请先点选确认后的观察档位', icon: 'none' })
+  onSaveAllRecords() {
+    const toSave = this.data.resultCards.filter((c) => c.ok && c.selectedChoice)
+    if (!toSave.length) {
+      wx.showToast({ title: '请先为至少一项点选观察档位', icon: 'none' })
       return
     }
-    const item = scaleConfig.getItem(this.data.currentTask.code)
-    if (!item) return
-    const opt = this.data.anchorOptions.filter((o) => o.value === this.data.selectedChoice)[0]
-    const isNa = this.data.selectedChoice.indexOf('NA_') === 0
-    const score = isNa ? null : Number(this.data.selectedChoice)
-    const statusCode = isNa ? this.data.selectedChoice : ('SCORE_' + score)
-    const statusLabel = isNa ? 'NA③ 无法判断' : (score + ' 档：' + (opt ? opt.label : ''))
-    const summary = this.data.summary || {}
 
-    app.addRecord({
-      dimensionId: item.dimensionId,
-      moduleId: item.dimensionId,
-      categoryId: item.dimensionId,
-      categoryName: scaleConfig.getDimension(item.dimensionId).name,
-      behaviorId: item.id,
-      indicatorId: item.id,
-      indicatorName: item.title,
-      score: score,
-      scoreLabel: statusLabel,
-      naCode: isNa ? this.data.selectedChoice : '',
-      recordStatus: statusCode,
-      observationResult: statusCode,
-      observationResultLabel: statusLabel,
-      occurredAt: new Date().toISOString(),
-      scene: '家庭',
-      scaleVersion: scaleConfig.SCALE_VERSION,
-      note: '【视频辅助观察】' + (summary.headline || '') + (summary.detail ? '；' + summary.detail : ''),
-      source: '视频辅助',
-      sourceType: '视频辅助',
-      entryMode: 'video_ai',
-      captureMethod: 'video_motion'
+    const baseTs = Date.now()
+    toSave.forEach((card, idx) => {
+      const item = scaleConfig.getItem(card.code)
+      if (!item) return
+      const choice = card.selectedChoice
+      const opt = card.anchorOptions.filter((o) => o.value === choice)[0]
+      const isNa = choice.indexOf('NA_') === 0
+      const score = isNa ? null : Number(choice)
+      const statusCode = isNa ? choice : ('SCORE_' + score)
+      const statusLabel = isNa ? 'NA③ 无法判断' : (score + ' 档：' + (opt ? opt.label : ''))
+      const summary = card.summary || {}
+
+      app.addRecord({
+        dimensionId: item.dimensionId,
+        moduleId: item.dimensionId,
+        categoryId: item.dimensionId,
+        categoryName: scaleConfig.getDimension(item.dimensionId).name,
+        behaviorId: item.id,
+        indicatorId: item.id,
+        indicatorName: item.title,
+        score: score,
+        scoreLabel: statusLabel,
+        naCode: isNa ? choice : '',
+        recordStatus: statusCode,
+        observationResult: statusCode,
+        observationResultLabel: statusLabel,
+        occurredAt: new Date(baseTs + idx * 1000).toISOString(),
+        scene: '家庭',
+        scaleVersion: scaleConfig.SCALE_VERSION,
+        note: '【视频辅助观察】' + (summary.headline || '') + (summary.detail ? '；' + summary.detail : ''),
+        source: '视频辅助',
+        sourceType: '视频辅助',
+        entryMode: 'video_ai',
+        captureMethod: 'video_motion'
+      })
     })
 
-    wx.showToast({ title: '已同步至行为记录', icon: 'success' })
-    setTimeout(() => { wx.navigateBack() }, 800)
+    wx.showToast({ title: '已保存 ' + toSave.length + ' 条行为记录', icon: 'success' })
+    setTimeout(() => { wx.navigateBack() }, 850)
   }
 })

@@ -38,7 +38,7 @@
           <text class="rec-cat-prog" style="color:{{item.color}};">{{item.progressText}}</text>
         </view>
       </view>
-      <view class="rec-card" bindtap="onOpenVideoAnalyze" data-task="s01">
+      <view class="rec-card" bindtap="onOpenVideoAnalyze" data-task="all">
         <view class="rec-card-head" style="margin-bottom:0;">
           <view>
             <text class="rec-card-title">视频辅助观察（S01 / C05 / S04）</text>
