@@ -59,6 +59,18 @@
       <t-icon name="chevron-right" size="32rpx" color="#B4C2D4" />
     </view>
 
+    <!-- 量表自评入口：维度自评已从行为记录 Tab 改为二级流程，这里作为数据分析侧的入口 -->
+    <view class="scale-card" bindtap="onOpenScale">
+      <view class="scale-icon">
+        <t-icon name="view-list" size="34rpx" color="#1E5DB8" />
+      </view>
+      <view class="scale-main">
+        <text class="scale-title">量表自评 · 21 项核心观察</text>
+        <text class="scale-sub">逐题核对近一月表现，补齐下方三维观察的数据缺口</text>
+      </view>
+      <t-icon name="chevron-right" size="32rpx" color="#B4C2D4" />
+    </view>
+
     <!-- 三维量表覆盖与客观分布（7 / 5 / 9 分别呈现，不相加总分） -->
     <view class="section-head">
       <text class="section-title">三维观察整理</text>

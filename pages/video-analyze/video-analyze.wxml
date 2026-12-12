@@ -86,6 +86,28 @@
       </view>
       <text class="va-hint" wx:else>播放到喊孩子名字的瞬间，点「+ S01 呼名」（可标多次统计可观察响应率）。</text>
 
+      <!-- VAD 自动打点：视频加载后自动识别说话时刻并计入，认错的点一下取消 -->
+      <view class="va-vad">
+        <view class="va-vad-btn {{vadRunning ? 'is-busy' : ''}}" bindtap="onDetectCallMarks">
+          {{vadRunning ? '检测中…' : (s01Candidates.length ? '重新检测' : '自动检测呼名时刻')}}
+        </view>
+        <text class="va-vad-hint">{{vadStatus || callNamesHint || '视频加载后会自动标出说话时刻，你不用手动打点'}}</text>
+      </view>
+
+      <view class="va-cands" wx:if="{{s01Candidates.length}}">
+        <view
+          class="va-cand {{item.adopted ? 'is-adopted' : ''}}"
+          wx:for="{{s01Candidates}}"
+          wx:key="sec"
+          data-index="{{index}}"
+          bindtap="onToggleCandidate"
+        >
+          <text class="va-cand-time">{{item.timeText}}</text>
+          <text class="va-cand-note">{{item.adopted ? '已计入呼名时刻' : '已取消'}}</text>
+          <text class="va-cand-act">{{item.adopted ? '取消' : '计入'}}</text>
+        </view>
+      </view>
+
       <view class="va-field">
         <text class="va-label">呼名者方位</text>
         <view class="va-chips">
@@ -111,7 +133,7 @@
           {{item.label}} ×
         </view>
       </view>
-      <text class="va-hint" wx:else>直接点「+ C05 示范结束」即可；如需精确区间，先点「C05 示范开始」再点「示范结束」。</text>
+      <text class="va-auto-tip">已自动把整段视频作为 1 次示范，可直接分析；只有一次视频里有多次示范时，才需要播放到「示范结束」再点上方的按钮追加。</text>
 
       <view class="va-field">
         <text class="va-label">画面站位（选双人同框可自动计算动作相似度）</text>
@@ -154,6 +176,7 @@
           #{{index + 1}} {{item.label}} ×
         </view>
       </view>
+      <text class="va-auto-tip" wx:if="{{!s04Opportunities.length}}">已自动把整段视频作为 1 轮机会，可直接分析；有多轮往返时再点下方「+ 加入本轮机会」。</text>
 
       <view class="va-field">
         <text class="va-label">画面站位</text>

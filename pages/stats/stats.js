@@ -529,5 +529,11 @@ Page({
 
   onOpenAI() {
     wx.navigateTo({ url: '/pages/ai-chat/ai-chat' })
+  },
+
+  // 量表自评现在是行为记录页的二级流程：用 storage 标记，switchTab 后自动展开
+  onOpenScale() {
+    wx.setStorageSync('open_record_scale', true)
+    wx.switchTab({ url: '/pages/records/records' })
   }
 })

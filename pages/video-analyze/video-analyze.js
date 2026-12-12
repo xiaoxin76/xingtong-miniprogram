@@ -1,6 +1,7 @@
 const app = getApp()
 const scaleConfig = require('../../utils/scale-config.js')
 const motionClient = require('../../utils/motion-client.js')
+const vad = require('../../utils/vad.js')
 
 const TASKS = [
   {
@@ -77,6 +78,11 @@ Page({
 
     // S01 参数
     s01Marks: [],
+    // VAD 候选打点（检测到成人开口的时刻，家长逐条采纳）
+    s01Candidates: [],
+    vadRunning: false,
+    vadStatus: '',
+    callNamesHint: '',
     caregiverSide: 'any',
     sideOptions: [
       { value: 'any', label: '任意方向' },
@@ -132,7 +138,18 @@ Page({
 
   onLoad(options) {
     const t = String((options && options.task) || 'all').toLowerCase()
-    if (t === 's01' || t === 'c05' || t === 's04') {
+    // 行为记录页可以一次勾选多项：tasks=s01,c05
+    const tasksParam = String((options && options.tasks) || '').toLowerCase()
+    if (tasksParam) {
+      const map = { s01: false, c05: false, s04: false }
+      tasksParam.split(',').forEach((id) => {
+        if (map[id] === false) map[id] = true
+      })
+      const count = getSelectedTaskIds(map).length
+      if (count) {
+        this.setData({ selectedMap: map, selectedCount: count })
+      }
+    } else if (t === 's01' || t === 'c05' || t === 's04') {
       const map = { s01: false, c05: false, s04: false }
       map[t] = true
       this.setData({ selectedMap: map, selectedCount: 1 })
@@ -142,6 +159,68 @@ Page({
         selectedCount: 3
       })
     }
+
+    // 档案里的常用称呼：VAD 阶段不参与判定，后续接入语音识别时用它比对关键词
+    const child = app.getCurrentChild ? app.getCurrentChild() : null
+    if (child && child.callNames) {
+      this.setData({ callNamesHint: '已记录常用称呼：' + child.callNames })
+    }
+
+    // 在行为记录页已经选好视频时，直接带进分析页，家长不用再选一次
+    const pending = wx.getStorageSync('video_analyze_pending')
+    if (pending && pending.path) {
+      wx.removeStorageSync('video_analyze_pending')
+      this.applyVideo(pending.path, Number(pending.duration) || 0)
+    }
+  },
+
+  // 统一处理「拿到视频」后的状态重置（本页选视频 / 上一页带过来都走这里）
+  applyVideo(path, dur) {
+    const duration = Math.round((Number(dur) || 0) * 10) / 10
+    const defaultEnd = duration > 0 ? duration : 10.0
+    this.setData({
+      videoPath: path,
+      videoDuration: duration,
+      currentTime: 0,
+      currentTimeText: '0.0',
+      s01Marks: [],
+      s01Candidates: [],
+      vadRunning: false,
+      vadStatus: '',
+      c05DraftStart: null,
+      c05DraftStartText: '',
+      // 默认把整段视频当作 1 次示范（结束于视频末尾），家长无需打点
+      c05Demos: [{
+        start: null,
+        end: defaultEnd,
+        label: '整段 ' + defaultEnd.toFixed(1) + 's',
+        auto: true
+      }],
+      s04Start: 0,
+      s04StartText: '0.0',
+      s04End: defaultEnd,
+      s04EndText: defaultEnd.toFixed(1),
+      // 空数组 = 用整段作为 1 轮机会，同样无需手动累加
+      s04Opportunities: [],
+      resultCards: [],
+      successCount: 0,
+      ratedCount: 0
+    })
+    // 换了视频就自动重跑一次呼名时刻检测，家长不用再点按钮
+    this._vadStartedFor = ''
+    this.scheduleAutoDetect()
+  },
+
+  // 自动检测：同一个视频只自动跑一次，失败后可由家长点「重新检测」
+  scheduleAutoDetect() {
+    const path = this.data.videoPath
+    if (!path || this._vadStartedFor === path) return
+    this._vadStartedFor = path
+    setTimeout(() => {
+      if (this.data.videoPath !== path) return
+      if (!this.data.selectedMap.s01) return
+      this.runCallDetection(true)
+    }, 500)
   },
 
   onToggleTask(e) {
@@ -155,7 +234,10 @@ Page({
       wx.showToast({ title: '至少保留一项分析行为', icon: 'none' })
       return
     }
-    this.setData({ selectedMap: map, selectedCount: count })
+    this.setData({ selectedMap: map, selectedCount: count }, () => {
+      // 打开 S01 时如果还没识别过，补跑一次自动检测
+      if (map.s01 && !this.data.s01Candidates.length) this.scheduleAutoDetect()
+    })
   },
 
   onSelectAllTasks() {
@@ -163,6 +245,8 @@ Page({
     this.setData({
       selectedMap: { s01: true, c05: true, s04: true },
       selectedCount: 3
+    }, () => {
+      if (!this.data.s01Candidates.length) this.scheduleAutoDetect()
     })
   },
 
@@ -177,28 +261,75 @@ Page({
       success: (res) => {
         const file = res.tempFiles && res.tempFiles[0]
         if (!file || !file.tempFilePath) return
-        const dur = Math.round((Number(file.duration) || 0) * 10) / 10
-        const defaultEnd = dur > 0 ? dur : 10.0
-        this.setData({
-          videoPath: file.tempFilePath,
-          videoDuration: dur,
-          currentTime: 0,
-          currentTimeText: '0.0',
-          s01Marks: [],
-          c05DraftStart: null,
-          c05DraftStartText: '',
-          c05Demos: [],
-          s04Start: 0,
-          s04StartText: '0.0',
-          s04End: defaultEnd,
-          s04EndText: defaultEnd.toFixed(1),
-          s04Opportunities: [],
-          resultCards: [],
-          successCount: 0,
-          ratedCount: 0
-        })
+        this.applyVideo(file.tempFilePath, Number(file.duration) || 0)
       }
     })
+  },
+
+  // --- S01 呼名时刻自动检测（VAD） ---
+  // 视频一进来就自动跑一次，识别到的时刻默认全部计入，家长只需取消认错的点
+  onDetectCallMarks() {
+    this.runCallDetection(false)
+  },
+
+  runCallDetection(silent) {
+    if (this.data.analyzing || this.data.vadRunning) return
+    if (!this.data.videoPath) {
+      if (!silent) wx.showToast({ title: '请先上传或拍摄视频', icon: 'none' })
+      return
+    }
+    this.setData({ vadRunning: true, vadStatus: '正在检测视频里的说话片段…' })
+    if (!silent) wx.showLoading({ title: '正在检测说话片段', mask: true })
+
+    vad.detectCallCandidates(this.data.videoPath).then((onsets) => {
+      if (!silent) wx.hideLoading()
+      if (!onsets.length) {
+        this.setData({
+          vadRunning: false,
+          vadStatus: '这段视频里没检测到清晰的说话片段，请手动点「+ S01 呼名」标记'
+        })
+        return
+      }
+      const marks = this.data.s01Marks.slice()
+      onsets.forEach((sec) => {
+        if (marks.indexOf(sec) < 0) marks.push(sec)
+      })
+      marks.sort((a, b) => a - b)
+      this.setData({
+        vadRunning: false,
+        s01Marks: marks,
+        s01Candidates: onsets.map((sec) => ({
+          sec: sec,
+          timeText: sec.toFixed(1) + 's',
+          adopted: true
+        })),
+        vadStatus: '已自动标出 ' + onsets.length + ' 处说话时刻（已计入）；如果某次不是在喊名字，点一下取消'
+      })
+    }).catch((err) => {
+      if (!silent) wx.hideLoading()
+      this.setData({
+        vadRunning: false,
+        vadStatus: (err && err.message) || '音轨解析失败，请手动标记呼名时刻'
+      })
+    })
+  },
+
+  // 点候选 = 采纳 / 取消采纳（认错的点一下去掉）
+  onToggleCandidate(e) {
+    const idx = Number(e.currentTarget.dataset.index)
+    const list = this.data.s01Candidates.slice()
+    const item = list[idx]
+    if (!item) return
+    let marks = this.data.s01Marks.slice()
+    if (item.adopted) {
+      marks = marks.filter((sec) => sec !== item.sec)
+      list[idx] = Object.assign({}, item, { adopted: false })
+    } else {
+      if (marks.indexOf(item.sec) < 0) marks.push(item.sec)
+      marks.sort((a, b) => a - b)
+      list[idx] = Object.assign({}, item, { adopted: true })
+    }
+    this.setData({ s01Marks: marks, s01Candidates: list })
   },
 
   onVideoTimeUpdate(e) {
@@ -253,7 +384,8 @@ Page({
       startVal = null
     }
     const label = startVal !== null ? (startVal + 's–' + finalEnd + 's') : (finalEnd + 's 结束')
-    const list = this.data.c05Demos.slice()
+    // 手动打点时去掉「整段」这个自动默认项，避免和真实示范区间重复
+    const list = this.data.c05Demos.filter((d) => !d.auto)
     list.push({ start: startVal, end: finalEnd, label: label })
     list.sort((a, b) => a.end - b.end)
     this.setData({
@@ -330,7 +462,13 @@ Page({
     }
 
     if (selected.indexOf('s01') >= 0 && !this.data.s01Marks.length) {
-      wx.showToast({ title: '请先为 S01 标记至少一个呼名时刻', icon: 'none' })
+      // 还没识别过就先自动识别一次；识别失败才提示手动打点
+      if (!this.data.vadRunning && !this.data.s01Candidates.length) {
+        wx.showToast({ title: '正在自动识别呼名时刻，请稍候再分析', icon: 'none' })
+        this.runCallDetection(false)
+        return
+      }
+      wx.showToast({ title: '请为 S01 保留至少一个呼名时刻', icon: 'none' })
       return
     }
     if (selected.indexOf('c05') >= 0 && !this.data.c05Demos.length) {

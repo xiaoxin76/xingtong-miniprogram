@@ -13,6 +13,9 @@ const nowLocal = () => {
 
 const QUICK_UI_VERSION = '21+5 量表与 AI 识别版'
 
+// 三个版面的标识：视频分析 / 维度观察 / 快速记录
+const SEGMENTS = ['video', 'scale', 'quick']
+
 const MODE_LABELS = {
   D: '自然观察（D）',
   T: '简单机会（T）',
@@ -145,11 +148,63 @@ function buildCategoriesWithProgress(scaleSnapshot) {
   return coreCards
 }
 
+// 近 30 天量表完成度：已填题数 / 21 项核心观察
+function buildScaleProgress(scaleSnapshot) {
+  const total = scaleConfig.CORE_ITEMS.length
+  const snapMap = {}
+  ;((scaleSnapshot && scaleSnapshot.dimensions) || []).forEach((d) => {
+    snapMap[d.id] = d
+  })
+
+  let answered = 0
+  let nextDimensionId = ''
+  const dims = scaleConfig.DIMENSIONS.map((dim) => {
+    const snap = snapMap[dim.id]
+    let filled = 0
+    if (snap) filled = (Number(snap.validCount) || 0) + (Number(snap.naTotal) || 0)
+    if (filled > dim.totalItems) filled = dim.totalItems
+    answered += filled
+    if (!nextDimensionId && filled < dim.totalItems) nextDimensionId = dim.id
+    return { id: dim.id, name: dim.name, filled: filled, totalItems: dim.totalItems }
+  })
+
+  if (answered > total) answered = total
+  if (!nextDimensionId) nextDimensionId = scaleConfig.DIMENSIONS[0].id
+  return {
+    answered: answered,
+    total: total,
+    remaining: Math.max(0, total - answered),
+    done: answered >= total,
+    dims: dims,
+    nextDimensionId: nextDimensionId
+  }
+}
+
 Page({
   data: {
     statusBarHeight: 20,
-    // 0 = 维度量表（21+5），1 = 快速记录（AI 识别）
-    segmentValue: 0,
+    // 版面：video = 视频分析（S01/C05/S04），scale = 维度自评（二级，需指定维度），quick = 快速记录（AI 识别）
+    // 默认停在快速记录，避免落在「维度自评但未选维度」的空状态
+    segment: 'quick',
+    // 视频分析：默认三项都勾选，上传后一次性联合分析
+    videoTaskSelected: { s01: true, c05: true, s04: true },
+    // 示例视频：把 mp4 按下面文件名放进 assets/videos/ 即可自动播放，
+    // 文件不存在时自动退化为文字拍摄要点（binderror 处理），无需改代码
+    exampleVideos: {
+      s01: '/assets/videos/example-s01.mp4',
+      c05: '/assets/videos/example-c05.mp4',
+      s04: '/assets/videos/example-s04.mp4'
+    },
+    exampleTaskId: 's01',
+    exampleErrorMap: {},
+    // 视频分析三个任务：与 pages/video-analyze 的 tasks 参数对应
+    videoTasks: [
+      { id: 's01', code: 'S01', name: '呼名反应', icon: 'user-talk', desc: '叫名字后是否在 10 秒内转头看向声源' },
+      { id: 'c05', code: 'C05', name: '挥手模仿', icon: 'check-circle', desc: '示范挥手后是否模仿同一动作' },
+      { id: 's04', code: 'S04', name: '滚球轮替', icon: 'chat-bubble', desc: '来回顾次与是否主动把球推回' }
+    ],
+    // 维度自评（原「维度观察」）的完成度，用于快速记录页的入口提示与「继续做题」定位
+    scaleProgress: { answered: 0, total: 21, remaining: 21, done: false, dims: [], nextDimensionId: '' },
     quickUiVersion: QUICK_UI_VERSION,
     scaleVersion: scaleConfig.SCALE_VERSION,
     ageInfo: buildAgeInfo(null),
@@ -159,22 +214,20 @@ Page({
     questions: [],
     currentIndex: 0,
     currentQuestion: null,
-    naOptions: scaleConfig.NA_OPTIONS,
-    auxItems: [],
-    sourceTypes: [
-      { value: '近一个月日常回顾', label: '近一月回顾' },
-      { value: '自然观察', label: '自然观察' },
-      { value: '简单机会观察', label: '机会观察' },
-      { value: '视频回看', label: '视频回看' }
+    // 只保留「有没有机会」这一层判断：无机会 / 有机会但无法判断
+    naOptions: [
+      { key: 'NA_OPPORTUNITY', shortLabel: 'NA①', label: 'NA① 无机会或机会不足' },
+      { key: 'NA_UNCERTAIN', shortLabel: 'NA②', label: 'NA② 有机会但无法判断' }
     ],
-    promptMethods: ['无提示（自发）', '自然提示', '重复提示', '示范后'],
+    auxItems: [],
+    // 自评只保留「近一月回顾」这一种口径，场景 / 提示程度由家长在备注里补充
     scenes: ['家庭', '幼儿园', '医院', '户外', '其他'],
     datePart: '',
     timePart: '',
     editingId: '',
     form: {
       occurredAt: nowLocal(),
-      scene: '家庭',
+      scene: '',
       sourceType: '近一个月日常回顾'
     },
     recentRecords: [],
@@ -226,12 +279,107 @@ Page({
     wx.navigateTo({ url: '/pages/video-analyze/video-analyze?task=' + task })
   },
 
+  // 勾选要分析的行为（至少留一项）
+  onToggleVideoTask(e) {
+    const id = e.currentTarget.dataset.id
+    if (!id) return
+    const map = Object.assign({}, this.data.videoTaskSelected)
+    map[id] = !map[id]
+    if (!map.s01 && !map.c05 && !map.s04) {
+      wx.showToast({ title: '至少保留一项行为', icon: 'none' })
+      return
+    }
+    this.setData({ videoTaskSelected: map })
+  },
+
+  // 点上传区：从相册选视频，选完把视频和所选行为一起带进分析页
+  onPickVideoFromAlbum() {
+    this.startPickVideo(['album'])
+  },
+
+  // 「现在拍摄」：直接调起相机，最多录 60 秒
+  onCaptureVideo() {
+    this.startPickVideo(['camera'])
+  },
+
+  startPickVideo(sourceType) {
+    if (typeof this.requireChild === 'function' && !this.requireChild()) return
+
+    // 开发者工具跑在 PC 上，调不起摄像头，chooseMedia 会退化成「打开文件」对话框；
+    // 真机（预览/体验版/正式版）才会直接打开相机，这里给模拟器一个明确提示。
+    const info = wx.getDeviceInfo ? wx.getDeviceInfo() : wx.getSystemInfoSync()
+    const isDevtools = info && info.platform === 'devtools'
+    if (isDevtools && sourceType.indexOf('camera') > -1) {
+      wx.showModal({
+        title: '模拟器无法调起摄像头',
+        content: '「现在拍摄」需要在小程序真机预览或体验版里才会打开相机。这里先用本地视频文件模拟一次拍摄流程，可以吗？',
+        confirmText: '选视频',
+        cancelText: '取消',
+        confirmColor: '#2E6CD4',
+        success: (res) => {
+          if (res.confirm) this.chooseVideo(['album'])
+        }
+      })
+      return
+    }
+    this.chooseVideo(sourceType)
+  },
+
+  chooseVideo(sourceType) {
+    const map = this.data.videoTaskSelected
+    const ids = ['s01', 'c05', 's04'].filter((k) => map[k])
+    wx.chooseMedia({
+      count: 1,
+      mediaType: ['video'],
+      sourceType: sourceType,
+      maxDuration: 60,
+      camera: 'back',
+      compressed: true,
+      success: (res) => {
+        const file = res.tempFiles && res.tempFiles[0]
+        if (!file || !file.tempFilePath) return
+        const duration = Math.round((Number(file.duration) || 0) * 10) / 10
+        wx.setStorageSync('video_analyze_pending', { path: file.tempFilePath, duration: duration })
+        const tasks = ids.length === 3 ? 'all' : ids.join(',')
+        wx.navigateTo({ url: '/pages/video-analyze/video-analyze?tasks=' + tasks })
+      }
+    })
+  },
+
+  // 示例视频加载失败（文件还没放进去）时，退化为文字要点
+  onExampleVideoError() {
+    const map = Object.assign({}, this.data.exampleErrorMap)
+    map[this.data.exampleTaskId] = true
+    this.setData({ exampleErrorMap: map })
+  },
+
+  onSwitchExampleTask(e) {
+    const id = e.currentTarget.dataset.id
+    if (!id) return
+    this.setData({ exampleTaskId: id })
+  },
+
+  // 示例说明：告诉家长怎么拍才可分析
+  onShowExample() {
+    wx.showModal({
+      title: '示例：怎么拍一段可分析的视频',
+      content: '1. 手机固定（靠墙或用支架），保证孩子全身在画面里，背景尽量简单；\n2. 光线充足、不要逆光，避免其他人频繁入镜；\n3. 先安静 2–3 秒，再发出指令（叫名字 / 示范挥手 / 推球），把孩子的反应完整录下来；\n4. 时长 10–30 秒即可，不剪辑、不加滤镜、不放大；\n5. 一次只拍一个行为，拍完回到这里直接上传。',
+      showCancel: false,
+      confirmText: '知道了',
+      confirmColor: '#2E6CD4'
+    })
+  },
+
   onShow() {
     if (!authGuard.guard()) return
     if (typeof this.getTabBar === 'function' && this.getTabBar()) {
       const tabBar = this.getTabBar()
       tabBar.setData({ selected: 1 })
       if (typeof tabBar.updateUnread === 'function') tabBar.updateUnread()
+    }
+    // 维度自评是二级流程，必须有明确的维度；否则（如上一次中途退出）回到快速记录，避免空白页
+    if (this.data.segment === 'scale' && !this.data.activeCategory) {
+      this.setData({ segment: 'quick' })
     }
     this.refresh()
 
@@ -245,9 +393,17 @@ Page({
     const openCat = wx.getStorageSync('open_record_category')
     if (openCat) {
       wx.removeStorageSync('open_record_category')
-      this.setData({ segmentValue: 0 }, () => {
+      this.setData({ segment: 'scale' }, () => {
         this.openCategory(openCat)
       })
+      return
+    }
+
+    // 从数据分析页 / 首页的「量表自评」入口进来：直接进第一道未完成的题
+    const openScale = wx.getStorageSync('open_record_scale')
+    if (openScale) {
+      wx.removeStorageSync('open_record_scale')
+      this.openScale()
     }
   },
 
@@ -308,7 +464,8 @@ Page({
     this.setData({
       ageInfo: ageInfo,
       categories: categories,
-      recentRecords: list
+      recentRecords: list,
+      scaleProgress: buildScaleProgress(scaleSnapshot)
     })
   },
 
@@ -345,12 +502,50 @@ Page({
     return false
   },
 
-  onTabTap(e) {
-    const value = Number(e.currentTarget.dataset.value) || 0
-    if (value === this.data.segmentValue) return
+  // 维度自评是二级流程：直接进到第一道未完成的题，不再先选维度
+  openScale() {
     if (!this.requireChild()) return
-    const payload = { segmentValue: value }
-    if (value === 0) {
+    const dimId = (this.data.scaleProgress && this.data.scaleProgress.nextDimensionId) || scaleConfig.DIMENSIONS[0].id
+    const occurredAt = nowLocal()
+    const dt = splitDateTime(occurredAt)
+    this.setData({
+      segment: 'scale',
+      datePart: dt.date,
+      timePart: dt.time,
+      'form.occurredAt': occurredAt
+    }, () => {
+      this.openCategory(dimId)
+    })
+  },
+
+  // 辅助信息（A01–A05，不计分）也走同一个二级流程
+  openAuxFromQuick() {
+    if (!this.requireChild()) return
+    this.setData({ segment: 'scale' }, () => this.openAuxForm())
+  },
+
+  backToRecords() {
+    this.setData({
+      segment: 'quick',
+      activeCategory: '',
+      activeCategoryName: '',
+      questions: [],
+      currentIndex: 0,
+      currentQuestion: null,
+      auxItems: []
+    })
+    wx.pageScrollTo({ scrollTop: 0, duration: 200 })
+  },
+
+  onTabTap(e) {
+    const segment = String((e.currentTarget.dataset && e.currentTarget.dataset.segment) || '')
+    // 只接受三个已知版面，避免出现「Tab 高亮了但没有任何版面匹配」的空白页
+    if (SEGMENTS.indexOf(segment) < 0 || segment === this.data.segment) return
+    if (!this.requireChild()) return
+    // 切 Tab 时退出可能残留的维度逐题填写状态
+    const payload = { segment: segment, activeCategory: '', activeCategoryName: '' }
+    // 进入维度自评时刷新一次观察时间，避免沿用上次的时间
+    if (segment === 'scale') {
       const occurredAt = nowLocal()
       const dt = splitDateTime(occurredAt)
       payload.datePart = dt.date
@@ -396,14 +591,17 @@ Page({
       ],
       score: null,
       naCode: '',
+      naNeedReason: false,
       naReason: '',
       subFieldNote: '',
-      prompt: '无提示（自发）',
+      // 简化后不再让家长选提示程度，留空表示未记录
+      prompt: '',
       note: ''
     }))
     this.setData({
       activeCategory: id,
       activeCategoryName: dim.name,
+      activeCategoryCode: dim.code || '',
       questions: questions,
       currentIndex: 0,
       currentQuestion: questions[0]
@@ -447,32 +645,9 @@ Page({
     wx.pageScrollTo({ scrollTop: 0, duration: 150 })
   },
 
+  // 不再有维度列表页：返回即退出自评，回到快速记录
   onBackCategories() {
-    this.setData({
-      activeCategory: '',
-      activeCategoryName: '',
-      questions: [],
-      currentIndex: 0,
-      currentQuestion: null,
-      auxItems: []
-    })
-  },
-
-  onSourceTypeTap(e) {
-    this.setData({ 'form.sourceType': e.currentTarget.dataset.value })
-  },
-
-  onSceneTap(e) {
-    this.setData({ 'form.scene': e.currentTarget.dataset.value })
-  },
-
-  onPromptTap(e) {
-    const value = e.currentTarget.dataset.value
-    const questions = this.data.questions.slice()
-    const idx = this.data.currentIndex
-    if (!questions[idx]) return
-    questions[idx] = Object.assign({}, questions[idx], { prompt: value })
-    this.setData({ questions: questions, currentQuestion: questions[idx] })
+    this.backToRecords()
   },
 
   onScoreTap(e) {
@@ -493,9 +668,13 @@ Page({
     const questions = this.data.questions.slice()
     const idx = this.data.currentIndex
     if (!questions[idx]) return
+    // 只有「有机会但无法判断」才需要补充说明；「无机会」点完即算填完，不再追问
+    const needReason = naCode === 'NA_UNCERTAIN'
     questions[idx] = Object.assign({}, questions[idx], {
       score: null,
       naCode: naCode,
+      naNeedReason: needReason,
+      naReason: needReason ? (questions[idx].naReason || '') : '',
       naPlaceholder: NA_PLACEHOLDERS[naCode] || '请补充具体情况（选填）'
     })
     this.setData({ questions: questions, currentQuestion: questions[idx] })
@@ -535,25 +714,13 @@ Page({
     wx.pageScrollTo({ scrollTop: 0, duration: 120 })
   },
 
-  // 允许跳过未填（漏答计入 MISSING，绝不强迫家长乱选 0 档）
-  onSkipQuestion() {
-    const idx = this.data.currentIndex
-    const questions = this.data.questions
-    if (idx < questions.length - 1) {
-      this.setData({ currentIndex: idx + 1, currentQuestion: questions[idx + 1] })
-      wx.pageScrollTo({ scrollTop: 0, duration: 120 })
-      return
-    }
-    this.saveScaleQuestions(questions)
-  },
-
   onNextQuestion() {
     const questions = this.data.questions
     const idx = this.data.currentIndex
     const cur = questions[idx]
     if (!cur) return
     if (cur.score === null && !cur.naCode) {
-      wx.showToast({ title: '请先选 0/1/2 或 NA，或点暂不填', icon: 'none' })
+      wx.showToast({ title: '请先选 0/1/2 或 NA', icon: 'none' })
       return
     }
     if (idx < questions.length - 1) {
@@ -611,7 +778,7 @@ Page({
         recordStatus: recordStatus,
         observationResult: recordStatus,
         observationResultLabel: resultLabel,
-        promptMethod: q.prompt || '无提示（自发）',
+        promptMethod: q.prompt || '',
         subFieldKey: q.subField ? q.subField.key : '',
         subFieldNote: q.subFieldNote || '',
         note: noteParts.join('\n') || resultLabel
@@ -747,7 +914,7 @@ Page({
     this.setData({ detailVisible: false })
     if (!record) return
     if (record.dimensionId === 'AUX') {
-      this.setData({ segmentValue: 0 }, () => this.openAuxForm())
+      this.setData({ segment: 'scale' }, () => this.openAuxForm())
       return
     }
     this.loadRecordForEdit(record.id)
@@ -1070,7 +1237,7 @@ Page({
       originalDimensionId: dimensionId
     }, presetFollowUp)] : []
     this.setData({
-      segmentValue: 1,
+      segment: 'quick',
       detailVisible: false,
       editingId: record.id,
       aiText: text,

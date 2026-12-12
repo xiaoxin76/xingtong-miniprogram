@@ -28,7 +28,8 @@ Page({
     today: '',
     birthStart: '',
     avatars: AVATARS,
-    form: { nickname: '', gender: '女', birthday: '', avatarKey: 'run', avatarUrl: '' }
+    // callNames：家长平时怎么喊孩子（小名/昵称，逗号分隔），供 S01 呼名反应自动识别用
+    form: { nickname: '', callNames: '', gender: '女', birthday: '', avatarKey: 'run', avatarUrl: '' }
   },
 
   onLoad() {
@@ -62,7 +63,7 @@ Page({
     this.setData({
       showForm: true,
       editingId: '',
-      form: { nickname: '', gender: '女', birthday: '', avatarKey: AVATARS[0].key, avatarUrl: '' }
+      form: { nickname: '', callNames: '', gender: '女', birthday: '', avatarKey: AVATARS[0].key, avatarUrl: '' }
     })
   },
 
@@ -74,6 +75,7 @@ Page({
       editingId: child.id,
       form: {
         nickname: child.nickname,
+        callNames: child.callNames || '',
         gender: child.gender || '',
         birthday: child.birthday || '',
         avatarKey: child.avatarKey || AVATARS[0].key,
@@ -107,6 +109,10 @@ Page({
 
   onNicknameChange(e) {
     this.setData({ 'form.nickname': e.detail.value })
+  },
+
+  onCallNamesChange(e) {
+    this.setData({ 'form.callNames': e.detail.value })
   },
 
   onGenderTap(e) {
@@ -163,6 +169,7 @@ Page({
     }
     const payload = Object.assign({}, form, {
       nickname: form.nickname.trim(),
+      callNames: (form.callNames || '').trim(),
       avatarKey: form.avatarKey || AVATARS[0].key,
       avatarUrl: form.avatarUrl || ''
     })

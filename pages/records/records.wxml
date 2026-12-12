@@ -6,49 +6,75 @@
     </view>
 
     <view class="rec-tabs">
-      <view class="rec-tab {{segmentValue === 0 ? 'active' : ''}}" data-value="0" bindtap="onTabTap">维度观察</view>
-      <view class="rec-tab {{segmentValue === 1 ? 'active' : ''}}" data-value="1" bindtap="onTabTap">快速记录</view>
+      <!-- 维度自评属于快速记录的二级流程，答题界面仍保持「快速记录」高亮 -->
+      <view class="rec-tab {{segment === 'quick' || segment === 'scale' ? 'active' : ''}}" data-segment="quick" bindtap="onTabTap">快速记录</view>
+      <view class="rec-tab {{segment === 'video' ? 'active' : ''}}" data-segment="video" bindtap="onTabTap">视频分析</view>
     </view>
   </view>
 
   <view class="rec-body">
-    <!-- ==================== 维度观察（3 核心维度 7+5+9 + 5 辅助信息） ==================== -->
-    <view wx:if="{{segmentValue === 0 && !activeCategory}}">
-      <!-- 月龄与回顾期提示条 -->
-      <view class="age-banner {{ageInfo.outOfRange ? 'is-warn' : ''}}">
-        <view class="age-banner-head">
-          <text class="age-banner-title">{{ageInfo.ageText}} · {{ageInfo.bandLabel}}</text>
-          <text class="age-banner-tag">近一月回顾</text>
+    <!-- ==================== 视频分析（S01 / C05 / S04，独立版面） ==================== -->
+    <view wx:if="{{segment === 'video'}}">
+      <!-- 上传区：整块点击从相册选，下方按钮直接调起相机拍摄 -->
+      <view class="va-upload" bindtap="onPickVideoFromAlbum">
+        <view class="va-upload-icon">
+          <t-icon name="add" size="44rpx" color="#1E5DB8" />
         </view>
-        <text class="age-banner-text">{{ageInfo.focus}}</text>
-        <text class="age-banner-avoid" wx:if="{{ageInfo.avoid}}">注意：{{ageInfo.avoid}}</text>
+        <text class="va-upload-title">点击此处上传视频</text>
+        <text class="va-upload-sub">10–30 秒、镜头稳定、孩子全身在画面里</text>
+        <view class="va-upload-btn" catchtap="onCaptureVideo">现在拍摄</view>
       </view>
 
-      <!-- 3 核心维度 + 1 独立辅助信息 -->
-      <view class="rec-cat-grid">
-        <view class="rec-cat" wx:for="{{categories}}" wx:key="id" data-id="{{item.id}}" bindtap="onCategoryTap">
-          <view class="rec-cat-top">
-            <view class="rec-cat-icon">
-              <t-icon name="{{item.icon}}" size="34rpx" color="{{item.color}}" />
-            </view>
-            <text class="rec-cat-id">{{item.code}}</text>
-          </view>
-          <text class="rec-cat-name">{{item.name}}</text>
-          <text class="rec-cat-sub">{{item.subtitle}}</text>
-          <text class="rec-cat-prog" style="color:{{item.color}};">{{item.progressText}}</text>
-        </view>
-      </view>
-      <view class="rec-card" bindtap="onOpenVideoAnalyze" data-task="all">
-        <view class="rec-card-head" style="margin-bottom:0;">
-          <view>
-            <text class="rec-card-title">视频辅助观察（S01 / C05 / S04）</text>
-            <text class="rec-cat-sub" style="display:block;margin-top:6rpx;">上传日常短视频，辅助分析呼名反应、挥手模仿与滚球轮替</text>
-          </view>
-          <text class="rec-card-more">去分析 ›</text>
+      <!-- 行为选择：选中的行为才会进入分析 -->
+      <view class="va-section-title">要分析的行为（可多选）</view>
+      <view class="va-chips">
+        <view
+          class="va-chip {{videoTaskSelected[item.id] ? 'is-active' : ''}}"
+          wx:for="{{videoTasks}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtap="onToggleVideoTask"
+        >
+          <text class="va-chip-code">{{item.code}}</text>
+          <text class="va-chip-name">{{item.name}}</text>
         </view>
       </view>
 
-      <view class="rec-tip">按近一个月自然日常表现逐题填写；无机会、不适用或无法判断时直接选对应 NA，不计入有效题分母。</view>
+      <!-- 示例：assets/videos/ 下有对应 mp4 就播放，没有则显示文字要点 -->
+      <view class="va-example">
+        <view class="va-example-head">
+          <text class="va-example-title">不知道怎么拍？看示例</text>
+          <text class="va-example-more" bindtap="onShowExample">拍摄要点 ›</text>
+        </view>
+
+        <block wx:if="{{!exampleErrorMap[exampleTaskId]}}">
+          <video
+            class="va-example-video"
+            src="{{exampleVideos[exampleTaskId]}}"
+            controls
+            object-fit="cover"
+            show-center-play-btn
+            binderror="onExampleVideoError"
+          ></video>
+        </block>
+        <block wx:else>
+          <text class="va-example-line">1. 手机固定、背景简单，孩子全身入画</text>
+          <text class="va-example-line">2. 先安静 2–3 秒，再发出指令并完整录下反应</text>
+          <text class="va-example-line">3. 一次只拍一个行为，不剪辑、不加滤镜</text>
+        </block>
+
+        <view class="va-example-tabs">
+          <view
+            class="va-example-tab {{exampleTaskId === item.id ? 'is-active' : ''}}"
+            wx:for="{{videoTasks}}"
+            wx:key="id"
+            data-id="{{item.id}}"
+            bindtap="onSwitchExampleTask"
+          >{{item.name}}</view>
+        </view>
+      </view>
+
+      <view class="rec-tip">视频只用于动作识别；分析结果需要你逐条确认，不会自动计入量表分数。</view>
 
       <!-- 最近记录 -->
       <view class="rec-card">
@@ -76,20 +102,29 @@
             <t-icon name="chevron-right" size="28rpx" color="#C0CDDC" />
           </view>
         </view>
-        <view wx:else class="rec-empty">还没有记录，先选择一个维度开始记录近一个月的日常观察吧。</view>
+        <view wx:else class="rec-empty">还没有记录，先用一段小视频做一次辅助观察吧。</view>
       </view>
     </view>
 
-    <!-- ==================== 核心维度逐题填写（D1 / D2 / D3） ==================== -->
-    <view wx:if="{{segmentValue === 0 && activeCategory && activeCategory !== 'AUX' && currentQuestion}}">
+    <!-- ==================== 维度自评：直接进入逐题填写（不设维度选择页） ==================== -->
+    <view wx:if="{{segment === 'scale' && activeCategory && activeCategory !== 'AUX' && currentQuestion}}">
       <view class="quiz-top">
-        <view class="quiz-back" bindtap="onBackCategories">‹ 返回维度</view>
+        <view class="quiz-back" bindtap="onBackCategories">‹ 返回记录</view>
         <view class="quiz-progress">{{currentIndex + 1}} / {{questions.length}}</view>
+      </view>
+
+      <!-- 题目上方的分类标识：当前维度 + 题号进度 -->
+      <view class="quiz-dim-bar">
+        <text class="quiz-dim-code">{{activeCategoryCode}}</text>
+        <view class="quiz-dim-main">
+          <text class="quiz-dim-name">{{activeCategoryName}}</text>
+          <text class="quiz-dim-sub">近一月回顾 · 第 {{currentIndex + 1}}/{{questions.length}} 题</text>
+        </view>
       </view>
 
       <view class="xt-card quiz-card">
         <view class="quiz-head-row">
-          <text class="quiz-category">{{activeCategoryName}} · {{currentQuestion.id}}</text>
+          <text class="quiz-category">{{currentQuestion.id}}</text>
           <text class="quiz-mode-pill">{{currentQuestion.modeLabel}}</text>
         </view>
         <view class="quiz-title">{{currentQuestion.title}}</view>
@@ -99,9 +134,6 @@
           <text class="quiz-guide-line"><text class="quiz-guide-strong">有效观察：</text>{{currentQuestion.validObserve}}</text>
           <text class="quiz-guide-line"><text class="quiz-guide-strong">口径提示：</text>{{currentQuestion.pendingNote}}</text>
           <text class="quiz-guide-line is-age" wx:if="{{currentQuestion.ageHint}}"><text class="quiz-guide-strong">当前月龄建议：</text>{{currentQuestion.ageHint}}</text>
-        </view>
-        <view class="va-inline-entry" wx:if="{{currentQuestion.id === 'S01' || currentQuestion.id === 'C05' || currentQuestion.id === 'S04'}}" data-task="{{currentQuestion.id}}" bindtap="onOpenVideoAnalyze">
-          使用视频动作分析辅助观察 {{currentQuestion.id}} ›
         </view>
 
         <!-- 0 / 1 / 2 逐题观察锚点 -->
@@ -116,15 +148,16 @@
           </view>
         </view>
 
-        <!-- 三类 NA（均排除在有效题数之外） -->
-        <view class="quiz-section-title quiz-section-na">若无法按以上三档判断，请选择对应 NA（不计入有效题分母）</view>
+        <!-- NA：只区分「有没有机会」；选到「有机会但无法判断」时才追问原因 -->
+        <view class="quiz-section-title quiz-section-na">没机会或无法判断时选 NA（不计入有效题分母）</view>
         <view class="na-grid">
           <view class="na-chip {{currentQuestion.naCode === na.key ? 'is-active' : ''}}" wx:for="{{naOptions}}" wx:for-item="na" wx:key="key" data-code="{{na.key}}" bindtap="onNaTap">{{na.label}}</view>
         </view>
 
-        <view class="quiz-sub-box" wx:if="{{currentQuestion.naCode}}">
-          <text class="quiz-sub-label">NA 原因补充（选填，便于后续复核）</text>
-          <input class="quiz-sub-input" value="{{currentQuestion.naReason}}" placeholder="{{currentQuestion.naPlaceholder || '请补充具体情况（选填）'}}" cursor-spacing="24" bindinput="onNaReasonInput" />
+        <!-- 仅「有机会但无法判断」需要补充说明；「无机会」点完即完成本题 -->
+        <view class="quiz-sub-box" wx:if="{{currentQuestion.naNeedReason}}">
+          <text class="quiz-sub-label">为什么判断不了（选填，便于后续复核）</text>
+          <input class="quiz-sub-input" value="{{currentQuestion.naReason}}" placeholder="{{currentQuestion.naPlaceholder || '例如：当时环境太吵 / 隔得比较远，看不清'}}" cursor-spacing="24" bindinput="onNaReasonInput" />
         </view>
 
         <!-- 复合题子项记录（C01 / R08 / R09） -->
@@ -133,41 +166,17 @@
           <textarea class="quiz-sub-textarea" value="{{currentQuestion.subFieldNote}}" placeholder="{{currentQuestion.subField.placeholder}}" auto-height maxlength="200" cursor-spacing="24" bindinput="onSubFieldInput" />
         </view>
 
-        <!-- 观察来源 / 场景 / 提示方式 -->
-        <view class="quiz-divider"></view>
-        <view class="quiz-field">
-          <text class="quiz-field-label">记录方式</text>
-          <view class="quiz-chips">
-            <view class="xt-chip small {{form.sourceType === item.value ? 'is-active' : ''}}" wx:for="{{sourceTypes}}" wx:key="value" data-value="{{item.value}}" bindtap="onSourceTypeTap">{{item.label}}</view>
-          </view>
-        </view>
-
-        <view class="quiz-field">
-          <text class="quiz-field-label">常见场景</text>
-          <view class="quiz-chips">
-            <view class="xt-chip small {{form.scene === item ? 'is-active' : ''}}" wx:for="{{scenes}}" wx:key="*this" data-value="{{item}}" bindtap="onSceneTap">{{item}}</view>
-          </view>
-        </view>
-
-        <view class="quiz-field">
-          <text class="quiz-field-label">常见提示程度</text>
-          <view class="quiz-chips">
-            <view class="xt-chip small {{currentQuestion.prompt === item ? 'is-active' : ''}}" wx:for="{{promptMethods}}" wx:key="*this" data-value="{{item}}" bindtap="onPromptTap">{{item}}</view>
-          </view>
-        </view>
-
-        <view class="quiz-sub-box">
+        <!-- 选 NA 时不再追问备注（无法判断的情况已在上方补充说明），避免重复填写 -->
+        <view class="quiz-sub-box" wx:if="{{!currentQuestion.naCode}}">
           <text class="quiz-sub-label">具体事例备注（选填）</text>
           <input class="quiz-sub-input" value="{{currentQuestion.note}}" placeholder="记录发生时间、场景或具体表现，方便回看" cursor-spacing="24" bindinput="onQuestionNoteInput" />
         </view>
       </view>
 
+      <!-- 只保留上一题 / 下一题，不提供「暂不填」 -->
       <view class="quiz-actions">
-        <view wx:if="{{currentIndex > 0}}" class="quiz-btn">
-          <t-button block bindtap="onPrevQuestion">上一题</t-button>
-        </view>
         <view class="quiz-btn">
-          <t-button block bindtap="onSkipQuestion">{{currentIndex === questions.length - 1 ? '跳过并保存' : '暂不填'}}</t-button>
+          <t-button block disabled="{{currentIndex === 0}}" bindtap="onPrevQuestion">上一题</t-button>
         </view>
         <view class="quiz-btn quiz-btn--primary">
           <t-button theme="primary" block bindtap="onNextQuestion">
@@ -178,9 +187,9 @@
     </view>
 
     <!-- ==================== 辅助信息独立填写区（A01–A05，不计分） ==================== -->
-    <view wx:if="{{segmentValue === 0 && activeCategory === 'AUX'}}">
+    <view wx:if="{{segment === 'scale' && activeCategory === 'AUX'}}">
       <view class="quiz-top">
-        <view class="quiz-back" bindtap="onBackCategories">‹ 返回维度</view>
+        <view class="quiz-back" bindtap="onBackCategories">‹ 返回记录</view>
         <view class="quiz-progress">独立辅助信息（不计分）</view>
       </view>
 
@@ -215,7 +224,19 @@
     </view>
 
     <!-- ==================== 快速记录：AI 自然语言识别 ==================== -->
-    <view wx:if="{{segmentValue === 1}}">
+    <view wx:if="{{segment === 'quick'}}">
+      <!-- 维度自评入口：按题勾选（原「维度观察」），辅助信息（A01–A05，不计分）也收在这里 -->
+      <view class="scale-entry">
+        <view class="scale-entry-main" bindtap="openScale">
+          <text class="scale-entry-title">不想描述？按题自评</text>
+          <text class="scale-entry-sub">21 项核心观察 · 本月已填 {{scaleProgress.answered}}/{{scaleProgress.total}} 题{{scaleProgress.done ? '（已完成）' : '，还差 ' + scaleProgress.remaining + ' 题'}}</text>
+        </view>
+        <view class="scale-entry-actions">
+          <view class="scale-entry-go" bindtap="openScale">去自评 ›</view>
+          <view class="scale-entry-aux" catchtap="openAuxFromQuick">辅助信息 ›</view>
+        </view>
+      </view>
+
       <view class="ai-hero">
         <text class="ai-hero-title">记录孩子的一个小发现</text>
         <text class="ai-hero-sub">用自己的话说说刚刚发生了什么，AI 会对应到 3 维度 21 项观察条目</text>

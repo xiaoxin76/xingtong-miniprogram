@@ -194,6 +194,46 @@
   line-height: 1.4;
 }
 
+/* ---------- 量表自评入口 ---------- */
+.scale-card {
+  display: flex;
+  align-items: center;
+  margin: 0 8rpx 28rpx;
+  padding: 24rpx 26rpx;
+  border-radius: 32rpx;
+  background: #FFFFFF;
+  box-shadow: 0 8rpx 24rpx rgba(43, 108, 176, 0.08);
+}
+.scale-icon {
+  width: 64rpx;
+  height: 64rpx;
+  margin-right: 18rpx;
+  border-radius: 20rpx;
+  background: #EAF2FF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.scale-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.scale-title {
+  font-size: 27rpx;
+  font-weight: 600;
+  color: #1F2D3D;
+  line-height: 1.3;
+}
+.scale-sub {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: #94A6BA;
+  line-height: 1.4;
+}
+
 /* ---------- 四大类别 ---------- */
 .section-head {
   display: flex;

@@ -94,11 +94,13 @@ const AUX_GROUP = {
   icon: 'info-circle'
 }
 
-// 统一三类 NA 选项（均排除在有效题数之外，不得当作 0 分）
+// 统一 NA 选项（均排除在有效题数之外，不得当作 0 分）
+// 家长端只展示「有没有机会」这一层：无机会 / 有机会但无法判断；
+// NA_INAPPLICABLE 仅用于兼容历史记录，不再出现在答题界面。
 const NA_OPTIONS = [
   { key: 'NA_OPPORTUNITY', shortLabel: 'NA①', label: 'NA① 无机会或机会不足', reasonType: '无机会' },
-  { key: 'NA_INAPPLICABLE', shortLabel: 'NA②', label: 'NA② 年龄、语言或任务条件不适用', reasonType: '条件不适用' },
-  { key: 'NA_UNCERTAIN', shortLabel: 'NA③', label: 'NA③ 有机会但无法判断', reasonType: '无法判断' }
+  { key: 'NA_UNCERTAIN', shortLabel: 'NA②', label: 'NA② 有机会但无法判断', reasonType: '无法判断' },
+  { key: 'NA_INAPPLICABLE', shortLabel: 'NA③', label: 'NA③ 年龄、语言或任务条件不适用', reasonType: '条件不适用' }
 ]
 
 // 21 道核心候选题（维度一 7 题 + 维度二 5 题 + 维度三 9 题）

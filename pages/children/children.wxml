@@ -77,6 +77,17 @@
       </view>
 
       <view class="form-field">
+        <view class="field-label">常用称呼（可选）</view>
+        <t-input
+          value="{{form.callNames}}"
+          placeholder="例如：星宝、小星星（用顿号或逗号分隔）"
+          borderless
+          bind:change="onCallNamesChange"
+        />
+        <view class="field-hint">平时怎么喊孩子就填什么，用于呼名反应的自动识别</view>
+      </view>
+
+      <view class="form-field">
         <view class="field-label">性别（可选）</view>
         <view class="xt-row xt-gap">
           <view class="xt-chip {{form.gender === '女' ? 'is-active' : ''}}" data-value="女" bindtap="onGenderTap">女</view>

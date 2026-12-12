@@ -62,6 +62,7 @@
 .form-field { margin-bottom: 28rpx; }
 .field-label { font-size: 28rpx; font-weight: 500; margin-bottom: 12rpx; }
 .required { color: #F26161; }
+.field-hint { margin-top: 8rpx; font-size: 22rpx; color: #94A6BA; line-height: 1.45; }
 .date-cell {
   display: flex; align-items: center; justify-content: space-between;
   height: 88rpx; padding: 0 24rpx;

@@ -6,12 +6,26 @@ function isCloudReady() {
   return !!(typeof wx !== 'undefined' && wx.cloud && typeof wx.cloud.callFunction === 'function')
 }
 
+// 与 app.js 使用同一个云开发环境：多环境账号必须指定 env，否则可能连到默认环境
+function getEnvId() {
+  try {
+    const app = getApp()
+    return (app && app.globalData && app.globalData.cloudEnvId) || ''
+  } catch (e) {
+    return ''
+  }
+}
+
 function initCloud() {
   if (!isCloudReady()) return false
   try {
-    if (typeof wx.cloud.init === 'function') wx.cloud.init({ traceUser: true })
+    const envId = getEnvId()
+    if (typeof wx.cloud.init === 'function') {
+      wx.cloud.init(envId ? { env: envId, traceUser: true } : { traceUser: true })
+    }
     return true
   } catch (e) {
+    console.error('[wx-cloud] 云开发初始化失败', e)
     return false
   }
 }
@@ -23,7 +37,9 @@ function callFn(name, data) {
     data: data || {}
   }).then(function (res) {
     return (res && res.result) || null
-  }).catch(function () {
+  }).catch(function (err) {
+    // 控制台能看到具体原因：FunctionName not found / env not exist / -501000 等
+    console.error('[wx-cloud] 云函数调用失败：' + name, err)
     return null
   })
 }
