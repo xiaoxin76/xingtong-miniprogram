@@ -86,7 +86,7 @@
   border-radius: 10rpx;
   padding: 14rpx 10rpx;
   text-align: center;
-  font-size: 23rpx;
+  font-size: 22rpx;
   font-weight: 600;
 }
 .va-quick-btn.is-soft {
@@ -168,7 +168,7 @@
 .va-mark-chip {
   background: #1E5DB8;
   color: #FFFFFF;
-  font-size: 23rpx;
+  font-size: 22rpx;
   padding: 8rpx 18rpx;
   border-radius: 999rpx;
 }
@@ -208,6 +208,23 @@
   border-color: #1E5DB8;
   font-weight: 600;
 }
+.va-opp-add-row {
+  margin-top: 16rpx;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+.va-mini-btn {
+  flex-shrink: 0;
+  background: #EDF5FF;
+  color: #1E5DB8;
+  border: 1rpx solid #1E5DB8;
+  border-radius: 999rpx;
+  padding: 10rpx 20rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+}
 .va-run-btn, .va-save-btn {
   margin-top: 24rpx;
   background: #1E5DB8;
@@ -235,29 +252,48 @@
   color: #C43B3B;
   line-height: 1.5;
 }
+/* 3 格核心实验指标卡 */
+.va-kpi-grid {
+  display: flex;
+  gap: 12rpx;
+  margin-bottom: 18rpx;
+}
+.va-kpi-card {
+  flex: 1;
+  background: #F4F8FF;
+  border: 1rpx solid #D8E6FB;
+  border-radius: 14rpx;
+  padding: 16rpx 12rpx;
+  text-align: center;
+}
+.va-kpi-label {
+  display: block;
+  font-size: 21rpx;
+  color: #566E8C;
+}
+.va-kpi-value {
+  display: block;
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #1E5DB8;
+  margin: 8rpx 0 4rpx;
+}
+.va-kpi-sub {
+  display: block;
+  font-size: 19rpx;
+  color: #7D91AA;
+}
 .va-res-headline {
-  font-size: 30rpx;
+  font-size: 28rpx;
   font-weight: 700;
   color: #1B3050;
-  margin-bottom: 8rpx;
+  margin-bottom: 6rpx;
 }
 .va-res-detail {
   display: block;
-  font-size: 24rpx;
+  font-size: 23rpx;
   color: #46607E;
   line-height: 1.5;
-}
-.va-res-meta {
-  margin-top: 12rpx;
-  padding: 14rpx 16rpx;
-  border-radius: 12rpx;
-  background: #F6F9FE;
-}
-.va-meta-line {
-  display: block;
-  font-size: 22rpx;
-  color: #46607E;
-  line-height: 1.6;
 }
 .va-events {
   margin-top: 14rpx;
@@ -275,13 +311,43 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 10rpx;
+}
+.va-ev-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8rpx;
 }
 .va-ev-title {
   font-size: 24rpx;
   font-weight: 600;
   color: #1B3050;
 }
+.va-status-tag {
+  font-size: 19rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
+  font-weight: 600;
+}
+.va-status-tag.is-observed {
+  background: #E8F8EE;
+  color: #1F8A4C;
+}
+.va-status-tag.is-not_observed {
+  background: #FFF4E5;
+  color: #C77700;
+}
+.va-status-tag.is-no_opportunity {
+  background: #F0F3F8;
+  color: #6B7F98;
+}
+.va-status-tag.is-unjudgeable {
+  background: #FDECEC;
+  color: #C43B3B;
+}
 .va-ev-time {
+  flex-shrink: 0;
   font-size: 22rpx;
   color: #1E5DB8;
 }
@@ -290,6 +356,7 @@
   font-size: 22rpx;
   color: #6B7F98;
   margin-top: 6rpx;
+  line-height: 1.45;
 }
 .va-divider {
   height: 1rpx;

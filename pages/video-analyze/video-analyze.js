@@ -7,24 +7,29 @@ const TASKS = [
     id: 's01',
     code: 'S01',
     short: '呼名反应',
-    title: 'S01 呼名反应（头部转向）',
-    desc: '播放到叫孩子名字的时刻点一下「+ 呼名时刻」'
+    title: 'S01 呼名反应（头部转向）'
   },
   {
     id: 'c05',
     code: 'C05',
     short: '挥手模仿',
-    title: 'C05 挥手模仿（动作模仿）',
-    desc: '播放到家长示范挥手时点一下「+ 示范时刻」'
+    title: 'C05 挥手模仿（动作模仿）'
   },
   {
     id: 's04',
     code: 'S04',
     short: '滚球轮替',
-    title: 'S04 滚球轮替（面对面滚球）',
-    desc: '默认分析整段视频，也可点起止按钮缩小滚球窗口'
+    title: 'S04 滚球轮替（互动轮替）'
   }
 ]
+
+const ASSIST_LABEL_MAP = {
+  none: '无提示/协助',
+  adult_prompt: '语言提示',
+  adult_physical: '肢体协助',
+  adult_roll: '成人代滚',
+  unknown: '未看清'
+}
 
 function buildAnchorOptions(itemId) {
   const item = scaleConfig.getItem(itemId)
@@ -53,6 +58,7 @@ function normalizeSummary(summary) {
   })
   const hasReplay = summary.review_start_sec !== null && summary.review_start_sec !== undefined
   return Object.assign({}, summary, {
+    metric_cards: summary.metric_cards || [],
     events: events,
     hasReplay: hasReplay
   })
@@ -79,12 +85,20 @@ Page({
       { value: 'camera', label: '镜头正前' }
     ],
 
-    // C05 参数
-    c05Marks: [],
+    // C05 参数（支持单点示范结束，或先点“示范开始”再点“示范结束”形成区间）
+    c05DraftStart: null,
+    c05DraftStartText: '',
+    c05Demos: [], // [{ start: number|null, end: number, label: string }]
+    c05Layout: 'single_child',
+    c05LayoutOptions: [
+      { value: 'single_child', label: '单人全画面' },
+      { value: 'child_left', label: '孩左 / 成人右（算相似度）' },
+      { value: 'child_right', label: '孩右 / 成人左（算相似度）' }
+    ],
     responseWindow: 10,
     windowOptions: [6, 10, 15],
 
-    // S04 参数
+    // S04 参数（支持单轮直跑或多轮机会列表）
     s04Layout: 'child_left',
     ballColor: 'yellow',
     ballColors: [
@@ -106,6 +120,7 @@ Page({
       { value: 'adult_roll', label: '成人代滚' },
       { value: 'unknown', label: '未看清' }
     ],
+    s04Opportunities: [], // [{ start, end, assistance, label }]
 
     // 分析状态与批量结果
     analyzing: false,
@@ -170,11 +185,14 @@ Page({
           currentTime: 0,
           currentTimeText: '0.0',
           s01Marks: [],
-          c05Marks: [],
+          c05DraftStart: null,
+          c05DraftStartText: '',
+          c05Demos: [],
           s04Start: 0,
           s04StartText: '0.0',
           s04End: defaultEnd,
           s04EndText: defaultEnd.toFixed(1),
+          s04Opportunities: [],
           resultCards: [],
           successCount: 0,
           ratedCount: 0
@@ -191,6 +209,7 @@ Page({
     })
   },
 
+  // --- S01 打点 ---
   onAddS01Mark() {
     const val = Number(this.data.currentTime.toFixed(1))
     const list = this.data.s01Marks.slice()
@@ -211,26 +230,48 @@ Page({
     this.setData({ s01Marks: list })
   },
 
-  onAddC05Mark() {
+  // --- C05 示范起止/单点打点 ---
+  onSetC05Start() {
     const val = Number(this.data.currentTime.toFixed(1))
-    const list = this.data.c05Marks.slice()
-    if (list.indexOf(val) >= 0) {
-      wx.showToast({ title: '该示范时刻已添加', icon: 'none' })
-      return
+    this.setData({
+      c05DraftStart: val,
+      c05DraftStartText: val.toFixed(1)
+    })
+    wx.showToast({ title: '示范开始 ' + val + 's，结束时再点右侧', icon: 'none' })
+  },
+
+  onAddC05End() {
+    const endVal = Number(this.data.currentTime.toFixed(1))
+    let startVal = this.data.c05DraftStart
+    let finalEnd = endVal
+    if (startVal !== null && startVal > finalEnd) {
+      const tmp = startVal
+      startVal = finalEnd
+      finalEnd = tmp
     }
-    list.push(val)
-    list.sort((a, b) => a - b)
-    this.setData({ c05Marks: list })
-    wx.showToast({ title: '已记示范 ' + val + 's', icon: 'none' })
+    if (startVal !== null && Math.abs(finalEnd - startVal) < 0.1) {
+      startVal = null
+    }
+    const label = startVal !== null ? (startVal + 's–' + finalEnd + 's') : (finalEnd + 's 结束')
+    const list = this.data.c05Demos.slice()
+    list.push({ start: startVal, end: finalEnd, label: label })
+    list.sort((a, b) => a.end - b.end)
+    this.setData({
+      c05Demos: list,
+      c05DraftStart: null,
+      c05DraftStartText: ''
+    })
+    wx.showToast({ title: '已记示范 ' + label, icon: 'none' })
   },
 
-  onRemoveC05Mark(e) {
+  onRemoveC05Demo(e) {
     const idx = Number(e.currentTarget.dataset.index)
-    const list = this.data.c05Marks.slice()
+    const list = this.data.c05Demos.slice()
     list.splice(idx, 1)
-    this.setData({ c05Marks: list })
+    this.setData({ c05Demos: list })
   },
 
+  // --- S04 起止与多轮机会 ---
   onSetS04Start() {
     const t = Number(this.data.currentTime.toFixed(1))
     this.setData({ s04Start: t, s04StartText: t.toFixed(1) })
@@ -243,7 +284,33 @@ Page({
     wx.showToast({ title: '滚球结束 ' + t + 's', icon: 'none' })
   },
 
+  onAddS04Opportunity() {
+    if (this.data.s04End <= this.data.s04Start) {
+      wx.showToast({ title: '结束时间需晚于开始时间', icon: 'none' })
+      return
+    }
+    const list = this.data.s04Opportunities.slice()
+    const assistText = ASSIST_LABEL_MAP[this.data.assistance] || '无协助'
+    list.push({
+      start: this.data.s04Start,
+      end: this.data.s04End,
+      assistance: this.data.assistance,
+      label: this.data.s04StartText + 's–' + this.data.s04EndText + 's（' + assistText + '）'
+    })
+    list.sort((a, b) => a.start - b.start)
+    this.setData({ s04Opportunities: list })
+    wx.showToast({ title: '已加入第 ' + list.length + ' 轮机会', icon: 'none' })
+  },
+
+  onRemoveS04Opportunity(e) {
+    const idx = Number(e.currentTarget.dataset.index)
+    const list = this.data.s04Opportunities.slice()
+    list.splice(idx, 1)
+    this.setData({ s04Opportunities: list })
+  },
+
   onSideTap(e) { this.setData({ caregiverSide: e.currentTarget.dataset.value }) },
+  onC05LayoutTap(e) { this.setData({ c05Layout: e.currentTarget.dataset.value }) },
   onWindowTap(e) { this.setData({ responseWindow: Number(e.currentTarget.dataset.value) }) },
   onLayoutTap(e) { this.setData({ s04Layout: e.currentTarget.dataset.value }) },
   onBallColorTap(e) { this.setData({ ballColor: e.currentTarget.dataset.value }) },
@@ -266,14 +333,26 @@ Page({
       wx.showToast({ title: '请先为 S01 标记至少一个呼名时刻', icon: 'none' })
       return
     }
-    if (selected.indexOf('c05') >= 0 && !this.data.c05Marks.length) {
-      wx.showToast({ title: '请先为 C05 标记至少一个示范时刻', icon: 'none' })
+    if (selected.indexOf('c05') >= 0 && !this.data.c05Demos.length) {
+      wx.showToast({ title: '请先为 C05 标记至少一个示范结束时刻', icon: 'none' })
       return
     }
-    if (selected.indexOf('s04') >= 0 && this.data.s04End <= this.data.s04Start) {
+    if (selected.indexOf('s04') >= 0 && !this.data.s04Opportunities.length && this.data.s04End <= this.data.s04Start) {
       wx.showToast({ title: 'S04 结束时间需晚于开始时间', icon: 'none' })
       return
     }
+
+    const c05Intervals = this.data.c05Demos.map((d) => ({
+      start: d.start,
+      end: d.end
+    }))
+    const s04Opps = this.data.s04Opportunities.length
+      ? this.data.s04Opportunities.map((o) => ({
+          start: o.start,
+          end: o.end,
+          assistance: o.assistance
+        }))
+      : null
 
     const params = {
       task: 'batch',
@@ -283,7 +362,9 @@ Page({
         caregiver_side: this.data.caregiverSide
       },
       c05: {
-        event_times: this.data.c05Marks,
+        event_times: this.data.c05Demos.map((d) => d.end),
+        demo_intervals: c05Intervals,
+        layout: this.data.c05Layout,
         response_window_sec: this.data.responseWindow
       },
       s04: {
@@ -291,7 +372,8 @@ Page({
         ball_color: this.data.ballColor,
         opportunity_start: this.data.s04Start,
         opportunity_end: this.data.s04End,
-        assistance: this.data.assistance
+        assistance: this.data.assistance,
+        opportunities: s04Opps
       }
     }
 
@@ -334,6 +416,8 @@ Page({
           ok: ok,
           error: itemRes.error || '',
           summary: summary,
+          metrics: itemRes.metrics || {},
+          unifiedEvents: itemRes.unified_events || [],
           anchorOptions: buildAnchorOptions(meta.code),
           selectedChoice: preset
         })
@@ -395,6 +479,9 @@ Page({
       const statusCode = isNa ? choice : ('SCORE_' + score)
       const statusLabel = isNa ? 'NA③ 无法判断' : (score + ' 档：' + (opt ? opt.label : ''))
       const summary = card.summary || {}
+      const kpiText = (summary.metric_cards || [])
+        .map((k) => k.label + ' ' + k.value)
+        .join('｜')
 
       app.addRecord({
         dimensionId: item.dimensionId,
@@ -413,7 +500,9 @@ Page({
         occurredAt: new Date(baseTs + idx * 1000).toISOString(),
         scene: '家庭',
         scaleVersion: scaleConfig.SCALE_VERSION,
-        note: '【视频辅助观察】' + (summary.headline || '') + (summary.detail ? '；' + summary.detail : ''),
+        note: '【视频辅助观察】' + (kpiText ? kpiText + '；' : '') + (summary.headline || ''),
+        metrics: card.metrics || {},
+        unifiedEvents: card.unifiedEvents || [],
         source: '视频辅助',
         sourceType: '视频辅助',
         entryMode: 'video_ai',

@@ -8,7 +8,7 @@
 
     <view class="va-picker" wx:if="{{!videoPath}}" bindtap="onChooseVideo">
       <text class="va-picker-main">+ 拍摄或从相册选择视频</text>
-      <text class="va-picker-sub">建议 60 秒以内，一次上传即可同时分析多项行为</text>
+      <text class="va-picker-sub">建议 60 秒以内，一次上传即可同时分析多项行为并统计核心指标</text>
     </view>
 
     <view wx:if="{{videoPath}}">
@@ -26,15 +26,18 @@
         <text wx:if="{{videoDuration}}">总时长：{{videoDuration}}s</text>
       </view>
 
-      <!-- 同屏快捷打点区：播放视频时随手点一下 -->
+      <!-- 同屏快捷打点区 -->
       <view class="va-quick-panel">
         <text class="va-quick-tip">边看视频边点下方按钮，快速记下关键时刻：</text>
         <view class="va-quick-grid">
           <view class="va-quick-btn" wx:if="{{selectedMap.s01}}" bindtap="onAddS01Mark">
             + S01 呼名 ({{currentTimeText}}s)
           </view>
-          <view class="va-quick-btn" wx:if="{{selectedMap.c05}}" bindtap="onAddC05Mark">
-            + C05 示范 ({{currentTimeText}}s)
+          <view class="va-quick-btn is-soft" wx:if="{{selectedMap.c05}}" bindtap="onSetC05Start">
+            C05 示范开始 {{c05DraftStartText ? '(' + c05DraftStartText + 's)' : '(可选)'}}
+          </view>
+          <view class="va-quick-btn" wx:if="{{selectedMap.c05}}" bindtap="onAddC05End">
+            + C05 示范结束 ({{currentTimeText}}s)
           </view>
           <view class="va-quick-btn is-soft" wx:if="{{selectedMap.s04}}" bindtap="onSetS04Start">
             S04 开始 ({{s04StartText}}s)
@@ -74,14 +77,14 @@
     <view class="va-subblock" wx:if="{{selectedMap.s01}}">
       <view class="va-sub-head">
         <text class="va-sub-title">S01 呼名反应</text>
-        <text class="va-sub-count">已标 {{s01Marks.length}} 个时刻</text>
+        <text class="va-sub-count">已标 {{s01Marks.length}} 次呼名</text>
       </view>
       <view class="va-marks" wx:if="{{s01Marks.length}}">
         <view class="va-mark-chip" wx:for="{{s01Marks}}" wx:key="*this" data-index="{{index}}" bindtap="onRemoveS01Mark">
           {{item}}s ×
         </view>
       </view>
-      <text class="va-hint" wx:else>请拖动上方视频到喊孩子名字的瞬间，点击「+ S01 呼名」。</text>
+      <text class="va-hint" wx:else>播放到喊孩子名字的瞬间，点「+ S01 呼名」（可标多次统计可观察响应率）。</text>
 
       <view class="va-field">
         <text class="va-label">呼名者方位</text>
@@ -101,14 +104,27 @@
     <view class="va-subblock" wx:if="{{selectedMap.c05}}">
       <view class="va-sub-head">
         <text class="va-sub-title">C05 挥手模仿</text>
-        <text class="va-sub-count">已标 {{c05Marks.length}} 个时刻</text>
+        <text class="va-sub-count">已标 {{c05Demos.length}} 次示范</text>
       </view>
-      <view class="va-marks" wx:if="{{c05Marks.length}}">
-        <view class="va-mark-chip" wx:for="{{c05Marks}}" wx:key="*this" data-index="{{index}}" bindtap="onRemoveC05Mark">
-          {{item}}s ×
+      <view class="va-marks" wx:if="{{c05Demos.length}}">
+        <view class="va-mark-chip" wx:for="{{c05Demos}}" wx:key="index" data-index="{{index}}" bindtap="onRemoveC05Demo">
+          {{item.label}} ×
         </view>
       </view>
-      <text class="va-hint" wx:else>请拖动上方视频到家长开始示范挥手的瞬间，点击「+ C05 示范」。</text>
+      <text class="va-hint" wx:else>直接点「+ C05 示范结束」即可；如需精确区间，先点「C05 示范开始」再点「示范结束」。</text>
+
+      <view class="va-field">
+        <text class="va-label">画面站位（选双人同框可自动计算动作相似度）</text>
+        <view class="va-chips">
+          <view
+            wx:for="{{c05LayoutOptions}}"
+            wx:key="value"
+            class="va-chip {{c05Layout === item.value ? 'is-active' : ''}}"
+            data-value="{{item.value}}"
+            bindtap="onC05LayoutTap"
+          >{{item.label}}</view>
+        </view>
+      </view>
 
       <view class="va-field">
         <text class="va-label">示范后观察窗口</text>
@@ -128,7 +144,15 @@
     <view class="va-subblock" wx:if="{{selectedMap.s04}}">
       <view class="va-sub-head">
         <text class="va-sub-title">S04 滚球轮替</text>
-        <text class="va-sub-count">窗口 {{s04StartText}}s - {{s04EndText}}s</text>
+        <text class="va-sub-count">
+          {{s04Opportunities.length ? ('已添 ' + s04Opportunities.length + ' 轮机会') : ('当前窗口 ' + s04StartText + 's-' + s04EndText + 's')}}
+        </text>
+      </view>
+
+      <view class="va-marks" wx:if="{{s04Opportunities.length}}">
+        <view class="va-mark-chip" wx:for="{{s04Opportunities}}" wx:key="index" data-index="{{index}}" bindtap="onRemoveS04Opportunity">
+          #{{index + 1}} {{item.label}} ×
+        </view>
       </view>
 
       <view class="va-field">
@@ -164,6 +188,11 @@
           >{{item.label}}</view>
         </view>
       </view>
+
+      <view class="va-opp-add-row">
+        <text class="va-hint">单轮滚球可直接分析；有多轮往返时点右侧累加计算轮替比例</text>
+        <view class="va-mini-btn" bindtap="onAddS04Opportunity">+ 加入本轮机会</view>
+      </view>
     </view>
 
     <view class="va-run-btn {{analyzing ? 'is-disabled' : ''}}" bindtap="onRunAnalyze">
@@ -171,7 +200,7 @@
     </view>
   </view>
 
-  <!-- 步骤 3：综合分析结果与批量定档 -->
+  <!-- 步骤 3：核心指标卡 + 分段明细 + 批量定档 -->
   <view wx:if="{{resultCards.length}}">
     <view class="va-card" wx:for="{{resultCards}}" wx:key="id">
       <view class="va-sec-head">
@@ -191,12 +220,17 @@
 
       <!-- 单项成功卡片 -->
       <view wx:if="{{item.ok}}">
+        <!-- 3 格核心实验指标卡 -->
+        <view class="va-kpi-grid" wx:if="{{item.summary.metric_cards && item.summary.metric_cards.length}}">
+          <view class="va-kpi-card" wx:for="{{item.summary.metric_cards}}" wx:for-item="kpi" wx:key="key">
+            <text class="va-kpi-label">{{kpi.label}}</text>
+            <text class="va-kpi-value">{{kpi.value}}</text>
+            <text class="va-kpi-sub">{{kpi.sub}}</text>
+          </view>
+        </view>
+
         <view class="va-res-headline">{{item.summary.headline}}</view>
         <text class="va-res-detail">{{item.summary.detail}}</text>
-
-        <view class="va-res-meta" wx:if="{{item.summary.meta_lines && item.summary.meta_lines.length}}">
-          <text class="va-meta-line" wx:for="{{item.summary.meta_lines}}" wx:for-item="line" wx:key="*this">{{line}}</text>
-        </view>
 
         <view class="va-events" wx:if="{{item.summary.events && item.summary.events.length}}">
           <view
@@ -208,8 +242,11 @@
             bindtap="onJumpToSec"
           >
             <view class="va-ev-top">
-              <text class="va-ev-title">片段 #{{ev.index}}：{{ev.status}}</text>
-              <text class="va-ev-time" wx:if="{{ev.hasJump}}">点击跳至 {{ev.jumpSec}}s</text>
+              <view class="va-ev-left">
+                <text class="va-ev-title">片段 #{{ev.index}}：{{ev.status}}</text>
+                <text class="va-status-tag is-{{ev.event_status}}" wx:if="{{ev.event_status}}">{{ev.event_status}}</text>
+              </view>
+              <text class="va-ev-time" wx:if="{{ev.hasJump}}">跳至 {{ev.jumpSec}}s</text>
             </view>
             <text class="va-ev-sub" wx:if="{{ev.reason}}">{{ev.reason}}</text>
           </view>
